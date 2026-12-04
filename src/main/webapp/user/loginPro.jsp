@@ -14,6 +14,10 @@ login.jsp => loginPro.jsp<br>
 	UserBean ub=dao.UserLogin(user_id,user_pw); 
 	
 	if(ub!=null){ //로그인 성공
+		
+		//로그인 성공 시 세션 ID 갱신
+		request.changeSessionId();
+	
 		if(ub.getPermission()==1){
 			viewPage=contextPath + "/user/userList.jsp";
 		}else if(ub.getPermission()==2){
