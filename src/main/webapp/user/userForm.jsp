@@ -1,3 +1,5 @@
+<%@page import="common.AuthCheck"%>
+<%@page import="common.HtmlUtil"%>
 <%@page import="java.util.ArrayList"%>
 <%@page import="user.bean.UserBean"%>
 <%@page import="user.bean.UserDetailBean"%>
@@ -15,14 +17,14 @@
     // 로그인 및 관리자 확인
     String loginUserId = (String)session.getAttribute("user_id");
 
-    if(loginUserId == null) {
+    if(loginUserId == null || loginUserId.isBlank()) {
         response.sendRedirect(request.getContextPath() + "/user/login.jsp");
         return;
     }
 
-    UserDAO udao = new UserDAO();
+    UserDAO udao = UserDAO.getInstance();
 
-    if(udao.isAdmin(loginUserId) == false) {
+    if(!AuthCheck.hasPermission(loginUserId, 1)) {
         response.sendError(403);
         return;
     }
@@ -95,20 +97,20 @@
 %>
     <input type="hidden" name="mode" value="update">
     <input type="hidden" name="user_id"
-        value="<%=ub.getUser_id()%>">
+        value="<%=HtmlUtil.escape(ub.getUser_id())%>">
 
     <table border="1" cellpadding="10" cellspacing="0">
 
         <tr>
             <th>아이디</th>
-            <td><%=ub.getUser_id()%></td>
+            <td><%=HtmlUtil.escape(ub.getUser_id())%></td>
         </tr>
 
         <tr>
             <th>이름</th>
             <td>
                 <input type="text" name="name"
-                    value="<%=udb.getName()%>" maxlength="90"
+                    value="<%=HtmlUtil.escape(udb.getName())%>" maxlength="90"
                     required>
             </td>
         </tr>
@@ -117,7 +119,7 @@
             <th>이메일</th>
             <td>
                 <input type="email" name="email"
-                    value="<%=udb.getEmail()%>" maxlength="254"
+                    value="<%=HtmlUtil.escape(udb.getEmail())%>" maxlength="254"
                     required>
             </td>
         </tr>
@@ -126,7 +128,7 @@
             <th>전화번호</th>
             <td>
                 <input type="text" name="phone"
-                    value="<%=udb.getPhone()%>" maxlength="20"
+                    value="<%=HtmlUtil.escape(udb.getPhone())%>" maxlength="20"
                     required>
             </td>
         </tr>
@@ -206,7 +208,7 @@
                         SupplierBean sb = supplyList.get(i);
 %>
                     <option value="<%=sb.getSupply_id()%>">
-                        <%=sb.getSupply_name()%>
+                        <%=HtmlUtil.escape(sb.getSupply_name())%>
                     </option>
 <%
                     }
@@ -227,7 +229,7 @@
                         StorageBean sb = storageList.get(i);
 %>
                     <option value="<%=sb.getStorage_id()%>">
-                        <%=sb.getStorage_name()%>
+                        <%=HtmlUtil.escape(sb.getStorage_name())%>
                     </option>
 <%
                     }

@@ -1,3 +1,5 @@
+<%@page import="common.AuthCheck"%>
+<%@page import="common.HtmlUtil"%>
 <%@page import="user.bean.UserBean"%>
 <%@page import="user.bean.UserDetailBean"%>
 <%@page import="user.bean.SupplyManagerBean"%>
@@ -18,14 +20,14 @@
     // 로그인 및 관리자 확인
     String loginUserId = (String)session.getAttribute("user_id");
 
-    if(loginUserId == null) {
+    if(loginUserId == null || loginUserId.isBlank()) {
         response.sendRedirect(request.getContextPath() + "/user/login.jsp");
         return;
     }
 
-    UserDAO udao = new UserDAO();
+    UserDAO udao = UserDAO.getInstance();
 
-    if(udao.isAdmin(loginUserId) == false) {
+    if(!AuthCheck.hasPermission(loginUserId, 1)) {
         response.sendError(403);
         return;
     }
@@ -117,22 +119,22 @@
 
     <tr>
         <th>아이디</th>
-        <td><%=ub.getUser_id()%></td>
+        <td><%=HtmlUtil.escape(ub.getUser_id())%></td>
     </tr>
 
     <tr>
         <th>이름</th>
-        <td><%=udb.getName()%></td>
+        <td><%=HtmlUtil.escape(udb.getName())%></td>
     </tr>
 
     <tr>
         <th>이메일</th>
-        <td><%=udb.getEmail()%></td>
+        <td><%=HtmlUtil.escape(udb.getEmail())%></td>
     </tr>
 
     <tr>
         <th>전화번호</th>
-        <td><%=udb.getPhone()%></td>
+        <td><%=HtmlUtil.escape(udb.getPhone())%></td>
     </tr>
 
     <tr>
@@ -142,7 +144,7 @@
 
     <tr>
         <th>소속</th>
-        <td><%=affiliation%></td>
+        <td><%=HtmlUtil.escape(affiliation)%></td>
     </tr>
 
     <tr>
@@ -159,11 +161,24 @@
 
 <br>
 
-<input type="button" value="정보 수정"
-    onclick="location.href='userForm.jsp?user_id=<%=ub.getUser_id()%>'">
+<form action="userForm.jsp" method="get">
+    <input type="hidden" name="user_id"
+        value="<%=HtmlUtil.escape(ub.getUser_id())%>">
+    <input type="submit" value="정보 수정">
+</form>
 
-<input type="button" value="목록으로"
-    onclick="location.href='userList.jsp'">
+<% if ("Y".equals(ub.getStatus()) && !loginUserId.equals(ub.getUser_id())) { %>
+<form action="userDeactivatePro.jsp" method="post"
+    onsubmit="return confirm('이 계정을 비활성화하시겠습니까?');">
+    <input type="hidden" name="user_id"
+        value="<%=HtmlUtil.escape(ub.getUser_id())%>">
+    <input type="submit" value="계정 비활성화">
+</form>
+<% } else if (loginUserId.equals(ub.getUser_id())) { %>
+<p>현재 로그인한 계정은 비활성화할 수 없습니다.</p>
+<% } %>
+
+<p><a href="userList.jsp">목록으로</a></p>
 
 </body>
 </html>

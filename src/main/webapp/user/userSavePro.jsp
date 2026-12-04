@@ -1,3 +1,4 @@
+<%@page import="common.AuthCheck"%>
 <%@page import="java.net.URLEncoder"%>
 <%@page import="user.bean.UserBean"%>
 <%@page import="user.bean.UserDetailBean"%>
@@ -15,14 +16,14 @@
     // 로그인 및 관리자 확인
     String loginUserId = (String)session.getAttribute("user_id");
 
-    if(loginUserId == null) {
+    if(loginUserId == null || loginUserId.isBlank()) {
         response.sendRedirect(request.getContextPath() + "/user/login.jsp");
         return;
     }
 
-    UserDAO udao = new UserDAO();
+    UserDAO udao = UserDAO.getInstance();
 
-    if(udao.isAdmin(loginUserId) == false) {
+    if(!AuthCheck.hasPermission(loginUserId, 1)) {
         response.sendError(403);
         return;
     }

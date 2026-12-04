@@ -1,3 +1,4 @@
+<%@page import="common.AuthCheck"%>
 <%@page import="java.net.URLEncoder"%>
 <%@page import="user.dao.UserDAO"%>
 
@@ -10,14 +11,14 @@
     // 로그인 및 관리자 확인
     String loginUserId = (String)session.getAttribute("user_id");
 
-    if(loginUserId == null) {
+    if(loginUserId == null || loginUserId.isBlank()) {
         response.sendRedirect(request.getContextPath() + "/user/login.jsp");
         return;
     }
 
-    UserDAO udao = new UserDAO();
+    UserDAO udao = UserDAO.getInstance();
 
-    if(udao.isAdmin(loginUserId) == false) {
+    if(!AuthCheck.hasPermission(loginUserId, 1)) {
         response.sendError(403);
         return;
     }
@@ -48,6 +49,12 @@
         }
         else if(cnt == 0) {
             msg = "이미 비활성화되었거나 존재하지 않는 사용자입니다.";
+        }
+        else if(cnt == -2) {
+            msg = "현재 로그인한 계정은 비활성화할 수 없습니다.";
+        }
+        else if(cnt == -3) {
+            msg = "마지막 활성 관리자 계정은 비활성화할 수 없습니다.";
         }
         else {
             msg = "계정 비활성화 실패";
