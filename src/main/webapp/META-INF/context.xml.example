@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<Context>
+    <Resource name="jdbc/OracleDB"
+        auth="Container"
+        type="javax.sql.DataSource"
+        username="본인_DB_ID"
+        password="본인_DB_비밀번호"
+        driverClassName="oracle.jdbc.OracleDriver"
+        factory="org.apache.tomcat.dbcp.dbcp2.BasicDataSourceFactory"
+        url="본인_DB_URL"
+        maxTotal="20"
+        maxIdle="10"
+        maxWaitMillis="5000" />
+</Context>
