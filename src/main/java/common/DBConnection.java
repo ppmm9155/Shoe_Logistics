@@ -37,6 +37,4 @@ public class DBConnection {
     public Connection getConnection() throws SQLException {
         return ds.getConnection();
     }
-    
-    
 }
