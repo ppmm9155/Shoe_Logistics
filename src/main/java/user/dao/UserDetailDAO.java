@@ -10,7 +10,16 @@ import user.bean.UserDetailBean;
 
 public class UserDetailDAO {
 
-    public UserDetailDAO() {
+    private static UserDetailDAO dao;
+
+    private UserDetailDAO() {
+    }
+
+    public static UserDetailDAO getInstance() {
+        if (dao == null) {
+            dao = new UserDetailDAO();
+        }
+        return dao;
     }
 
     // 사용자 상세정보 조회

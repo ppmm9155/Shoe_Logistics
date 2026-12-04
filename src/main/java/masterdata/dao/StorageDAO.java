@@ -11,7 +11,16 @@ import masterdata.bean.StorageBean;
 
 public class StorageDAO {
 
-    public StorageDAO() {
+    private static StorageDAO dao;
+
+    private StorageDAO() {
+    }
+
+    public static StorageDAO getInstance() {
+        if (dao == null) {
+            dao = new StorageDAO();
+        }
+        return dao;
     }
 
     // 창고 상세 조회

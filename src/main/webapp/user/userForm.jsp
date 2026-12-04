@@ -41,7 +41,7 @@
 
         ub = udao.getUser(user_id);
 
-        UserDetailDAO uddao = new UserDetailDAO();
+        UserDetailDAO uddao = UserDetailDAO.getInstance();
         udb = uddao.getUserDetail(user_id);
 
         if(ub == null || udb == null) {
@@ -53,8 +53,8 @@
     }
 
     // 활성 공급업체 및 창고 목록 조회
-    SupplierDAO sdao = new SupplierDAO();
-    StorageDAO stdao = new StorageDAO();
+    SupplierDAO sdao = SupplierDAO.getInstance(); 
+    StorageDAO stdao = StorageDAO.getInstance();
 
     ArrayList<SupplierBean> supplyList =
         new ArrayList<SupplierBean>();

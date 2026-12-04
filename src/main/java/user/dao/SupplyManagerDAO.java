@@ -10,7 +10,16 @@ import user.bean.SupplyManagerBean;
 
 public class SupplyManagerDAO {
 
-    public SupplyManagerDAO() {
+    private static SupplyManagerDAO dao;
+
+    private SupplyManagerDAO() {
+    }
+
+    public static SupplyManagerDAO getInstance() {
+        if (dao == null) {
+            dao = new SupplyManagerDAO();
+        }
+        return dao;
     }
 
     // 공급업체 소속 조회

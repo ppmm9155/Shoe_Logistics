@@ -149,7 +149,7 @@
         }
         else {
 
-            UserDetailDAO uddao = new UserDetailDAO();
+            UserDetailDAO uddao = UserDetailDAO.getInstance();
 
             cnt = uddao.updateUserDetail(udb);
 

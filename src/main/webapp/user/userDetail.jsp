@@ -44,7 +44,7 @@
     UserBean ub = udao.getUser(user_id);
 
     // 사용자 상세정보 조회
-    UserDetailDAO uddao = new UserDetailDAO();
+    UserDetailDAO uddao = UserDetailDAO.getInstance();
     UserDetailBean udb = uddao.getUserDetail(user_id);
 
     if(ub == null || udb == null) {
@@ -75,11 +75,11 @@
 
     if(ub.getPermission() == 2) {
 
-        SupplyManagerDAO smdao = new SupplyManagerDAO();
+        SupplyManagerDAO smdao = SupplyManagerDAO.getInstance();
         SupplyManagerBean smb = smdao.getSupplyManager(user_id);
 
         if(smb != null) {
-            SupplierDAO sdao = new SupplierDAO();
+            SupplierDAO sdao = SupplierDAO.getInstance();
             SupplierBean sb = sdao.getSupplier(smb.getSupply_id());
 
             if(sb != null) {
@@ -90,11 +90,11 @@
 
     else if(ub.getPermission() == 3) {
 
-        StorageManagerDAO smdao = new StorageManagerDAO();
+        StorageManagerDAO smdao = StorageManagerDAO.getInstance();
         StorageManagerBean stmb = smdao.getStorageManager(user_id);
 
         if(stmb != null) {
-            StorageDAO sdao = new StorageDAO();
+            StorageDAO sdao = StorageDAO.getInstance();
             StorageBean sb = sdao.getStorage(stmb.getStorage_id());
 
             if(sb != null) {

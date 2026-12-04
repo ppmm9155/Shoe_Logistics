@@ -11,7 +11,16 @@ import masterdata.bean.SupplierBean;
 
 public class SupplierDAO {
 
-    public SupplierDAO() {
+    private static SupplierDAO dao;
+
+    private SupplierDAO() {
+    }
+
+    public static SupplierDAO getInstance() {
+        if (dao == null) {
+            dao = new SupplierDAO();
+        }
+        return dao;
     }
 
     // 공급업체 상세 조회

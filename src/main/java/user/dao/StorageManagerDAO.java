@@ -10,7 +10,16 @@ import user.bean.StorageManagerBean;
 
 public class StorageManagerDAO {
 
-    public StorageManagerDAO() {
+    private static StorageManagerDAO dao;
+
+    private StorageManagerDAO() {
+    }
+
+    public static StorageManagerDAO getInstance() {
+        if (dao == null) {
+            dao = new StorageManagerDAO();
+        }
+        return dao;
     }
 
     // 담당 창고 조회
