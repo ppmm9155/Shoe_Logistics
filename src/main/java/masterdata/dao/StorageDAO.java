@@ -18,43 +18,43 @@ public class StorageDAO {
 	}
 
 	// 창고 등록
-	
+
 	public int insertStorage(StorageBean bean) {
 		int cnt = -1;
-		
+
 		Connection conn = null;
 		PreparedStatement pstmt = null;
-		
+
 		try {
 			conn = DBConnection.getInstance().getConnection();
-			
+
 			String sql = "insert into storage values (storage_seq.nextval,?,?,?,'N')";
-			
+
 			pstmt = conn.prepareStatement(sql);
 			pstmt.setString(1, bean.getStorage_name());
 			pstmt.setString(2, bean.getAddress());
 			pstmt.setString(3, bean.getPhone());
-			
+
 			cnt = pstmt.executeUpdate();
-			
-			
+
+
 		} catch (SQLException e) {
 			e.printStackTrace();
 		} finally {
-				try {
-					if(pstmt!=null)
+			try {
+				if(pstmt!=null)
 					pstmt.close();
-					if(conn!=null)
-						conn.close();
-				} catch (SQLException e) {
-					e.printStackTrace();
-				}
-			
+				if(conn!=null)
+					conn.close();
+			} catch (SQLException e) {
+				e.printStackTrace();
+			}
+
 		}
-		
+
 		return cnt;
 	}
-	
+
 	// 창고 목록 조회
 
 	public ArrayList<StorageBean> selectStorageDAO() {
@@ -119,54 +119,59 @@ public class StorageDAO {
 	        ResultSet rs = null;
 
 
-        ArrayList<StorageBean> list =
-            new ArrayList<StorageBean>();
+	public ArrayList<StorageBean> getActiveStorageList() {
 
-        try {
-            conn = DBConnection.getInstance().getConnection();
+		Connection conn = null;
+		PreparedStatement pstmt = null;
+		ResultSet rs = null;
 
-            String sql = "select storage_id, storage_name "
-                       + "from storage "
-                       + "where status='Y' "
-                       + "order by storage_name";
+		ArrayList<StorageBean> list = new ArrayList<StorageBean>();
 
-            pstmt = conn.prepareStatement(sql);
+		try {
+			conn = DBConnection.getInstance().getConnection();
 
-            rs = pstmt.executeQuery();
+			String sql = "select storage_id, storage_name "
+					+ "from storage "
+					+ "where status='Y' "
+					+ "order by storage_name";
 
-            while(rs.next()) {
+			pstmt = conn.prepareStatement(sql);
 
-                StorageBean sb = new StorageBean();
+			rs = pstmt.executeQuery();
 
-                sb.setStorage_id(rs.getLong("storage_id"));
-                sb.setStorage_name(rs.getString("storage_name"));
+			while(rs.next()) {
 
-                list.add(sb);
-            }
+				StorageBean sb = new StorageBean();
 
-        } catch(SQLException e) {
-            e.printStackTrace();
+				sb.setStorage_id(rs.getLong("storage_id"));
+				sb.setStorage_name(rs.getString("storage_name"));
 
-        } finally {
-            try {
-                if(rs != null) rs.close();
-            } catch(SQLException e) {
-                e.printStackTrace();
-            }
+				list.add(sb);
+			}
 
-            try {
-                if(pstmt != null) pstmt.close();
-            } catch(SQLException e) {
-                e.printStackTrace();
-            }
+		} catch(SQLException e) {
+			e.printStackTrace();
 
-            try {
-                if(conn != null) conn.close();
-            } catch(SQLException e) {
-                e.printStackTrace();
-            }
-        }
+		} finally {
+			try {
+				if(rs != null) rs.close();
+			} catch(SQLException e) {
+				e.printStackTrace();
+			}
 
-        return list;
-    }
+			try {
+				if(pstmt != null) pstmt.close();
+			} catch(SQLException e) {
+				e.printStackTrace();
+			}
+
+			try {
+				if(conn != null) conn.close();
+			} catch(SQLException e) {
+				e.printStackTrace();
+			}
+		}
+
+		return list;
+	}
 }
