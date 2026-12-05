@@ -57,7 +57,7 @@
     <h2>신발 상품 상세정보</h2>
 
     <div class="form-box">
-        <table>
+        <table border="1">
             <tbody>
                 <tr>
                     <th style="width: 180px;">상품번호</th>
