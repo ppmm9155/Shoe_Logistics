@@ -107,7 +107,17 @@ public class StorageDAO {
 
 	// 창고 검색
 
+
+    // 운영 중인 창고 목록 조회
+
+
 	// 창고 비활성화
+	 public ArrayList<StorageBean> getActiveStorageList() {
+
+	        Connection conn = null;
+	        PreparedStatement pstmt = null;
+	        ResultSet rs = null;
+
 
         ArrayList<StorageBean> list =
             new ArrayList<StorageBean>();
