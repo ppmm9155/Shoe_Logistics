@@ -14,7 +14,7 @@ login.jsp(권한이 1이면) => userList.jsp<br>
 %>
 <h2>사용자 목록</h2>
 
-전체 사용자:명
+전체 사용자:<%=lists.size() %>명
 
 <table border="1" width="900" align="center">
 	<tr>
