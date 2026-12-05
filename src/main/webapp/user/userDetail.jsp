@@ -174,6 +174,17 @@
         value="<%=HtmlUtil.escape(ub.getUser_id())%>">
     <input type="submit" value="계정 비활성화">
 </form>
+<% } else if ("N".equals(ub.getStatus())) { %>
+
+<form action="userActivatePro.jsp" method="post"
+    onsubmit="return confirm('이 계정을 활성화하시겠습니까?');">
+
+    <input type="hidden" name="user_id"
+        value="<%=HtmlUtil.escape(ub.getUser_id())%>">
+
+    <input type="submit" value="계정 활성화">
+
+</form>
 <% } else if (loginUserId.equals(ub.getUser_id())) { %>
 <p>현재 로그인한 계정은 비활성화할 수 없습니다.</p>
 <% } %>
