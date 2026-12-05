@@ -30,7 +30,7 @@ insert into storage values (storage_seq.nextval, '테스트 제2창고', '가상
 insert into storage values (storage_seq.nextval, '테스트 운영중지 창고', '가상 창고 주소 C', '000-2000-0003', 'N');
 창고 insert 값
  -->
- 
+  
 <table border = "1">
 
 
@@ -48,7 +48,7 @@ insert into storage values (storage_seq.nextval, '테스트 운영중지 창고'
 			<tr>
 			
 			<td><%=bean.getStorage_id() %></td>
-			<td><%=bean.getStorage_name() %></td>
+			<td><a href="storageDetail.jsp?storage_id=<%=bean.getStorage_id()%>&storage_name=<%=bean.getStorage_name()%>"><%=bean.getStorage_name() %></a></td>
 			<td><%=bean.getAddress() %></td>
 			<td><%=bean.getPhone() %></td>
 			<td><%=bean.getStatus() %></td>
