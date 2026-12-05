@@ -71,6 +71,7 @@ public class StorageDAO {
                 e.printStackTrace();
             }
 
+
             try {
                 if(conn != null) conn.close();
             } catch(SQLException e) {
@@ -82,11 +83,14 @@ public class StorageDAO {
     }
 
     // 운영 중인 창고 목록 조회
-    public ArrayList<StorageBean> getActiveStorageList() {
 
-        Connection conn = null;
-        PreparedStatement pstmt = null;
-        ResultSet rs = null;
+
+	// 창고 비활성화
+	 public ArrayList<StorageBean> getActiveStorageList() {
+
+	        Connection conn = null;
+	        PreparedStatement pstmt = null;
+	        ResultSet rs = null;
 
         ArrayList<StorageBean> list =
             new ArrayList<StorageBean>();
