@@ -1,30 +1,112 @@
 package masterdata.dao;
 
 import java.sql.*;
+import java.util.ArrayList;
+
 import common.DBConnection;
 import masterdata.bean.StorageBean;
 
 public class StorageDAO {
 
-    private static final StorageDAO instance = new StorageDAO();
+	private static final StorageDAO instance = new StorageDAO();
 
-    private StorageDAO() {
-    }
+	private StorageDAO() {
+	}
 
-    public static StorageDAO getInstance() {
-        return instance;
-    }
+	public static StorageDAO getInstance() {
+		return instance;
+	}
 
-    // 창고 등록
+	// 창고 등록
+	
+	public int insertStorage(StorageBean bean) {
+		int cnt = -1;
+		
+		Connection conn = null;
+		PreparedStatement pstmt = null;
+		
+		try {
+			conn = DBConnection.getInstance().getConnection();
+			
+			String sql = "insert into storage values (storage_seq.nextval,?,?,?,'N')";
+			
+			pstmt = conn.prepareStatement(sql);
+			pstmt.setString(1, bean.getStorage_name());
+			pstmt.setString(2, bean.getAddress());
+			pstmt.setString(3, bean.getPhone());
+			
+			cnt = pstmt.executeUpdate();
+			
+			
+		} catch (SQLException e) {
+			e.printStackTrace();
+		} finally {
+				try {
+					if(pstmt!=null)
+					pstmt.close();
+					if(conn!=null)
+						conn.close();
+				} catch (SQLException e) {
+					e.printStackTrace();
+				}
+			
+		}
+		
+		return cnt;
+	}
+	
+	// 창고 목록 조회
 
-    // 창고 목록 조회
+	public ArrayList<StorageBean> selectStorageDAO() {
+		ArrayList<StorageBean> lists = new ArrayList<StorageBean>();
 
-    // 창고 상세 조회
+		String sql = "select * from storage order by storage_id ";
 
-    // 창고 정보 수정
+		Connection conn = null;
+		PreparedStatement pstmt = null;
+		ResultSet rs = null;
 
-    // 창고 검색
+		try {
+			conn = DBConnection.getInstance().getConnection();
 
-    // 창고 비활성화
+			pstmt = conn.prepareStatement(sql);
+
+			rs = pstmt.executeQuery();
+
+			while(rs.next()) {
+				StorageBean sbean = new StorageBean();
+
+				sbean.setStorage_id(rs.getInt("storage_id"));
+				sbean.setStorage_name(rs.getString("storage_name"));
+				sbean.setAddress(rs.getString("address"));
+				sbean.setPhone(rs.getString("phone"));
+				sbean.setStatus(rs.getString("status"));
+				lists.add(sbean);
+			}
+		} catch (SQLException e) {
+			e.printStackTrace();
+		} finally {
+			try {
+				if(rs != null)
+					rs.close();
+				if(pstmt != null)
+					pstmt.close();
+				if(conn != null)
+					conn.close();
+			} catch (SQLException e) {
+				e.printStackTrace();
+			}
+		}
+
+		return lists;
+	}
+
+	// 창고 상세 조회
+
+	// 창고 정보 수정
+
+	// 창고 검색
+
+	// 창고 비활성화
 
 }
