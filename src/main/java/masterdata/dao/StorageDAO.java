@@ -1,9 +1,6 @@
 package masterdata.dao;
 
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
-import java.sql.SQLException;
+import java.sql.*;
 import java.util.ArrayList;
 
 import common.DBConnection;
@@ -11,76 +8,105 @@ import masterdata.bean.StorageBean;
 
 public class StorageDAO {
 
-    private static StorageDAO dao;
+	private static final StorageDAO instance = new StorageDAO();
 
-    private StorageDAO() {
-    }
+	private StorageDAO() {
+	}
 
-    public static StorageDAO getInstance() {
-        if (dao == null) {
-            dao = new StorageDAO();
-        }
-        return dao;
-    }
+	public static StorageDAO getInstance() {
+		return instance;
+	}
 
-    // 창고 상세 조회
-    public StorageBean getStorage(long storage_id) {
+	// 창고 등록
+	
+	public int insertStorage(StorageBean bean) {
+		int cnt = -1;
+		
+		Connection conn = null;
+		PreparedStatement pstmt = null;
+		
+		try {
+			conn = DBConnection.getInstance().getConnection();
+			
+			String sql = "insert into storage values (storage_seq.nextval,?,?,?,'N')";
+			
+			pstmt = conn.prepareStatement(sql);
+			pstmt.setString(1, bean.getStorage_name());
+			pstmt.setString(2, bean.getAddress());
+			pstmt.setString(3, bean.getPhone());
+			
+			cnt = pstmt.executeUpdate();
+			
+			
+		} catch (SQLException e) {
+			e.printStackTrace();
+		} finally {
+				try {
+					if(pstmt!=null)
+					pstmt.close();
+					if(conn!=null)
+						conn.close();
+				} catch (SQLException e) {
+					e.printStackTrace();
+				}
+			
+		}
+		
+		return cnt;
+	}
+	
+	// 창고 목록 조회
 
-        Connection conn = null;
-        PreparedStatement pstmt = null;
-        ResultSet rs = null;
+	public ArrayList<StorageBean> selectStorageDAO() {
+		ArrayList<StorageBean> lists = new ArrayList<StorageBean>();
 
-        StorageBean sb = null;
+		String sql = "select * from storage order by storage_id ";
 
-        try {
-            conn = DBConnection.getInstance().getConnection();
+		Connection conn = null;
+		PreparedStatement pstmt = null;
+		ResultSet rs = null;
 
-            String sql = "select storage_id, storage_name, address, "
-                       + "phone, status "
-                       + "from storage where storage_id=?";
+		try {
+			conn = DBConnection.getInstance().getConnection();
 
-            pstmt = conn.prepareStatement(sql);
-            pstmt.setLong(1, storage_id);
+			pstmt = conn.prepareStatement(sql);
 
-            rs = pstmt.executeQuery();
+			rs = pstmt.executeQuery();
 
-            if(rs.next()) {
+			while(rs.next()) {
+				StorageBean sbean = new StorageBean();
 
-                sb = new StorageBean();
+				sbean.setStorage_id(rs.getInt("storage_id"));
+				sbean.setStorage_name(rs.getString("storage_name"));
+				sbean.setAddress(rs.getString("address"));
+				sbean.setPhone(rs.getString("phone"));
+				sbean.setStatus(rs.getString("status"));
+				lists.add(sbean);
+			}
+		} catch (SQLException e) {
+			e.printStackTrace();
+		} finally {
+			try {
+				if(rs != null)
+					rs.close();
+				if(pstmt != null)
+					pstmt.close();
+				if(conn != null)
+					conn.close();
+			} catch (SQLException e) {
+				e.printStackTrace();
+			}
+		}
 
-                sb.setStorage_id(rs.getLong("storage_id"));
-                sb.setStorage_name(rs.getString("storage_name"));
-                sb.setAddress(rs.getString("address"));
-                sb.setPhone(rs.getString("phone"));
-                sb.setStatus(rs.getString("status"));
-            }
+		return lists;
+	}
 
-        } catch(SQLException e) {
-            e.printStackTrace();
+	// 창고 상세 조회
 
-        } finally {
-            try {
-                if(rs != null) rs.close();
-            } catch(SQLException e) {
-                e.printStackTrace();
-            }
+	// 창고 정보 수정
 
-            try {
-                if(pstmt != null) pstmt.close();
-            } catch(SQLException e) {
-                e.printStackTrace();
-            }
+	// 창고 검색
 
-
-            try {
-                if(conn != null) conn.close();
-            } catch(SQLException e) {
-                e.printStackTrace();
-            }
-        }
-
-        return sb;
-    }
 
     // 운영 중인 창고 목록 조회
 
@@ -91,6 +117,7 @@ public class StorageDAO {
 	        Connection conn = null;
 	        PreparedStatement pstmt = null;
 	        ResultSet rs = null;
+
 
         ArrayList<StorageBean> list =
             new ArrayList<StorageBean>();
