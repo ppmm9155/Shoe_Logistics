@@ -1,5 +1,7 @@
 <%@ page import="java.util.ArrayList" %>
+<%@ page import="java.net.URLEncoder" %>
 <%@ page import="common.AuthCheck" %>
+<%@ page import="common.HtmlUtil" %>
 <%@ page import="user.bean.UserBean" %>
 <%@ page import="user.dao.UserDAO" %>
 <%@ page language="java" contentType="text/html; charset=UTF-8"
@@ -23,6 +25,9 @@
 
 <h2>사용자 목록</h2>
 
+<p><input type="button" value="사용자 등록"
+    onclick="location.href='userForm.jsp'"></p>
+
 전체 사용자 <%= lists.size() %>명
 
 <table border="1" width="900" align="center">
@@ -40,7 +45,10 @@
     <% } else {
         for (UserBean ub : lists) { %>
     <tr>
-        <td><%= ub.getUser_id() %></td>
+        <td>
+            <a href="<%= HtmlUtil.escape("userDetail.jsp?user_id="
+                    + URLEncoder.encode(ub.getUser_id(), "UTF-8")) %>"><%= HtmlUtil.escape(ub.getUser_id()) %></a>
+        </td>
         <td>
             <% if (ub.getPermission() == 1) { %>
                 관리자
@@ -50,7 +58,7 @@
                 창고 관리자
             <% } %>
         </td>
-        <td><%= ub.getStatus() %></td>
+        <td><%= HtmlUtil.escape(ub.getStatus()) %></td>
         <td><%= ub.getCreated_at() %></td>
         <td><%= ub.getLast_login_at() %></td>
     </tr>
