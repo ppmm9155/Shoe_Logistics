@@ -109,4 +109,54 @@ public class StorageDAO {
 
 	// 창고 비활성화
 
+        ArrayList<StorageBean> list =
+            new ArrayList<StorageBean>();
+
+        try {
+            conn = DBConnection.getInstance().getConnection();
+
+            String sql = "select storage_id, storage_name "
+                       + "from storage "
+                       + "where status='Y' "
+                       + "order by storage_name";
+
+            pstmt = conn.prepareStatement(sql);
+
+            rs = pstmt.executeQuery();
+
+            while(rs.next()) {
+
+                StorageBean sb = new StorageBean();
+
+                sb.setStorage_id(rs.getLong("storage_id"));
+                sb.setStorage_name(rs.getString("storage_name"));
+
+                list.add(sb);
+            }
+
+        } catch(SQLException e) {
+            e.printStackTrace();
+
+        } finally {
+            try {
+                if(rs != null) rs.close();
+            } catch(SQLException e) {
+                e.printStackTrace();
+            }
+
+            try {
+                if(pstmt != null) pstmt.close();
+            } catch(SQLException e) {
+                e.printStackTrace();
+            }
+
+            try {
+                if(conn != null) conn.close();
+            } catch(SQLException e) {
+                e.printStackTrace();
+            }
+        }
+
+        return list;
+    }
 }
