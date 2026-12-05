@@ -16,16 +16,544 @@ public class ProductDAO {
 	}
 
 	// 상품 등록
+	public int insertProduct(ProductBean pb, String user_id) {
+		Connection conn = null;
+		PreparedStatement pstmt = null;
+		ResultSet rs = null;
 
-	// 상품 목록 조회
+		int cnt = -1;
+		int permission = 0;
 
-	// 상품 상세 조회
+		long supplyId = 0;
+		long managerSupplyId = 0;
+
+		boolean oldAutoCommit = true;
+
+		if(!isValidProduct(pb) || user_id == null || user_id.trim().equals("")) {
+			return -1;
+		}
+		try {
+			conn = DBConnection.getInstance().getConnection();
+
+			oldAutoCommit = conn.getAutoCommit();
+			conn.setAutoCommit(false);
+
+			// 로그인 사용자 권한 확인
+			permission = getActivePermission(conn, user_id);
+
+			if(permission != 1 && permission != 2) {
+				conn.rollback();
+				return -2;
+			}
+			// 공급업체 담당자는 본인 소속 업체로 등록
+			if(permission == 2) {
+				managerSupplyId = getManagerSupplyId(conn, user_id);
+				if(managerSupplyId <= 0) {
+					conn.rollback();
+					return -2;
+				}
+				supplyId = managerSupplyId;
+			} else {
+				supplyId = pb.getSupply_id();
+				if(supplyId <= 0) {
+					conn.rollback();
+					return -5;
+				}
+			}
+			// 공급업체 활성 상태 확인
+			if(!isActiveSupplier(conn, supplyId)) {
+				conn.rollback();
+				return -5;
+			}
+			// SKU 중복 확인
+			if(isSkuDuplicate(conn, pb.getSku_code(), 0)) {
+				conn.rollback();
+				return -3;
+			}
+			// 브랜드, 모델, 사이즈, 색상 중복 확인
+			if(isProductDuplicate(conn, pb, 0)) {
+				conn.rollback();
+				return -4;
+			}
+			// 상품 등록
+			String sql = "insert into products "
+					+ "(product_id, supply_id, product_name, brand, "
+					+ "model_code, shoe_size, color, sku_code, "
+					+ "supply_price, description, status) "
+					+ "values(products_seq.nextval, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Y')";
+
+			pstmt = conn.prepareStatement(sql);
+
+			pstmt.setLong(1, supplyId);
+			pstmt.setString(2, pb.getProduct_name().trim());
+			pstmt.setString(3, pb.getBrand().trim());
+			pstmt.setString(4, pb.getModel_code().trim());
+			pstmt.setDouble(5, pb.getShoe_size());
+			pstmt.setString(6, pb.getColor().trim());
+			pstmt.setString(7, pb.getSku_code().trim());
+
+			if(pb.getSupply_price() == null) {
+				pstmt.setNull(8, Types.NUMERIC);
+			} else {
+				pstmt.setLong(8, pb.getSupply_price());
+			}
+
+			pstmt.setString(9, pb.getDescription());
+
+			cnt = pstmt.executeUpdate();
+
+			if(cnt == 1) {
+				conn.commit();
+			} else {
+				conn.rollback();
+				cnt = 0;
+			}
+		} catch(SQLException e) {
+			e.printStackTrace();
+			try {
+				if(conn != null) {
+					conn.rollback();
+				}
+			} catch(SQLException ex) {
+				ex.printStackTrace();
+			}
+			cnt = -1;
+		} finally {
+			try {
+				if(rs != null) rs.close();
+			} catch(SQLException e) {
+				e.printStackTrace();
+			}
+			try {
+				if(pstmt != null) pstmt.close();
+			} catch(SQLException e) {
+				e.printStackTrace();
+			}
+			try {
+				if(conn != null) {
+					conn.setAutoCommit(oldAutoCommit);
+					conn.close();
+				}
+			} catch(SQLException e) {
+				e.printStackTrace();
+			}
+		}
+		return cnt;
+	}
 
 	// 상품 정보 수정
+	public int updateProduct(ProductBean pb, String user_id) {
 
-	// 상품 검색
+		Connection conn = null;
+		PreparedStatement pstmt = null;
+		ResultSet rs = null;
 
+		int cnt = -1;
+		int permission = 0;
+
+		long productSupplyId = 0;
+		long managerSupplyId = 0;
+
+		String productStatus = "";
+
+		String oldBrand = "";
+		String oldModelCode = "";
+		String oldColor = "";
+		String oldSkuCode = "";
+
+		double oldShoeSize = 0;
+
+		boolean oldAutoCommit = true;
+
+		if(!isValidProduct(pb) || pb.getProduct_id() <= 0
+				|| user_id == null || user_id.trim().equals("")) {
+			return -1;
+		}
+		try {
+			conn = DBConnection.getInstance().getConnection();
+
+			oldAutoCommit = conn.getAutoCommit();
+			conn.setAutoCommit(false);
+
+			// 로그인 사용자 권한 확인
+			permission = getActivePermission(conn, user_id);
+
+			if(permission != 1 && permission != 2) {
+				conn.rollback();
+				return -2;
+			}
+			// 수정할 상품 조회 및 잠금
+			String sql = "select supply_id, status, brand, model_code, "
+					+ "shoe_size, color, sku_code "
+					+ "from products where product_id=? for update";
+
+			pstmt = conn.prepareStatement(sql);
+			pstmt.setLong(1, pb.getProduct_id());
+
+			rs = pstmt.executeQuery();
+
+			if(rs.next()) {
+
+				productSupplyId = rs.getLong("supply_id");
+				productStatus = rs.getString("status");
+
+				oldBrand = rs.getString("brand");
+				oldModelCode = rs.getString("model_code");
+				oldShoeSize = rs.getDouble("shoe_size");
+				oldColor = rs.getString("color");
+				oldSkuCode = rs.getString("sku_code");
+			} else {
+
+				rs.close();
+				rs = null;
+				pstmt.close();
+				pstmt = null;
+
+				conn.rollback();
+				return 0;
+			}
+			rs.close();
+			rs = null;
+			pstmt.close();
+			pstmt = null;
+
+			if(!"Y".equals(productStatus)) {
+				conn.rollback();
+				return 0;
+			}
+			// 공급업체 담당자 소속 확인
+			if(permission == 2) {
+
+				managerSupplyId = getManagerSupplyId(conn, user_id);
+
+				if(managerSupplyId <= 0 || productSupplyId != managerSupplyId) {
+					conn.rollback();
+					return -2;
+				}
+			}
+			// 공급업체 활성 상태 확인
+			if(!isActiveSupplier(conn, productSupplyId)) {
+				conn.rollback();
+				return -5;
+			}
+			// 거래 이력 확인
+			boolean history = hasProductHistory(conn, pb.getProduct_id());
+
+			if(history) {
+				// 거래 이력이 있으면 주요 상품 정보 변경 제한
+				if(!oldBrand.equals(pb.getBrand().trim())
+						|| !oldModelCode.equals(pb.getModel_code().trim())
+						|| Double.compare(oldShoeSize, pb.getShoe_size()) != 0
+						|| !oldColor.equals(pb.getColor().trim())
+						|| !oldSkuCode.equals(pb.getSku_code().trim())) {
+
+					conn.rollback();
+					return -6;
+				}
+			}
+			// SKU 중복 확인 (현재 상품 제외)
+			if(isSkuDuplicate(conn, pb.getSku_code(), pb.getProduct_id())) {
+				conn.rollback();
+				return -3;
+			}
+			// 상품 조합 중복 확인 (현재 상품 제외)
+			if(isProductDuplicate(conn, pb, pb.getProduct_id())) {
+				conn.rollback();
+				return -4;
+			}
+			// 상품 정보 수정
+			// 공급업체 번호와 상품 상태는 변경하지 않음
+			sql = "update products set "
+					+ "product_name=?, brand=?, model_code=?, shoe_size=?, "
+					+ "color=?, sku_code=?, supply_price=?, description=? "
+					+ "where product_id=? and status='Y'";
+
+			pstmt = conn.prepareStatement(sql);
+
+			pstmt.setString(1, pb.getProduct_name().trim());
+			pstmt.setString(2, pb.getBrand().trim());
+			pstmt.setString(3, pb.getModel_code().trim());
+			pstmt.setDouble(4, pb.getShoe_size());
+			pstmt.setString(5, pb.getColor().trim());
+			pstmt.setString(6, pb.getSku_code().trim());
+
+			if(pb.getSupply_price() == null) {
+				pstmt.setNull(7, Types.NUMERIC);
+			} else {
+				pstmt.setLong(7, pb.getSupply_price());
+			}
+
+			pstmt.setString(8, pb.getDescription());
+			pstmt.setLong(9, pb.getProduct_id());
+
+			cnt = pstmt.executeUpdate();
+
+			if(cnt == 1) {
+				conn.commit();
+			} else {
+				conn.rollback();
+				cnt = 0;
+			}
+		} catch(SQLException e) {
+			e.printStackTrace();
+			try {
+				if(conn != null) {
+					conn.rollback();
+				}
+			} catch(SQLException ex) {
+				ex.printStackTrace();
+			}
+			cnt = -1;
+		} finally {
+			try {
+				if(rs != null) rs.close();
+			} catch(SQLException e) {
+				e.printStackTrace();
+			}
+			try {
+				if(pstmt != null) pstmt.close();
+			} catch(SQLException e) {
+				e.printStackTrace();
+			}
+			try {
+				if(conn != null) {
+					conn.setAutoCommit(oldAutoCommit);
+					conn.close();
+				}
+			} catch(SQLException e) {
+				e.printStackTrace();
+			}
+		}
+		return cnt;
+	}
+	// 상품 정보 입력값 확인
+	private boolean isValidProduct(ProductBean pb) {
+
+		if(pb == null) {
+			return false;
+		}
+		if(pb.getProduct_name() == null || pb.getProduct_name().trim().equals("")
+				|| pb.getBrand() == null || pb.getBrand().trim().equals("")
+				|| pb.getModel_code() == null || pb.getModel_code().trim().equals("")
+				|| pb.getColor() == null || pb.getColor().trim().equals("")
+				|| pb.getSku_code() == null || pb.getSku_code().trim().equals("")) {
+			return false;
+		}
+
+		if(pb.getProduct_name().trim().length() > 300
+				|| pb.getBrand().trim().length() > 180
+				|| pb.getModel_code().trim().length() > 50
+				|| pb.getColor().trim().length() > 150
+				|| pb.getSku_code().trim().length() > 60) {
+			return false;
+		}
+
+		if(Double.isNaN(pb.getShoe_size()) || Double.isInfinite(pb.getShoe_size())
+				|| pb.getShoe_size() <= 0 || pb.getShoe_size() > 9999.9) {
+			return false;
+		}
+
+		if(pb.getSupply_price() != null
+				&& (pb.getSupply_price() < 0 || pb.getSupply_price() > 999999999999L)) {
+			return false;
+		}
+
+		if(pb.getDescription() != null && pb.getDescription().length() > 1500) {
+			return false;
+		}
+
+		return true;
+	}
+	// 활성 사용자 권한 조회
+	private int getActivePermission(Connection conn, String user_id) throws SQLException {
+		PreparedStatement pstmt = null;
+		ResultSet rs = null;
+
+		int permission = 0;
+
+		try {
+			String sql = "select permission from users "
+					+ "where user_id=? and status='Y' for update";
+
+			pstmt = conn.prepareStatement(sql);
+			pstmt.setString(1, user_id);
+
+			rs = pstmt.executeQuery();
+
+			if(rs.next()) {
+				permission = rs.getInt("permission");
+			}
+		} finally {
+			if(rs != null) rs.close();
+			if(pstmt != null) pstmt.close();
+		}
+		return permission;
+	}
+	// 공급업체 담당자의 소속 공급업체 조회
+	private long getManagerSupplyId(Connection conn, String user_id) throws SQLException {
+
+		PreparedStatement pstmt = null;
+		ResultSet rs = null;
+
+		long supplyId = 0;
+
+		try {
+			String sql = "select supply_id from supply_manager where user_id=?";
+
+			pstmt = conn.prepareStatement(sql);
+			pstmt.setString(1, user_id);
+
+			rs = pstmt.executeQuery();
+
+			if(rs.next()) {
+				supplyId = rs.getLong("supply_id");
+			}
+
+		} finally {
+			if(rs != null) rs.close();
+			if(pstmt != null) pstmt.close();
+		}
+
+		return supplyId;
+	}
+	// 공급업체 활성 상태 확인
+	private boolean isActiveSupplier(Connection conn, long supply_id) throws SQLException {
+
+		PreparedStatement pstmt = null;
+		ResultSet rs = null;
+
+		boolean result = false;
+
+		try {
+			String sql = "select supply_id from suppliers "
+					+ "where supply_id=? and status='ACTIVE' for update";
+
+			pstmt = conn.prepareStatement(sql);
+			pstmt.setLong(1, supply_id);
+
+			rs = pstmt.executeQuery();
+
+			if(rs.next()) {
+				result = true;
+			}
+		} finally {
+			if(rs != null) rs.close();
+			if(pstmt != null) pstmt.close();
+		}
+		return result;
+	}
 	// SKU 중복 검사
+	private boolean isSkuDuplicate(Connection conn, String sku_code,
+			long product_id) throws SQLException {
+
+		PreparedStatement pstmt = null;
+		ResultSet rs = null;
+
+		boolean result = false;
+
+		try {
+			String sql = "select count(*) from products "
+					+ "where sku_code=? and product_id<>?";
+
+			pstmt = conn.prepareStatement(sql);
+			pstmt.setString(1, sku_code.trim());
+			pstmt.setLong(2, product_id);
+
+			rs = pstmt.executeQuery();
+
+			if(rs.next() && rs.getInt(1) > 0) {
+				result = true;
+			}
+		} finally {
+			if(rs != null) rs.close();
+			if(pstmt != null) pstmt.close();
+		}
+		return result;
+	}
+	// 브랜드, 모델, 사이즈, 색상 중복 검사
+	private boolean isProductDuplicate(Connection conn, ProductBean pb,
+			long product_id) throws SQLException {
+
+		PreparedStatement pstmt = null;
+		ResultSet rs = null;
+
+		boolean result = false;
+
+		try {
+			String sql = "select count(*) from products "
+					+ "where brand=? and model_code=? "
+					+ "and shoe_size=? and color=? "
+					+ "and product_id<>?";
+
+			pstmt = conn.prepareStatement(sql);
+
+			pstmt.setString(1, pb.getBrand().trim());
+			pstmt.setString(2, pb.getModel_code().trim());
+			pstmt.setDouble(3, pb.getShoe_size());
+			pstmt.setString(4, pb.getColor().trim());
+			pstmt.setLong(5, product_id);
+
+			rs = pstmt.executeQuery();
+
+			if(rs.next() && rs.getInt(1) > 0) {
+				result = true;
+			}
+
+		} finally {
+			if(rs != null) rs.close();
+			if(pstmt != null) pstmt.close();
+		}
+
+		return result;
+	}
+
+
+	// 상품 거래 이력 확인
+	private boolean hasProductHistory(Connection conn, long product_id) throws SQLException {
+
+		PreparedStatement pstmt = null;
+		ResultSet rs = null;
+
+		boolean result = false;
+
+		try {
+			String sql = "select count(*) from purchase_orders "
+					+ "where product_id=?";
+
+			pstmt = conn.prepareStatement(sql);
+			pstmt.setLong(1, product_id);
+
+			rs = pstmt.executeQuery();
+
+			if(rs.next() && rs.getInt(1) > 0) {
+				result = true;
+			}
+
+			rs.close();
+			rs = null;
+			pstmt.close();
+			pstmt = null;
+
+			if(!result) {
+
+				sql = "select count(*) from stock_io where product_id=?";
+
+				pstmt = conn.prepareStatement(sql);
+				pstmt.setLong(1, product_id);
+
+				rs = pstmt.executeQuery();
+
+				if(rs.next() && rs.getInt(1) > 0) {
+					result = true;
+				}
+			}
+
+		} finally {
+			if(rs != null) rs.close();
+			if(pstmt != null) pstmt.close();
+		}
+		return result;
+	}
 
 	// 상품 비활성화
 	public int deactivateProduct(long product_id, String user_id) {
@@ -47,7 +575,7 @@ public class ProductDAO {
 
 		try {
 			conn = DBConnection.getInstance().getConnection();
-			
+
 			oldAutoCommit = conn.getAutoCommit();
 			conn.setAutoCommit(false);
 
@@ -73,7 +601,6 @@ public class ProductDAO {
 				conn.rollback();
 				return -2;
 			}
-
 			rs.close();
 			rs = null;
 			pstmt.close();
@@ -81,11 +608,9 @@ public class ProductDAO {
 
 			if(!"Y".equals(userStatus)
 					|| (permission != 1 && permission != 2)) {
-
 				conn.rollback();
 				return -2;
 			}
-
 			// 상품 정보 확인
 			sql = "select supply_id, status "
 					+ "from products where product_id=?";
@@ -117,10 +642,8 @@ public class ProductDAO {
 				conn.rollback();
 				return 0;
 			}
-
 			// 공급업체 소속 확인
 			if(permission == 2) {
-
 				sql = "select supply_id "
 						+ "from supply_manager where user_id=?";
 
@@ -152,7 +675,6 @@ public class ProductDAO {
 					return -2;
 				}
 			}
-
 			// 상품 비활성화
 			if(permission == 1) {
 
@@ -172,9 +694,7 @@ public class ProductDAO {
 				pstmt = conn.prepareStatement(sql);
 				pstmt.setLong(1, product_id);
 				pstmt.setLong(2, managerSupplyId);
-
 			}
-
 			cnt = pstmt.executeUpdate();
 
 			if(cnt == 1) {
@@ -216,4 +736,11 @@ public class ProductDAO {
 		}
 		return cnt;
 	}
+
+
+	// 상품 목록 조회
+
+	// 상품 상세 조회
+
+	// 상품 검색
 }
