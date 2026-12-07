@@ -8,40 +8,27 @@
     pageEncoding="UTF-8"%>
 
 <%
-    // 세션에서 로그인 사용자 ID 가져오기
+    String msg = null;
+    String url = null;
     String user_id = (String) session.getAttribute("user_id");
-
-    // 로그인 여부 확인
-    if(user_id == null) {
-        response.sendRedirect("login.jsp");
-        return;
-    }
-
-    InquiryDAO idao = InquiryDAO.getInstance();
-
     ArrayList<InquiryBean> ilists = null;
-
     boolean isAdmin = false;
 
-    // 관리자 : 전체 문의사항 조회
-    if(AuthCheck.hasPermission(user_id, 1)) {
-
-        ilists = idao.selectAll();
+    // 관리자는 전체 문의, 공급업체와 창고 관리자는 본인 문의만 조회
+    if (user_id == null || user_id.isBlank()) {
+        msg = "로그인이 필요합니다.";
+        url = "login.jsp";
+    } else if (AuthCheck.hasPermission(user_id, 1)) {
+        ilists = InquiryDAO.getInstance().selectAll();
         isAdmin = true;
-
+    } else if (AuthCheck.hasPermission(user_id, 2) || AuthCheck.hasPermission(user_id, 3)) {
+        ilists = InquiryDAO.getInstance().selectByUser_id(user_id);
+    } else {
+        msg = "문의사항을 조회할 권한이 없습니다.";
+        url = "../common/dashboard.jsp";
     }
-    // 공급업체, 창고 관리자 : 본인 문의사항 조회
-    else if(AuthCheck.hasPermission(user_id, 2)
-         || AuthCheck.hasPermission(user_id, 3)) {
 
-        ilists = idao.selectByUser_id(user_id);
-
-    }
-    // 접근 권한 없음
-    else {
-        response.sendError(403);
-        return;
-    }
+    if (msg == null) {
 %>
 
 <h2>문의사항 목록 (전체글: <%=ilists.size()%>)</h2>
@@ -136,4 +123,11 @@
 %>
 
 </table>
+
+<% } else { %>
+<script type="text/javascript">
+    alert("<%=msg%>");
+    location.href="<%=url%>";
+</script>
+<% } %>
 

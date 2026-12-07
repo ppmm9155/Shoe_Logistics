@@ -6,66 +6,49 @@
     pageEncoding="UTF-8"%>
 
 <%
-// 로그인 사용자 ID 가져오기
+    String msg = null;
+    String url = null;
     String user_id = (String) session.getAttribute("user_id");
+    boolean isAdmin = false;
 
-    int inquiry_id = 0;
-
-    // 문의사항 번호 유효성 검사
-    try {
-        // 문의사항 번호 가져오기
-        inquiry_id = Integer.parseInt(request.getParameter("inquiry_id"));
-
-        if(inquiry_id <= 0) {
-            response.sendError(400);
-            return;
+    // 문의를 조회하기 전에 로그인과 현재 권한을 확인
+    if (user_id == null || user_id.isBlank()) {
+        msg = "로그인이 필요합니다.";
+        url = "login.jsp";
+    } else {
+        isAdmin = AuthCheck.hasPermission(user_id, 1);
+        if (!isAdmin && !AuthCheck.hasPermission(user_id, 2) && !AuthCheck.hasPermission(user_id, 3)) {
+            msg = "문의사항을 조회할 권한이 없습니다.";
+            url = "../common/dashboard.jsp";
         }
-
-    } catch(NumberFormatException e) {
-        response.sendError(400);
-        return;
     }
-    
-	// 로그인 여부 확인
-	if (user_id == null) {
-		response.sendRedirect("login.jsp");
-		return;
-	}
 
-	boolean isAdmin = false;
+    // 잘못된 문의 번호는 DAO로 전달하지 않음
+    int inquiry_id = 0;
+    if (msg == null) {
+        try {
+            inquiry_id = Integer.parseInt(request.getParameter("inquiry_id"));
+        } catch (NumberFormatException e) {
+            inquiry_id = 0;
+        }
+        if (inquiry_id <= 0) {
+            msg = "문의사항 번호를 확인해 주세요.";
+            url = "inquiryList.jsp";
+        }
+    }
 
-	// 관리자 권한 확인
-	if (AuthCheck.hasPermission(user_id, 1)) {
-		isAdmin = true;
-	}
-	// 공급업체, 창고 관리자 권한 확인
-	else if (AuthCheck.hasPermission(user_id, 2) || AuthCheck.hasPermission(user_id, 3)) {
-		isAdmin = false;
-	}
-	// 접근 권한 없음
-	else {
-		response.sendError(403);
-		return;
-	}
-	
-	InquiryDAO idao = InquiryDAO.getInstance();
+    InquiryBean ibean = null;
+    if (msg == null) {
+        ibean = InquiryDAO.getInstance().selectByinquiryId(inquiry_id);
 
-	InquiryBean ibean = idao.selectByinquiryId(inquiry_id);
+        // 관리자 외에는 본인이 작성한 문의만 볼 수 있음
+        if (ibean == null || (!isAdmin && !user_id.equals(ibean.getUser_id()))) {
+            msg = "문의사항을 찾을 수 없거나 조회 권한이 없습니다.";
+            url = "inquiryList.jsp";
+        }
+    }
 
-	// 문의사항이 존재하지 않는 경우
-	if(ibean == null) {
-	    response.sendError(404);
-	    return;
-	}
-	
-	// 관리자가 아닌 경우 본인 문의사항인지 확인
-	if(!isAdmin) {
-	    if(!user_id.equals(ibean.getUser_id())) {
-	        response.sendError(403);
-	        return;
-	    }
-	}
-	
+    if (msg == null) {
 	// 작성자 권한 명칭 변환
 	String role = "";
 
@@ -145,3 +128,10 @@
 
 <input type="button" value="목록보기"
        onclick="location.href='inquiryList.jsp'">
+
+<% } else { %>
+<script type="text/javascript">
+    alert("<%=msg%>");
+    location.href="<%=url%>";
+</script>
+<% } %>
