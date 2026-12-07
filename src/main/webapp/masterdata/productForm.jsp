@@ -4,58 +4,91 @@
 <%@ page import="masterdata.bean.SupplierBean" %>
 <%@ page import="masterdata.dao.ProductDAO" %>
 <%@ page import="masterdata.dao.SupplierDAO" %>
+<%@ page import="common.AuthCheck" %>
+<%@ page import="common.HtmlUtil" %>
+<%@ page import="user.bean.SupplyManagerBean" %>
+<%@ page import="user.dao.SupplyManagerDAO" %>
 <%
     request.setCharacterEncoding("UTF-8");
 
+    String msg = null;
+    String url = "productList.jsp";
     String userId = (String) session.getAttribute("user_id");
-    Integer permissionObj = (Integer) session.getAttribute("permission");
-    if (userId == null || permissionObj == null) {
-        response.sendRedirect(request.getContextPath() + "/user/login.jsp");
-        return;
-    }
-    int permission = permissionObj.intValue();
-    Object supplyAttr = session.getAttribute("supply_id");
-    Long sessionSupplyId = (supplyAttr instanceof Number) ? ((Number) supplyAttr).longValue() : null;
+    int permission = 0;
 
-    if (permission != 1 && permission != 2) {
-        out.println("<script>alert('상품 등록 및 수정 권한이 없습니다.'); location.href='productList.jsp';</script>");
-        return;
+    // 세션 아이디로 현재 계정의 권한을 확인
+    if (userId == null || userId.isBlank()) {
+        msg = "로그인이 필요합니다.";
+        url = "../user/login.jsp";
+    } else if (AuthCheck.hasPermission(userId, 1)) {
+        permission = 1;
+    } else if (AuthCheck.hasPermission(userId, 2)) {
+        permission = 2;
+    } else {
+        msg = "상품 등록 및 수정 권한이 없습니다.";
+        url = "productList.jsp";
     }
-    if (permission == 2 && sessionSupplyId == null) {
-        out.println("<script>alert('소속 공급업체 정보가 없습니다.'); location.href='productList.jsp';</script>");
-        return;
+
+    // 공급업체 계정의 소속은 DB에서 조회
+    Long supplyId = null;
+    if (permission == 2) {
+        SupplyManagerBean manager = SupplyManagerDAO.getInstance().getSupplyManager(userId);
+        if (manager == null) {
+            msg = "소속 공급업체 정보를 찾을 수 없습니다.";
+            url = "../common/dashboard.jsp";
+        } else {
+            supplyId = manager.getSupply_id();
+        }
     }
 
     String idParam = request.getParameter("product_id");
-    boolean isEdit = (idParam != null && !idParam.trim().isEmpty());
-    ProductBean product = new ProductBean();
-    boolean hasHistory = false;
-    String currentSupplyName = "";
+    boolean isEdit = idParam != null;
+    long productId = 0;
+    if (msg == null && isEdit) {
+        try {
+            productId = Long.parseLong(idParam.trim());
+        } catch (NumberFormatException e) {
+            productId = 0;
+        }
+
+        if (productId <= 0 || productId > 9_999_999_999L) {
+            msg = "상품 번호를 확인해 주세요.";
+        }
+    }
 
     ProductDAO pDao = ProductDAO.getInstance();
     SupplierDAO sDao = SupplierDAO.getInstance();
+    ProductBean product = new ProductBean();
+    boolean lockIdentity = false;
+    String currentSupplyName = "";
+    ArrayList<SupplierBean> activeSuppliers = new ArrayList<>();
 
-    if (isEdit) {
-        long productId = Long.parseLong(idParam.trim());
+    if (msg == null && isEdit) {
         product = pDao.getProduct(productId);
-        if (product == null) {
-            out.println("<script>alert('존재하지 않는 상품입니다.'); location.href='productList.jsp';</script>");
-            return;
+        if (product == null || (permission == 2 && product.getSupply_id() != supplyId)) {
+            msg = "상품을 찾을 수 없거나 수정 권한이 없습니다.";
+        } else if (!"Y".equals(product.getStatus())) {
+            msg = "비활성 상품은 수정할 수 없습니다.";
+        } else {
+            lockIdentity = pDao.hasTradeHistory(productId);
         }
-        if (permission == 2 && product.getSupply_id() != sessionSupplyId.longValue()) {
-            out.println("<script>alert('소속 공급업체의 상품만 수정할 수 있습니다.'); location.href='productList.jsp';</script>");
-            return;
-        }
-        hasHistory = pDao.hasTradeHistory(productId);
-        SupplierBean sb = sDao.getSupplier(product.getSupply_id());
-        currentSupplyName = (sb != null) ? sb.getSupply_name() : ("업체#" + product.getSupply_id());
-    } else if (permission == 2) {
-        SupplierBean sb = sDao.getSupplier(sessionSupplyId.longValue());
-        currentSupplyName = (sb != null) ? sb.getSupply_name() : ("업체#" + sessionSupplyId);
     }
 
-    ArrayList<SupplierBean> activeSuppliers = sDao.getActiveSupplierList();
-    boolean lockIdentity = isEdit && hasHistory;
+    if (msg == null) {
+        if (isEdit || permission == 2) {
+            long currentSupplyId = isEdit ? product.getSupply_id() : supplyId;
+            SupplierBean supplier = sDao.getSupplier(currentSupplyId);
+            if (supplier == null || !"ACTIVE".equals(supplier.getStatus())) {
+                msg = "계약이 활성 상태인 공급업체만 상품을 저장할 수 있습니다.";
+            } else {
+                currentSupplyName = supplier.getSupply_name();
+            }
+        } else {
+            activeSuppliers = sDao.getActiveSupplierList();
+        }
+    }
+
+    if (msg == null) {
 %>
 <!DOCTYPE html>
 <html>
@@ -126,7 +159,8 @@ function validateProductForm() {
     <% } %>
 
     <form name="productForm" method="post" action="productSavePro.jsp" onsubmit="return validateProductForm();" class="form-box">
-        <input type="hidden" name="mode" value="<%= isEdit ? "edit" : "create" %>">
+        <%-- 저장 JSP와 같은 등록·수정 구분값을 보냄 --%>
+        <input type="hidden" name="mode" value="<%= isEdit ? "update" : "insert" %>">
         <% if (isEdit) { %>
             <input type="hidden" name="product_id" value="<%= product.getProduct_id() %>">
         <% } %>
@@ -134,18 +168,18 @@ function validateProductForm() {
         <div class="form-row">
             <label>공급업체 *</label>
             <% if (permission == 2) { %>
-                <input type="hidden" name="supply_id" value="<%= sessionSupplyId %>">
-                <input type="text" value="<%= currentSupplyName %> (ID: <%= sessionSupplyId %>)" readonly>
-            <% } else if (lockIdentity) { %>
+                <input type="hidden" name="supply_id" value="<%= supplyId %>">
+                <input type="text" value="<%= HtmlUtil.escape(currentSupplyName) %> (ID: <%= supplyId %>)" readonly>
+            <% } else if (isEdit) { %>
                 <input type="hidden" name="supply_id" value="<%= product.getSupply_id() %>">
-                <input type="text" value="<%= currentSupplyName %> (ID: <%= product.getSupply_id() %>)" readonly>
+                <input type="text" value="<%= HtmlUtil.escape(currentSupplyName) %> (ID: <%= product.getSupply_id() %>)" readonly>
             <% } else { %>
                 <select name="supply_id" required>
                     <option value="">-- 활성 공급업체 선택 --</option>
                     <% for (SupplierBean s : activeSuppliers) {
-                        boolean selected = isEdit && (s.getSupply_id() == product.getSupply_id()); %>
-                        <option value="<%= s.getSupply_id() %>" <%= selected ? "selected" : "" %>>
-                            <%= s.getSupply_name() %> (ID: <%= s.getSupply_id() %>)
+                        %>
+                        <option value="<%= s.getSupply_id() %>">
+                            <%= HtmlUtil.escape(s.getSupply_name()) %> (ID: <%= s.getSupply_id() %>)
                         </option>
                     <% } %>
                 </select>
@@ -155,37 +189,37 @@ function validateProductForm() {
         <div class="form-row">
             <label>상품명 *</label>
             <input type="text" name="product_name" maxlength="100" required
-                   value="<%= isEdit ? product.getProduct_name() : "" %>" placeholder="예: 에어 포스 1 로우">
+                   value="<%= isEdit ? HtmlUtil.escape(product.getProduct_name()) : "" %>" placeholder="예: 에어 포스 1 로우">
         </div>
 
         <div class="form-row">
             <label>브랜드 *</label>
             <input type="text" name="brand" maxlength="60" required
-                   value="<%= isEdit ? product.getBrand() : "" %>" <%= lockIdentity ? "readonly" : "" %> placeholder="예: NIKE">
+                   value="<%= isEdit ? HtmlUtil.escape(product.getBrand()) : "" %>" <%= lockIdentity ? "readonly" : "" %> placeholder="예: NIKE">
         </div>
 
         <div class="form-row">
             <label>모델코드 *</label>
             <input type="text" name="model_code" maxlength="50" required
-                   value="<%= isEdit ? product.getModel_code() : "" %>" <%= lockIdentity ? "readonly" : "" %> placeholder="예: CW2288-111">
+                   value="<%= isEdit ? HtmlUtil.escape(product.getModel_code()) : "" %>" <%= lockIdentity ? "readonly" : "" %> placeholder="예: CW2288-111">
         </div>
 
         <div class="form-row">
             <label>신발 사이즈 (mm) *</label>
-            <input type="number" step="0.5" min="1" name="shoe_size" required
+            <input type="number" step="0.1" min="0.1" max="9999.9" name="shoe_size" required
                    value="<%= isEdit ? product.getShoe_size() : "" %>" <%= lockIdentity ? "readonly" : "" %> placeholder="예: 260">
         </div>
 
         <div class="form-row">
             <label>색상 *</label>
             <input type="text" name="color" maxlength="50" required
-                   value="<%= isEdit ? product.getColor() : "" %>" <%= lockIdentity ? "readonly" : "" %> placeholder="예: 화이트">
+                   value="<%= isEdit ? HtmlUtil.escape(product.getColor()) : "" %>" <%= lockIdentity ? "readonly" : "" %> placeholder="예: 화이트">
         </div>
 
         <div class="form-row">
             <label>SKU 코드 (고유값) *</label>
             <input type="text" name="sku_code" maxlength="60" required
-                   value="<%= isEdit ? product.getSku_code() : "" %>" <%= lockIdentity ? "readonly" : "" %> placeholder="예: NK-CW2288-260-WHT">
+                   value="<%= isEdit ? HtmlUtil.escape(product.getSku_code()) : "" %>" <%= lockIdentity ? "readonly" : "" %> placeholder="예: NK-CW2288-260-WHT">
         </div>
 
         <div class="form-row">
@@ -196,7 +230,7 @@ function validateProductForm() {
 
         <div class="form-row">
             <label>상품 설명</label>
-            <textarea name="description" rows="4" maxlength="500" placeholder="신발 소재, 특징 등 추가 설명"><%= (isEdit && product.getDescription() != null) ? product.getDescription() : "" %></textarea>
+            <textarea name="description" rows="4" maxlength="500" placeholder="신발 소재, 특징 등 추가 설명"><%= (isEdit && product.getDescription() != null) ? HtmlUtil.escape(product.getDescription()) : "" %></textarea>
         </div>
 
         <div style="display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px;">
@@ -206,3 +240,9 @@ function validateProductForm() {
     </form>
 </body>
 </html>
+<% } else { %>
+<script type="text/javascript">
+    alert("<%=msg%>");
+    location.href="<%=url%>";
+</script>
+<% } %>

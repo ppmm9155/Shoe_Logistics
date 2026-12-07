@@ -3,48 +3,79 @@
 <%@ page import="masterdata.bean.SupplierBean" %>
 <%@ page import="masterdata.dao.ProductDAO" %>
 <%@ page import="masterdata.dao.SupplierDAO" %>
+<%@ page import="common.AuthCheck" %>
+<%@ page import="common.HtmlUtil" %>
+<%@ page import="user.bean.SupplyManagerBean" %>
+<%@ page import="user.dao.SupplyManagerDAO" %>
 <%
     request.setCharacterEncoding("UTF-8");
 
+    String msg = null;
+    String url = "productList.jsp";
     String userId = (String) session.getAttribute("user_id");
-    Integer permissionObj = (Integer) session.getAttribute("permission");
-    if (userId == null || permissionObj == null) {
-        response.sendRedirect(request.getContextPath() + "/user/login.jsp");
-        return;
+    int permission = 0;
+
+    // 세션 아이디로 현재 계정의 권한을 확인
+    if (userId == null || userId.isBlank()) {
+        msg = "로그인이 필요합니다.";
+        url = "../user/login.jsp";
+    } else if (AuthCheck.hasPermission(userId, 1)) {
+        permission = 1;
+    } else if (AuthCheck.hasPermission(userId, 2)) {
+        permission = 2;
+    } else if (AuthCheck.hasPermission(userId, 3)) {
+        permission = 3;
+    } else {
+        msg = "상품을 조회할 권한이 없습니다.";
+        url = "../common/dashboard.jsp";
     }
-    int permission = permissionObj.intValue();
-    Object supplyAttr = session.getAttribute("supply_id");
-    Long sessionSupplyId = (supplyAttr instanceof Number) ? ((Number) supplyAttr).longValue() : null;
+
+    // 공급업체 계정의 소속은 DB에서 조회
+    Long supplyId = null;
+    if (permission == 2) {
+        SupplyManagerBean manager = SupplyManagerDAO.getInstance().getSupplyManager(userId);
+        if (manager == null) {
+            msg = "소속 공급업체 정보를 찾을 수 없습니다.";
+            url = "../common/dashboard.jsp";
+        } else {
+            supplyId = manager.getSupply_id();
+        }
+    }
 
     long productId = 0;
-    try {
-        productId = Long.parseLong(request.getParameter("product_id"));
-    } catch (Exception e) {
-        out.println("<script>alert('잘못된 상품 번호입니다.'); location.href='productList.jsp';</script>");
-        return;
+    if (msg == null) {
+        try {
+            productId = Long.parseLong(request.getParameter("product_id"));
+        } catch (NumberFormatException e) {
+            productId = 0;
+        }
+
+        if (productId <= 0 || productId > 9_999_999_999L) {
+            msg = "상품 번호를 확인해 주세요.";
+        }
     }
 
     ProductDAO pDao = ProductDAO.getInstance();
-    ProductBean p = pDao.getProduct(productId);
-    if (p == null) {
-        out.println("<script>alert('존재하지 않는 상품입니다.'); location.href='productList.jsp';</script>");
-        return;
+    ProductBean p = null;
+    SupplierBean supplier = null;
+
+    if (msg == null) {
+        p = pDao.getProduct(productId);
+        if (p == null || (permission == 2 && p.getSupply_id() != supplyId)) {
+            msg = "상품을 찾을 수 없거나 조회 권한이 없습니다.";
+        } else {
+            supplier = SupplierDAO.getInstance().getSupplier(p.getSupply_id());
+            if (permission == 3 && (!"Y".equals(p.getStatus())
+                    || supplier == null || !"ACTIVE".equals(supplier.getStatus()))) {
+                msg = "발주 가능한 상품만 조회할 수 있습니다.";
+            }
+        }
     }
 
-    if (permission == 2 && (sessionSupplyId == null || p.getSupply_id() != sessionSupplyId.longValue())) {
-        out.println("<script>alert('소속 공급업체의 상품만 조회할 수 있습니다.'); location.href='productList.jsp';</script>");
-        return;
-    }
-    if (permission == 3 && !"Y".equals(p.getStatus())) {
-        out.println("<script>alert('비활성 상품은 조회할 수 없습니다.'); location.href='productList.jsp';</script>");
-        return;
-    }
-
-    SupplierBean sb = SupplierDAO.getInstance().getSupplier(p.getSupply_id());
-    String supplyName = (sb != null) ? sb.getSupply_name() : ("업체#" + p.getSupply_id());
-
-    boolean hasHistory = pDao.hasTradeHistory(productId);
-    boolean canManage = (permission == 1) || (permission == 2 && sessionSupplyId != null && p.getSupply_id() == sessionSupplyId.longValue());
+    if (msg == null) {
+        String supplyName = supplier != null ? supplier.getSupply_name() : "업체#" + p.getSupply_id();
+        boolean hasHistory = pDao.hasTradeHistory(productId);
+        boolean canManage = permission == 1 || permission == 2;
 %>
 <!DOCTYPE html>
 <html>
@@ -73,25 +104,25 @@
                 </tr>
                 <tr>
                     <th>SKU 코드</th>
-                    <td><strong><%= p.getSku_code() %></strong></td>
+                    <td><strong><%= HtmlUtil.escape(p.getSku_code()) %></strong></td>
                     <th>공급업체</th>
-                    <td><%= supplyName %> (ID: <%= p.getSupply_id() %>)</td>
+                    <td><%= HtmlUtil.escape(supplyName) %> (ID: <%= p.getSupply_id() %>)</td>
                 </tr>
                 <tr>
                     <th>브랜드</th>
-                    <td><%= p.getBrand() %></td>
+                    <td><%= HtmlUtil.escape(p.getBrand()) %></td>
                     <th>모델코드</th>
-                    <td><%= p.getModel_code() %></td>
+                    <td><%= HtmlUtil.escape(p.getModel_code()) %></td>
                 </tr>
                 <tr>
                     <th>상품명</th>
-                    <td colspan="3"><%= p.getProduct_name() %></td>
+                    <td colspan="3"><%= HtmlUtil.escape(p.getProduct_name()) %></td>
                 </tr>
                 <tr>
                     <th>사이즈</th>
                     <td><%= p.getShoe_size() %> mm</td>
                     <th>색상</th>
-                    <td><%= p.getColor() %></td>
+                    <td><%= HtmlUtil.escape(p.getColor()) %></td>
                 </tr>
                 <tr>
                     <th>현재 공급단가</th>
@@ -99,12 +130,12 @@
                 </tr>
                 <tr>
                     <th>상품 설명</th>
-                    <td colspan="3" style="white-space: pre-wrap;"><%= (p.getDescription() != null) ? p.getDescription() : "-" %></td>
+                    <td colspan="3" style="white-space: pre-wrap;"><%= (p.getDescription() != null) ? HtmlUtil.escape(p.getDescription()) : "-" %></td>
                 </tr>
                 <tr>
                     <th>거래 이력 여부</th>
                     <td colspan="3">
-                        <%= hasHistory ? "있음 (발주/입출고 이력이 존재하여 업체·SKU·브랜드·모델·사이즈·색상 변경 불가)" : "없음 (전체 항목 수정 가능)" %>
+                        <%= hasHistory ? "있음 (발주/입출고 이력이 존재하여 업체·SKU·브랜드·모델·사이즈·색상 변경 불가)" : "없음" %>
                     </td>
                 </tr>
             </tbody>
@@ -113,7 +144,7 @@
         <div style="display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px;">
             <a href="productList.jsp" class="btn line">목록으로</a>
 
-            <% if (canManage) { %>
+            <% if (canManage && "Y".equals(p.getStatus())) { %>
                 <a href="productForm.jsp?product_id=<%= p.getProduct_id() %>" class="btn">수정</a>
 
                 <% if ("Y".equals(p.getStatus())) { %>
@@ -128,3 +159,9 @@
     </div>
 </body>
 </html>
+<% } else { %>
+<script type="text/javascript">
+    alert("<%=msg%>");
+    location.href="<%=url%>";
+</script>
+<% } %>
