@@ -1,6 +1,8 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8"
     pageEncoding="UTF-8"%>
+<% response.sendError(404); %>
 
+<%-- 계정은 관리자 화면에서 등록하므로 공개 회원가입 폼을 비활성화함
 <h2>회원가입</h2>
 <form method="post" action="registerPro.jsp" name="myform">
 	<table border="1" width="500" align="center">
@@ -43,3 +45,4 @@
 		</tr>
 	</table>
 </form>
+--%>

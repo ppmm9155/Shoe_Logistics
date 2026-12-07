@@ -1,6 +1,9 @@
-<%@page import="user.dao.UserDAO"%>
 <%@ page language="java" contentType="text/html; charset=UTF-8"
     pageEncoding="UTF-8"%>
+<% response.sendError(404); %>
+
+<%-- 계정은 관리자 화면에서 등록해서 용도를 모르겠어가지고 일단 공개 회원가입 처리를 비활성화함
+<%@page import="user.dao.UserDAO"%>
 <% request.setCharacterEncoding("UTF-8"); %>
 
 <jsp:useBean id="ub" class="user.bean.UserBean"/>
@@ -29,3 +32,4 @@
 	alert("<%=msg%>");
 	location.href="<%=url%>";
 </script>
+--%>
