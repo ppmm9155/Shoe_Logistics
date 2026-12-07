@@ -576,4 +576,31 @@ public class UserDAO {
 
         return cnt;
     }
+    
+    
+    public int activateUser(String user_id){
+    	Connection conn = null;
+        PreparedStatement pstmt = null;
+    	int cnt=-1;
+    	String sql="update users set status='Y' where user_id=? and status='N'";
+    	
+    	try {
+    		conn = DBConnection.getInstance().getConnection();
+			pstmt=conn.prepareStatement(sql);
+			pstmt.setString(1, user_id);
+			cnt=pstmt.executeUpdate();
+		} catch (SQLException e) {
+			e.printStackTrace();
+		}finally {
+            try {
+                if (pstmt != null)
+                    pstmt.close();
+                if (conn != null)
+                    conn.close();
+            } catch (SQLException e) {
+                e.printStackTrace();
+            }
+        }
+    	return cnt;
+    } // 계정 활성화
 }
