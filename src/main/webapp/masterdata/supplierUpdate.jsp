@@ -46,6 +46,7 @@
     if (msg == null) {
         SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd");
 %>
+<%@ include file="/common/top.jsp" %>
 <h2 align="center">공급업체 정보 수정</h2>
 <form method="post" name="myform" action="supplierUpdatePro.jsp">
 	  	<input type="hidden" name="supply_id" value="<%=sb.getSupply_id()%>">
@@ -102,6 +103,7 @@
         </tr>
 	</table>
 </form>
+<%@ include file="/common/bottom.jsp" %>
 <% } else { %>
 <script type="text/javascript">
     alert("<%=msg%>");
