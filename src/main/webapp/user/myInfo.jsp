@@ -154,4 +154,3 @@
 </table>
 
 <%@ include file="/common/bottom.jsp" %>
-</table>
