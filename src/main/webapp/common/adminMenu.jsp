@@ -1,7 +1,6 @@
 <%@page import="common.AuthCheck"%>
 <%@ page language="java" contentType="text/html; charset=UTF-8"
     pageEncoding="UTF-8"%>
-
 <%
 	String user_id=(String)session.getAttribute("user_id");
 	
@@ -16,6 +15,7 @@
 </script>    
 <% return;
 }%>
+
 <%@ include file="/common/top.jsp" %>
 <h2 align="center"> 관리자 메인화면</h2>
 <table border="1" align="center" width="600">
@@ -32,7 +32,7 @@
 	</tr>
 	<tr>
 		<td align="center" height="100">
-			<input type="button" value="창고 관리" onclick="location.href='<%=request.getContextPath()%>/masterdata/storageList.jsp'">
+			<input type="button" value="창고업체 관리" onclick="location.href='<%=request.getContextPath()%>/masterdata/storageList.jsp'">
 		</td>
 		<td align="center">
 			<input type="button" value="상품 관리" onclick="location.href='<%=request.getContextPath()%>/masterdata/productList.jsp'">
