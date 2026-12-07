@@ -18,7 +18,7 @@ String loginUserId = (String)session.getAttribute("user_id");
 
 String msg = null;
 
-String url = request.getContextPath() + "/purchase/orderList.jsp";
+String url = request.getContextPath() + "/purchase/orderList.jsp"; 
 
 // 로그인 및 권한 확인
 if(loginUserId == null || loginUserId.trim().equals("")) {
@@ -110,46 +110,28 @@ if(msg == null && mode.equals("insert")) {
 }
 if(msg == null) {
 %>
+<script src="<%=request.getContextPath()%>/assets/js/validation.js"></script>
 
-<!DOCTYPE html>
-<html>
-<head>
-<meta charset="UTF-8">
-<title><%=mode.equals("insert") ? "발주 요청" : "발주 수량 수정"%></title>
-<link rel="stylesheet"
-      href="<%=request.getContextPath()%>/assets/css/common.css">
 <script>
-
 function checkOrderForm() {
 
     var form = document.orderForm;
 
-    var quantity = Number(form.order_quantity.value);
-
-    if(isNaN(quantity) || quantity <= 0
-            || Math.floor(quantity) != quantity) {
-        alert("발주 수량은 1 이상의 정수로 입력해 주세요.");
-        form.order_quantity.focus();
-        return false;
-    }
-
     <% if(mode.equals("insert")) { %>
-
-    if(form.product_id.value == "") {
-        alert("발주할 상품을 선택해 주세요.");
-        form.product_id.focus();
-        return false;
-    }
+        if (!optionCheck(form.product_id, "상품")) return false;
     <% } %>
+
+    if (!checkRequired(form.order_quantity, "발주 수량")) return false;
+
+    if (!checkNumber(form.order_quantity, "발주 수량")) return false;
+
+    if (!biggerThanZero(form.order_quantity, "발주 수량")) return false;
+
     return true;
 }
-
 </script>
 
-</head>
-
-<body>
-
+<%@ include file="/common/top.jsp" %>
 <h2>
     <%=mode.equals("insert") ? "신규 발주 요청" : "발주 수량 수정"%>
 </h2>
@@ -307,8 +289,7 @@ function checkOrderForm() {
         </div>
     </form>
 </div>
-</body>
-</html>
+<%@ include file="/common/bottom.jsp" %>
 <%
 } else {
 %>

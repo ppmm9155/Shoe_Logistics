@@ -15,8 +15,8 @@
 <%
 request.setCharacterEncoding("UTF-8");
 
-String loginUserId = (String)session.getAttribute("user_id");
-
+String loginUserId = (String)session.getAttribute("user_id"); 
+ 
 int permission = 0;
 
 String msg = null;
@@ -94,17 +94,20 @@ if(msg == null) {
     boolean canSupplierReject =
         permission == 2 &&
         ("APPROVED".equals(status) || "PREPARING".equals(status));
-%>
-<!DOCTYPE html>
-<html>
-<head>
-<meta charset="UTF-8">
-<title>발주 상세정보</title>
-<link rel="stylesheet"
-	href="<%=request.getContextPath()%>/assets/css/common.css">
-</head>
+    
+	// 발송 전 발주 취소
+	boolean canCancel = permission == 1
+	&& ("REQUESTED".equals(status) || "APPROVED".equals(status) || "PREPARING".equals(status));
 
-<body>
+	// 발송 후 발주 종료
+	boolean canClose = permission == 1 && "SHIPPED".equals(status);
+
+	// 납품 일정 변경
+	boolean canUpdateExpected = permission == 1
+	&& ("APPROVED".equals(status) || "PREPARING".equals(status) || "SHIPPED".equals(status));
+	
+%>
+<%@ include file="/common/top.jsp" %>
 	<h2>발주 상세정보</h2>
 	<div class="form-box">
 		<table border="1" width="100%">
@@ -215,7 +218,7 @@ if(msg == null) {
 	<% if(canApprove) { %>
 	<form method="post" action="orderStatusPro.jsp" class="form-box">
 
-		<input type="hidden" name="mode" value="approve"> <input
+		<input type="hidden" name="mode" value="APPROVE"> <input
 			type="hidden" name="po_id" value="<%=order.getPo_id()%>"> <label>납품
 			예정일 *</label> <input type="date" name="expected_at" required>
 
@@ -225,7 +228,7 @@ if(msg == null) {
 
 	<form method="post" action="orderStatusPro.jsp" class="form-box">
 
-		<input type="hidden" name="mode" value="reject"> <input
+		<input type="hidden" name="mode" value="REJECT"> <input
 			type="hidden" name="po_id" value="<%=order.getPo_id()%>"> <label>반려
 			사유 *</label>
 		<textarea name="decision_reason" rows="3" maxlength="1500" required></textarea>
@@ -237,7 +240,7 @@ if(msg == null) {
 
 	<form method="post" action="orderStatusPro.jsp" class="form-box">
 
-		<input type="hidden" name="mode" value="prepare"> <input
+		<input type="hidden" name="mode" value="PREPARE"> <input
 			type="hidden" name="po_id" value="<%=order.getPo_id()%>">
 
 		<p>해당 발주 상품의 준비를 시작할 수 있습니다.</p>
@@ -252,11 +255,11 @@ if(msg == null) {
 
 	<form method="post" action="orderStatusPro.jsp" class="form-box">
 
-		<input type="hidden" name="mode" value="supplyReject"> <input
+		<input type="hidden" name="mode" value="SUPPLIER_REJECT"> <input
 			type="hidden" name="po_id" value="<%=order.getPo_id()%>"> <label>공급
 			불가 사유 *</label>
 
-		<textarea name="decision_reason" rows="3" maxlength="1500" required></textarea>
+		<textarea name="decision_reason" rows="3" maxlength="500" required></textarea>
 
 		<button type="submit" class="btn line">공급 불가 거절</button>
 
@@ -274,9 +277,7 @@ if(msg == null) {
 	<p>
 		<a href="orderList.jsp" class="btn line"> 발주 목록 </a>
 	</p>
-
-</body>
-</html>
+<%@ include file="/common/bottom.jsp" %>
 <%
 } else {
 %>

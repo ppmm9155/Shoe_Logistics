@@ -11,6 +11,8 @@
 <%@ page import="masterdata.dao.ProductDAO" %>
 <%@ page import="masterdata.dao.SupplierDAO" %>
 <%@ page import="masterdata.dao.StorageDAO" %>
+<%@ page import="java.time.LocalDate" %>
+<%@ page import="java.time.format.DateTimeParseException" %>
 
 <%
 request.setCharacterEncoding("UTF-8");
@@ -19,7 +21,7 @@ String loginUserId = (String)session.getAttribute("user_id");
 
 int permission = 0;
 String msg = null;
-String url = request.getContextPath() + "/common/dashboard.jsp";
+String url = request.getContextPath() + "/common/dashboard.jsp"; 
 
 // 로그인 및 권한 확인
 if(loginUserId == null || loginUserId.trim().equals("")) {
@@ -60,17 +62,38 @@ if(!status.equals("") && !status.equals("REQUESTED")
 
     status = "";
 }
-// 날짜 형식 확인
-if(!startDate.equals("") && !startDate.matches("\\d{4}-\\d{2}-\\d{2}")) {
-    startDate = "";
-}
+//날짜 유효성 검사
+LocalDate start = null;
+LocalDate end = null;
 
-if(!endDate.equals("") && !endDate.matches("\\d{4}-\\d{2}-\\d{2}")) {
-    endDate = "";
-}
+if(msg == null) {
 
-if(!startDate.equals("") && !endDate.equals("") && startDate.compareTo(endDate) > 0) {
-    msg = "검색 시작일은 종료일보다 늦을 수 없습니다.";
+ try {
+
+     if(!startDate.equals("")) {
+         start = LocalDate.parse(startDate);
+     }
+
+     if(!endDate.equals("")) {
+         end = LocalDate.parse(endDate);
+     }
+
+     // 시작일과 종료일 비교
+     if(start != null && end != null && start.isAfter(end)) {
+         msg = "검색 시작일은 종료일보다 늦을 수 없습니다.";
+     }
+
+ } catch(DateTimeParseException e) {
+
+     msg = "올바른 검색 날짜를 입력하세요.";
+
+ }
+
+ if(msg != null) {
+     url = "orderList.jsp";
+ }
+ 
+ 
 }
 
 if(msg == null) {
@@ -92,16 +115,7 @@ if(msg == null) {
         orderList = new ArrayList<PurchaseOrderBean>();
     }
 %>
-
-<!DOCTYPE html>
-<html>
-<head>
-<meta charset="UTF-8">
-<title>발주 목록</title>
-<link rel="stylesheet" href="<%=request.getContextPath()%>/assets/css/common.css">
-</head>
-
-<body>
+<%@ include file="/common/top.jsp" %>
 
 <h2>발주 목록</h2>
 
@@ -259,9 +273,7 @@ if(msg == null) {
     </tbody>
 </table>
 
-</body>
-</html>
-
+<%@ include file="/common/bottom.jsp" %>
 <%
 } else {
 %>
