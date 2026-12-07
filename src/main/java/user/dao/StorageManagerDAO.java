@@ -4,6 +4,7 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.ArrayList;
 
 import common.DBConnection;
 import user.bean.StorageManagerBean;
@@ -73,5 +74,52 @@ public class StorageManagerDAO {
             }
         }
         return stmb;
+    }
+    
+    public String getStorageManagerByStorage_id(String storage_id) {
+    	String managers = "";
+    	
+    	Connection conn = null;
+        PreparedStatement pstmt = null;
+        ResultSet rs = null;
+    	
+    	String sql = "select * from storage_manager where storage_id = ?";
+    	
+    	try {
+    		
+    		conn = DBConnection.getInstance().getConnection();
+    		
+			pstmt = conn.prepareStatement(sql);
+			
+			pstmt.setString(1, storage_id);
+			
+			rs = pstmt.executeQuery();
+			
+			while(rs.next()) {
+				managers += rs.getString("user_id") + " ";
+			}
+		} catch (SQLException e) {
+			e.printStackTrace();
+		} finally {
+			try {
+                if(rs != null) rs.close();
+            } catch(SQLException e) {
+                e.printStackTrace();
+            }
+
+            try {
+                if(pstmt != null) pstmt.close();
+            } catch(SQLException e) {
+                e.printStackTrace();
+            }
+
+            try {
+                if(conn != null) conn.close();
+            } catch(SQLException e) {
+                e.printStackTrace();
+            }
+		}
+    	
+    	return managers;
     }
 }

@@ -9,6 +9,16 @@ public class InventoryBean {
     private long quantity;
     private long safety_stock;
     private Timestamp updated_at;
+    
+    private String product_name;
+
+    public String getProduct_name() {
+        return product_name;
+    }
+
+    public void setProduct_name(String product_name) {
+        this.product_name = product_name;
+    }
 	public long getStorage_id() {
 		return storage_id;
 	}
