@@ -1,0 +1,290 @@
+<%@ page language="java" contentType="text/html; charset=UTF-8"
+	pageEncoding="UTF-8"%>
+<%@ page import="java.text.SimpleDateFormat"%>
+<%@ page import="common.AuthCheck"%>
+<%@ page import="common.HtmlUtil"%>
+<%@ page import="purchase.bean.PurchaseOrderBean"%>
+<%@ page import="purchase.dao.PurchaseOrderDAO"%>
+<%@ page import="masterdata.bean.ProductBean"%>
+<%@ page import="masterdata.bean.SupplierBean"%>
+<%@ page import="masterdata.bean.StorageBean"%>
+<%@ page import="masterdata.dao.ProductDAO"%>
+<%@ page import="masterdata.dao.SupplierDAO"%>
+<%@ page import="masterdata.dao.StorageDAO"%>
+
+<%
+request.setCharacterEncoding("UTF-8");
+
+String loginUserId = (String)session.getAttribute("user_id"); 
+ 
+int permission = 0;
+
+String msg = null;
+
+String url = "orderList.jsp";
+
+// 로그인 및 권한 확인
+if(loginUserId == null || loginUserId.trim().equals("")) {
+    msg = "로그인이 필요합니다.";
+    url = request.getContextPath() + "/user/login.jsp";
+
+} else if(AuthCheck.hasPermission(loginUserId, 1)) {
+    permission = 1;
+} else if(AuthCheck.hasPermission(loginUserId, 2)) {
+    permission = 2;
+} else if(AuthCheck.hasPermission(loginUserId, 3)) {
+    permission = 3;
+} else {
+    msg = "발주 상세정보를 조회할 권한이 없습니다.";
+    url = request.getContextPath() + "/common/dashboard.jsp";
+}
+// 발주번호 확인
+long poId = 0;
+
+try {
+    poId = Long.parseLong(request.getParameter("po_id"));
+} catch(Exception e) {
+    poId = 0;
+}
+if(msg == null && poId <= 0) {
+    msg = "발주 번호를 확인해 주세요.";
+}
+
+PurchaseOrderBean order = null;
+
+ProductBean product = null;
+
+SupplierBean supplier = null;
+
+StorageBean storage = null;
+
+// 발주 상세 조회
+if(msg == null) {
+    order = PurchaseOrderDAO.getInstance()
+        .getOrderDetail(poId, loginUserId);
+    if(order == null) {
+        msg = "발주 내역이 없거나 조회 권한이 없습니다.";
+    } else {
+        product = ProductDAO.getInstance()
+            .getProduct(order.getProduct_id());
+
+        supplier = SupplierDAO.getInstance()
+            .getSupplier(order.getSupply_id());
+
+        storage = StorageDAO.getInstance()
+            .getStorage(order.getStorage_id());
+
+        if(product == null) {
+            msg = "발주에 연결된 상품 정보를 찾을 수 없습니다.";
+        }
+    }
+}
+if(msg == null) {
+    String status = order.getOrder_status();
+
+    boolean canEditQuantity =
+        permission == 3 && "REQUESTED".equals(status);
+
+    boolean canApprove =
+        permission == 1 && "REQUESTED".equals(status);
+
+    boolean canPrepare =
+        permission == 2 && "APPROVED".equals(status);
+
+    boolean canSupplierReject =
+        permission == 2 &&
+        ("APPROVED".equals(status) || "PREPARING".equals(status));
+    
+	// 발송 전 발주 취소
+	boolean canCancel = permission == 1
+	&& ("REQUESTED".equals(status) || "APPROVED".equals(status) || "PREPARING".equals(status));
+
+	// 발송 후 발주 종료
+	boolean canClose = permission == 1 && "SHIPPED".equals(status);
+
+	// 납품 일정 변경
+	boolean canUpdateExpected = permission == 1
+	&& ("APPROVED".equals(status) || "PREPARING".equals(status) || "SHIPPED".equals(status));
+	
+%>
+<%@ include file="/common/top.jsp" %>
+	<h2>발주 상세정보</h2>
+	<div class="form-box">
+		<table border="1" width="100%">
+			<tbody>
+
+				<tr>
+					<th>발주번호</th>
+					<td><%=order.getPo_id()%></td>
+
+					<th>발주 상태</th>
+					<td><strong><%=HtmlUtil.escape(status)%></strong></td>
+				</tr>
+
+				<tr>
+					<th>상품명</th>
+					<td><%=HtmlUtil.escape(product.getProduct_name())%></td>
+
+					<th>SKU</th>
+					<td><%=HtmlUtil.escape(product.getSku_code())%></td>
+				</tr>
+
+				<tr>
+					<th>브랜드 / 모델</th>
+					<td><%=HtmlUtil.escape(product.getBrand())%> / <%=HtmlUtil.escape(product.getModel_code())%>
+					</td>
+
+					<th>사이즈 / 색상</th>
+					<td><%=product.getShoe_size()%>mm / <%=HtmlUtil.escape(product.getColor())%>
+					</td>
+				</tr>
+
+				<tr>
+					<th>공급업체</th>
+					<td><%=supplier != null
+                        ? HtmlUtil.escape(supplier.getSupply_name())
+                        : "업체#" + order.getSupply_id()%></td>
+
+					<th>담당 창고</th>
+					<td><%=storage != null
+                        ? HtmlUtil.escape(storage.getStorage_name())
+                        : "창고#" + order.getStorage_id()%></td>
+				</tr>
+
+				<tr>
+					<th>발주 수량</th>
+					<td><%=order.getOrder_quantity()%></td>
+
+					<th>발주 당시 단가</th>
+					<td><%=order.getOrder_unit_price() != null
+                        ? String.format("%,d원", order.getOrder_unit_price())
+                        : "미정"%></td>
+				</tr>
+
+				<tr>
+					<th>요청자</th>
+					<td><%=HtmlUtil.escape(order.getRequest_user_id())%></td>
+
+					<th>요청일</th>
+					<td><%=order.getRequested_at() != null
+                        ? new SimpleDateFormat("yyyy-MM-dd HH:mm")
+                            .format(order.getRequested_at())
+                        : "-"%></td>
+				</tr>
+
+				<tr>
+					<th>승인자</th>
+					<td><%=order.getApprove_user_id() != null
+                        ? HtmlUtil.escape(order.getApprove_user_id())
+                        : "-"%></td>
+
+					<th>승인일</th>
+					<td><%=order.getApproved_at() != null
+                        ? new SimpleDateFormat("yyyy-MM-dd HH:mm")
+                            .format(order.getApproved_at())
+                        : "-"%></td>
+				</tr>
+
+				<tr>
+					<th>납품 예정일</th>
+					<td colspan="3"><%=order.getExpected_at() != null
+                        ? new SimpleDateFormat("yyyy-MM-dd")
+                            .format(order.getExpected_at())
+                        : "미정"%></td>
+				</tr>
+
+				<tr>
+					<th>처리 사유</th>
+					<td colspan="3"><%=order.getDecision_reason() != null
+                        ? HtmlUtil.escape(order.getDecision_reason())
+                        : "-"%></td>
+				</tr>
+			</tbody>
+		</table>
+	</div>
+
+	<h3>발주 업무 처리</h3>
+
+	<% if(canEditQuantity) { %>
+
+	<p>
+		<a class="btn"
+			href="orderForm.jsp?mode=update&amp;po_id=<%=order.getPo_id()%>">
+			발주 수량 수정 </a>
+	</p>
+
+	<% } %>
+
+	<% if(canApprove) { %>
+	<form method="post" action="orderStatusPro.jsp" class="form-box">
+
+		<input type="hidden" name="action" value="APPROVE"> <input
+			type="hidden" name="po_id" value="<%=order.getPo_id()%>"> <label>납품
+			예정일 *</label> <input type="date" name="expected_at" required>
+
+		<button type="submit" class="btn">발주 승인</button>
+
+	</form>
+
+	<form method="post" action="orderStatusPro.jsp" class="form-box">
+
+		<input type="hidden" name="action" value="REJECT"> <input
+			type="hidden" name="po_id" value="<%=order.getPo_id()%>"> <label>반려
+			사유 *</label>
+		<textarea name="decision_reason" rows="3" maxlength="500" required></textarea>
+		<button type="submit" class="btn line">발주 반려</button>
+	</form>
+	<% } %>
+	
+	<% if(canPrepare) { %>
+
+	<form method="post" action="orderStatusPro.jsp" class="form-box">
+
+		<input type="hidden" name="action" value="PREPARE"> <input
+			type="hidden" name="po_id" value="<%=order.getPo_id()%>">
+
+		<p>해당 발주 상품의 준비를 시작할 수 있습니다.</p>
+
+		<button type="submit" class="btn">상품 준비 시작</button>
+
+	</form>
+
+	<% } %>
+
+	<% if(canSupplierReject) { %>
+
+	<form method="post" action="orderStatusPro.jsp" class="form-box">
+
+		<input type="hidden" name="action" value="SUPPLIER_REJECT"> <input
+			type="hidden" name="po_id" value="<%=order.getPo_id()%>"> <label>공급
+			불가 사유 *</label>
+
+		<textarea name="decision_reason" rows="3" maxlength="500" required></textarea>
+
+		<button type="submit" class="btn line">공급 불가 거절</button>
+
+	</form>
+
+	<% } %>
+
+	<% if(!canEditQuantity && !canApprove
+        && !canPrepare && !canSupplierReject) { %>
+
+	<p>현재 발주 상태에서는 이 화면에서 처리할 수 있는 업무가 없습니다.</p>
+
+	<% } %>
+
+	<p>
+		<a href="orderList.jsp" class="btn line"> 발주 목록 </a>
+	</p>
+<%@ include file="/common/bottom.jsp" %>
+<%
+} else {
+%>
+<script>
+    alert("<%=msg%>");
+    location.href="<%=url%>";
+</script>
+<%
+}
+%>
