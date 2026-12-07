@@ -55,16 +55,6 @@ function optionCheck(input,label) {
 	return true;
 }
 
-function biggerThanZero(input, label) {
-    var value = Number(input.value.trim());
-
-    if (isNaN(value) || value <= 0) {
-        alert(label + '에 0보다 큰 수를 입력하세요');
-        input.focus();
-        return false;
-    }
-    return true;
-}
 
 function biggerThanZero(input, label) {
     var value = Number(input.value.trim());
