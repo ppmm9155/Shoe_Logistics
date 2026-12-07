@@ -1,0 +1,126 @@
+<%@page import="common.HtmlUtil"%>
+<%@page import="java.text.SimpleDateFormat"%>
+<%@page import="masterdata.bean.SupplierBean"%>
+<%@page import="masterdata.dao.SupplierDAO"%>
+<%@page import="common.AuthCheck"%>
+<%@ page language="java" contentType="text/html; charset=UTF-8"
+    pageEncoding="UTF-8"%>
+<%
+    String msg = null;
+    String url = null;
+
+    // 로그인과 관리자 권한을 확인하고 안내할 화면을 정함
+    String loginUserId = (String) session.getAttribute("user_id");
+    if (loginUserId == null || loginUserId.isBlank()) {
+        msg = "로그인이 필요합니다.";
+        url = "../user/login.jsp";
+    } else if (!AuthCheck.hasPermission(loginUserId, 1)) {
+        msg = "관리자만 이용할 수 있습니다.";
+        url = "../common/dashboard.jsp";
+    }
+
+    // 관리자 검사를 통과한 요청의 업체 번호만 확인
+    long supply_id = 0;
+    if (msg == null) {
+        try {
+            supply_id = Long.parseLong(request.getParameter("supply_id"));
+        } catch (NumberFormatException e) {
+            supply_id = 0;
+        }
+
+        if (supply_id <= 0 || supply_id > 9_999_999_999L) {
+            msg = "공급업체 번호를 확인해 주세요.";
+            url = "supplierList.jsp";
+        }
+    }
+
+    SupplierBean sb = null;
+    if (msg == null) {
+        sb = SupplierDAO.getInstance().getSupplier(supply_id);
+        if (sb == null) {
+            msg = "공급업체 정보를 찾을 수 없습니다.";
+            url = "supplierList.jsp";
+        }
+    }
+
+    if (msg == null) {
+        SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd");
+%>
+<script type="text/javascript">
+	function terminate(){
+		if(confirm("계약을 종료하시겠습니까?")){
+			 document.myform.action="supplierTerminatePro.jsp";
+	         document.myform.submit();
+		}
+	}
+	
+	function activate(){
+		 if(confirm("계약을 다시 활성화하시겠습니까?")){
+	            document.myform.action="supplierActivatePro.jsp";
+	            document.myform.submit();
+	        }
+	}
+</script>    
+
+<h2 align="center">공급업체 상세정보</h2>
+<form name="myform" method="post">
+<table border="1" align="center" width="500">
+<input type="hidden" name="supply_id" value="<%=sb.getSupply_id()%>">
+	    <tr>
+            <th>공급업체 번호</th>
+            <td><%=sb.getSupply_id()%></td>
+        </tr>
+        <tr>
+            <th>공급업체명</th>
+            <td><%=HtmlUtil.escape(sb.getSupply_name())%></td>
+        </tr>
+        <tr>
+            <th>주소</th>
+            <td><%=HtmlUtil.escape(sb.getAddress())%></td>
+        </tr>
+        <tr>
+            <th>전화번호</th>
+            <td><%=HtmlUtil.escape(sb.getPhone())%></td>
+        </tr>
+        <tr>
+            <th>E-MAIL</th>
+            <td><%=HtmlUtil.escape(sb.getEmail())%></td>
+        </tr>
+        <tr>
+            <th>계약 시작일</th>
+            <td><%=sb.getContract_start_at()==null ? "" : sdf.format(sb.getContract_start_at())%></td>
+        </tr>
+        <tr>
+            <th>계약 종료일</th>
+            <td><%=sb.getContract_end_at()==null ? "" : sdf.format(sb.getContract_end_at())%></td>
+        </tr>
+        <tr>
+            <th>계약 상태</th>
+            <td>
+                <% if(sb.getStatus().equals("ACTIVE")){ %>
+                    계약 중
+                <% }else{ %>
+                    계약 종료
+                <% } %>
+            </td>
+        </tr>
+        
+        <tr>
+        	<td colspan="2" align="center">
+        		<input type="button" value="정보수정" onclick="location.href='supplierUpdate.jsp?supply_id=<%=supply_id%>'">
+        		  <% if(sb.getStatus().equals("ACTIVE")){ %>
+                    <input type="button" value="계약 종료" onclick="terminate()">
+                <% }else{ %>
+                    <input type="button" value="계약 활성화" onclick="activate()">
+                <% } %>
+                <input type="button" value="목록" onclick="location.href='supplierList.jsp'">
+        	</td>
+        </tr>
+</table>
+</form>
+<% } else { %>
+<script type="text/javascript">
+    alert("<%=msg%>");
+    location.href="<%=url%>";
+</script>
+<% } %>
