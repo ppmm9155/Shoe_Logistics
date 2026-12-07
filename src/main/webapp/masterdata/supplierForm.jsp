@@ -1,5 +1,22 @@
+<%@page import="common.AuthCheck"%>
 <%@ page language="java" contentType="text/html; charset=UTF-8"
     pageEncoding="UTF-8"%>
+<%
+    String msg = null;
+    String url = null;
+
+    // 로그인과 관리자 권한을 확인하고 안내할 화면을 정함
+    String loginUserId = (String) session.getAttribute("user_id");
+    if (loginUserId == null || loginUserId.isBlank()) {
+        msg = "로그인이 필요합니다.";
+        url = "../user/login.jsp";
+    } else if (!AuthCheck.hasPermission(loginUserId, 1)) {
+        msg = "관리자만 이용할 수 있습니다.";
+        url = "../common/dashboard.jsp";
+    }
+
+    if (msg == null) {
+%>
 <h2 align="center">공급업체 등록</h2>
 
 <form method="post" action="supplierSavePro.jsp">
@@ -37,3 +54,9 @@
 		</tr>
 	</table>
 </form>
+<% } else { %>
+<script type="text/javascript">
+    alert("<%=msg%>");
+    location.href="<%=url%>";
+</script>
+<% } %>

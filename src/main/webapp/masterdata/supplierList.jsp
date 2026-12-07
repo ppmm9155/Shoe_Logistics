@@ -1,17 +1,31 @@
+<%@page import="common.HtmlUtil"%>
 <%@page import="java.text.SimpleDateFormat"%>
 <%@page import="masterdata.bean.SupplierBean"%>
 <%@page import="java.util.ArrayList"%>
 <%@page import="masterdata.dao.SupplierDAO"%>
+<%@page import="common.AuthCheck"%>
 <%@ page language="java" contentType="text/html; charset=UTF-8"
     pageEncoding="UTF-8"%>
-
-<h2 align="center">공급업체 목록</h2>
 <%
-	SupplierDAO dao=SupplierDAO.getInstance();
-	ArrayList<SupplierBean> lists=dao.getAllSupplier();
-	SimpleDateFormat sdf=new SimpleDateFormat("yyyy-MM-dd");
-%>    
- 
+    String msg = null;
+    String url = null;
+
+    // 로그인과 관리자 권한을 확인하고 안내할 화면을 정함
+    String loginUserId = (String) session.getAttribute("user_id");
+    if (loginUserId == null || loginUserId.isBlank()) {
+        msg = "로그인이 필요합니다.";
+        url = "../user/login.jsp";
+    } else if (!AuthCheck.hasPermission(loginUserId, 1)) {
+        msg = "관리자만 이용할 수 있습니다.";
+        url = "../common/dashboard.jsp";
+    }
+
+    if (msg == null) {
+        SupplierDAO dao = SupplierDAO.getInstance();
+        ArrayList<SupplierBean> lists = dao.getAllSupplier();
+        SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd");
+%>
+<h2 align="center">공급업체 목록</h2>
 <h5 align="center">전체 공급업체 : <%=lists.size() %>개</h5>
 <form name="myform" method="post" action="supplierTerminatePro.jsp">
     <table border="1" align="center" width="90%">
@@ -36,12 +50,12 @@
                 <td><%=sb.getSupply_id()%></td>
                 <td>
                     <a href="supplierDetail.jsp?supply_id=<%=sb.getSupply_id()%>">
-                        <%=sb.getSupply_name()%>
+                        <%=HtmlUtil.escape(sb.getSupply_name())%>
                     </a>
                 </td>
-                <td><%=sb.getAddress()%></td>
-                <td><%=sb.getPhone()%></td>
-                <td><%=sb.getEmail()%></td>
+                <td><%=HtmlUtil.escape(sb.getAddress())%></td>
+                <td><%=HtmlUtil.escape(sb.getPhone())%></td>
+                <td><%=HtmlUtil.escape(sb.getEmail())%></td>
                	<td><%=sb.getContract_start_at()==null ? "" : sdf.format(sb.getContract_start_at())%></td>
 				<td><%=sb.getContract_end_at()==null ? "" : sdf.format(sb.getContract_end_at())%></td>
                 <td><%=sb.getStatus()%></td>
@@ -57,3 +71,9 @@
 
     <input type="button" value="공급업체 등록" onclick="location.href='supplierForm.jsp'">
 </form>
+<% } else { %>
+<script type="text/javascript">
+    alert("<%=msg%>");
+    location.href="<%=url%>";
+</script>
+<% } %>
