@@ -1,13 +1,7 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8"
     pageEncoding="UTF-8"%>
 <%@ page import="common.AuthCheck"%>    
-<style>
-	table{
-		
-		
-	}
-</style>
-<!-- 
+<%-- 
 inquiryForm 등록성공시 그리고 inquiryForm 등록 실패시
 
 문의사항을 등록을 할려면 관리자가 아닌 공급업체와 창고관리자만 등록을 할수있어야함
@@ -23,8 +17,7 @@ inquiryForm 등록성공시 그리고 inquiryForm 등록 실패시
 
 지금 문제는 관리자 로그인이후 ==> 관리자인데 문의사항을 등록가능하다는것 
 
- -->
- 
+ --%> 
 <%
     String user_id = (String) session.getAttribute("user_id");
 	
@@ -35,12 +28,11 @@ inquiryForm 등록성공시 그리고 inquiryForm 등록 실패시
 	if(user_id == null || user_id.isBlank()){
 		msg = "로그인이 필요합니다";
 		url ="login.jsp";
-		return;
 	}
 	
 	// 공급업체와 창고 관리자만 등록 가능 
 	//2와3이 아닌경우 에러 2또는 3이면 가능
-	if(!AuthCheck.hasPermission(user_id, 2)
+	else if(!AuthCheck.hasPermission(user_id, 2)
 			&& !AuthCheck.hasPermission(user_id,3)){
 		
 		msg = "공급업체와 창고 관리자만 문의사항을 등록할 수 있습니다.";
@@ -82,7 +74,6 @@ inquiryForm 등록성공시 그리고 inquiryForm 등록 실패시
 </form>
 <%@ include file="/common/bottom.jsp" %>
 
-<%@ include file="/common/bottom.jsp" %>
 <% } else { %>
 <script type="text/javascript">
     alert("<%=msg%>");
