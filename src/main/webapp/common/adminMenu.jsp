@@ -12,11 +12,11 @@
 	if(!AuthCheck.hasPermission(user_id,1)){ %>
 <script type="text/javascript">
 	alert("관리자만 접근할 수 있습니다.");
-	location.href="<%=request.getContextPath()%>/commom/dashboard.jsp";
+	location.href="<%=request.getContextPath()%>/common/dashboard.jsp";
 </script>    
 <% return;
 }%>
-
+<%@ include file="/common/top.jsp" %>
 <h2 align="center"> 관리자 메인화면</h2>
 <table border="1" align="center" width="600">
 	<tr>
@@ -38,11 +38,5 @@
 			<input type="button" value="상품 관리" onclick="location.href='<%=request.getContextPath()%>/masterdata/productList.jsp'">
 		</td>
 	</tr>
-	<tr>
-		<td align="center" colspan="2" height="50">
-			<form action="<%= request.getContextPath()%>/user/logout.jsp" method="post" onsubmit="return confirm('로그아웃 하시겠습니까?')">
-				<input type="submit" value="로그아웃">
-			</form>
-		</td>
-	</tr>
 </table>
+<%@ include file="/common/bottom.jsp" %>
