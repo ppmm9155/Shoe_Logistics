@@ -22,7 +22,7 @@
     UserDAO dao = UserDAO.getInstance();
     ArrayList<UserBean> lists = dao.getAllUser();
 %>
-
+<%@ include file="/common/top.jsp" %>
 <h2>사용자 목록</h2>
 
 <p><input type="button" value="사용자 등록"
@@ -65,3 +65,4 @@
     <%  }
     } %>
 </table>
+<%@ include file="/common/bottom.jsp" %>

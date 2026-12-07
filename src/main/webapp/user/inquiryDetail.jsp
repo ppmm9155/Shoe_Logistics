@@ -1,0 +1,137 @@
+<%@page import="common.AuthCheck"%>
+<%@page import="common.HtmlUtil"%>
+<%@page import="user.bean.InquiryBean"%>
+<%@page import="user.dao.InquiryDAO"%>
+<%@page language="java" contentType="text/html; charset=UTF-8"
+    pageEncoding="UTF-8"%>
+<%
+    String msg = null;
+    String url = null;
+    String user_id = (String) session.getAttribute("user_id");
+    boolean isAdmin = false;
+
+    // 문의를 조회하기 전에 로그인과 현재 권한을 확인
+    if (user_id == null || user_id.isBlank()) {
+        msg = "로그인이 필요합니다.";
+        url = "login.jsp";
+    } else {
+        isAdmin = AuthCheck.hasPermission(user_id, 1);
+        if (!isAdmin && !AuthCheck.hasPermission(user_id, 2) && !AuthCheck.hasPermission(user_id, 3)) {
+            msg = "문의사항을 조회할 권한이 없습니다.";
+            url = "../common/dashboard.jsp";
+        }
+    }
+
+    // 잘못된 문의 번호는 DAO로 전달하지 않음
+    int inquiry_id = 0;
+    if (msg == null) {
+        try {
+            inquiry_id = Integer.parseInt(request.getParameter("inquiry_id"));
+        } catch (NumberFormatException e) {
+            inquiry_id = 0;
+        }
+        if (inquiry_id <= 0) {
+            msg = "문의사항 번호를 확인해 주세요.";
+            url = "inquiryList.jsp";
+        }
+    }
+
+    InquiryBean ibean = null;
+    if (msg == null) {
+        ibean = InquiryDAO.getInstance().selectByinquiryId(inquiry_id);
+
+        // 관리자 외에는 본인이 작성한 문의만 볼 수 있음
+        if (ibean == null || (!isAdmin && !user_id.equals(ibean.getUser_id()))) {
+            msg = "문의사항을 찾을 수 없거나 조회 권한이 없습니다.";
+            url = "inquiryList.jsp";
+        }
+    }
+
+    if (msg == null) {
+	// 작성자 권한 명칭 변환
+	String role = "";
+
+	switch(ibean.getPermission()) {
+	    case 1:
+	        role = "관리자";
+	        break;
+	    case 2:
+	        role = "공급업체";
+	        break;
+	    case 3:
+	        role = "창고 관리자";
+	        break;
+	    default:
+	        role = "알 수 없음";
+	}
+
+	// 문의사항 상태 변환
+	String status = "";
+
+	if("PENDING".equals(ibean.getStatus())) {
+	    status = "답변 대기";
+	}
+	else if("ANSWERED".equals(ibean.getStatus())) {
+	    status = "답변 완료";
+	}
+	else {
+	    status = "알 수 없음";
+	}
+	
+%>
+<%@ include file="/common/top.jsp" %>
+<h2>문의사항 상세보기</h2>
+
+<table border="1">
+    <tr>
+        <th>문의번호</th>
+        <td><%=ibean.getInquiry_id()%></td>
+    </tr>
+
+    <tr>
+        <th>제목</th>
+        <td><%=HtmlUtil.escape(ibean.getTitle())%></td>
+    </tr>
+
+    <tr>
+        <th>작성자</th>
+        <td><%=HtmlUtil.escape(ibean.getName())%></td>
+    </tr>
+
+    <tr>
+        <th>작성자 ID</th>
+        <td><%=HtmlUtil.escape(ibean.getUser_id())%></td>
+    </tr>
+
+    <tr>
+        <th>작성자 권한</th>
+        <td><%=role%></td>
+    </tr>
+
+    <tr>
+        <th>작성일</th>
+        <td><%=ibean.getCreated_at()%></td>
+    </tr>
+
+    <tr>
+        <th>상태</th>
+        <td><%=status%></td>
+    </tr>
+
+    <tr>
+        <th>문의 내용</th>
+        <td style="white-space: pre-wrap;"><%=HtmlUtil.escape(ibean.getContent())%></td>
+    </tr>
+</table>
+
+<br>
+
+<input type="button" value="목록보기"
+       onclick="location.href='inquiryList.jsp'">
+<%@ include file="/common/bottom.jsp" %>
+<% } else { %>
+<script type="text/javascript">
+    alert("<%=msg%>");
+    location.href="<%=url%>";
+</script>
+<% } %>

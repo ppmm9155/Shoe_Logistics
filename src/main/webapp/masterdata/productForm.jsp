@@ -8,6 +8,7 @@
 <%@ page import="common.HtmlUtil" %>
 <%@ page import="user.bean.SupplyManagerBean" %>
 <%@ page import="user.dao.SupplyManagerDAO" %>
+
 <%
     request.setCharacterEncoding("UTF-8");
 
@@ -90,12 +91,8 @@
 
     if (msg == null) {
 %>
-<!DOCTYPE html>
-<html>
-<head>
-<meta charset="UTF-8">
-<title><%= isEdit ? "신발 상품 수정" : "신발 상품 등록" %></title>
-<link rel="stylesheet" href="<%= request.getContextPath() %>/assets/css/common.css">
+<%@ include file="/common/top.jsp" %>
+
 <script>
 function validateProductForm() {
     const form = document.productForm;
@@ -148,8 +145,7 @@ function validateProductForm() {
     return true;
 }
 </script>
-</head>
-<body>
+
     <h2><%= isEdit ? "신발 상품 수정" : "신발 상품 등록" %></h2>
 
     <% if (lockIdentity) { %>
@@ -238,8 +234,7 @@ function validateProductForm() {
             <button type="submit" class="btn"><%= isEdit ? "수정 저장" : "상품 등록" %></button>
         </div>
     </form>
-</body>
-</html>
+<%@ include file="/common/bottom.jsp" %>    
 <% } else { %>
 <script type="text/javascript">
     alert("<%=msg%>");

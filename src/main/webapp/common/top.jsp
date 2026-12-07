@@ -1,0 +1,102 @@
+<%@ page import="common.HtmlUtil" %>
+<%@ page import="user.bean.UserBean" %>
+<%@ page import="user.dao.UserDAO" %>
+<%@ page language="java" contentType="text/html; charset=UTF-8"
+    pageEncoding="UTF-8" %>
+<%--
+    로그인 후 사용하는 공통 화면입니다. login.jsp에는 포함하지 않습니다.
+    화면 JSP의 로그인·권한 검사와 DAO 조회 다음에 정적 include로 사용합니다.
+    상단: <%@ include file="/common/top.jsp" %>
+    본문을 작성한 다음 하단: <%@ include file="/common/bottom.jsp" %>
+    화면 제목은 include 전에 request.setAttribute("pageTitle", "제목")로 지정합니다.
+    각 기능의 AuthCheck 검사는 해당 화면 JSP에서 유지합니다.
+--%>
+<%
+    // 기존 화면의 변수명과 겹치지 않도록 공통 화면 변수에는 layout을 붙임
+    String layoutContextPath = request.getContextPath();
+    String layoutUserId = (String) session.getAttribute("user_id");
+
+    if (layoutUserId == null || layoutUserId.isBlank()) {
+        response.sendRedirect(layoutContextPath + "/user/login.jsp");
+        return;
+    }
+
+    UserBean layoutUser = UserDAO.getInstance().getUser(layoutUserId);
+    if (layoutUser == null || !"Y".equals(layoutUser.getStatus())
+            || layoutUser.getPermission() < 1 || layoutUser.getPermission() > 3) {
+        response.sendError(403);
+        return;
+    }
+
+    int layoutPermission = layoutUser.getPermission();
+    String layoutRoleName;
+    if (layoutPermission == 1) {
+        layoutRoleName = "관리자";
+    } else if (layoutPermission == 2) {
+        layoutRoleName = "공급업체";
+    } else {
+        layoutRoleName = "창고 관리자";
+    }
+
+    Object layoutTitleValue = request.getAttribute("pageTitle");
+    String layoutPageTitle = layoutTitleValue == null
+            ? "창고·공급 관리 시스템" : layoutTitleValue.toString();
+%>
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title><%= HtmlUtil.escape(layoutPageTitle) %></title>
+<link rel="stylesheet"
+    href="<%= HtmlUtil.escape(layoutContextPath + "/assets/css/style.css") %>">
+</head>
+<body>
+<a class="skip-link" href="#content">본문으로 바로가기</a>
+<section id="main" class="screen active">
+    <header>
+        <div class="header-brand">
+            <button type="button" id="menuToggle" class="menu-toggle"
+                aria-controls="sideMenu" aria-expanded="false">메뉴</button>
+            <a class="logo"
+                href="<%= HtmlUtil.escape(layoutContextPath + "/common/dashboard.jsp") %>">창고·공급 관리 시스템</a>
+        </div>
+        <div class="user">
+            <span><%= HtmlUtil.escape(layoutUser.getUser_id()) %> 님
+                (<%= layoutRoleName %>)</span>
+            <form method="post"
+                action="<%= HtmlUtil.escape(layoutContextPath + "/user/logout.jsp") %>">
+                <button type="submit" class="btn-logout">로그아웃</button>
+            </form>
+        </div>
+    </header>
+    <div class="layout">
+        <nav class="side" id="sideMenu" aria-label="주요 메뉴">
+            <div class="role"><%= layoutRoleName %> 메뉴</div>
+            <% if(layoutPermission == 1){ %>
+    		<a href="<%= HtmlUtil.escape(layoutContextPath + "/common/adminMenu.jsp") %>">홈</a>
+			<% }else{ %>
+    		<a href="<%= HtmlUtil.escape(layoutContextPath + "/common/dashboard.jsp") %>">홈</a>
+			<% } %>
+            <% if (layoutPermission == 1) { %>
+            <a href="<%= HtmlUtil.escape(layoutContextPath + "/user/userList.jsp") %>"
+                data-nav-prefix="<%= HtmlUtil.escape(layoutContextPath + "/user/user") %>">사용자 관리</a>
+            <span class="menu-disabled" role="link" aria-disabled="true">물류 이력관리</span>
+            <span class="menu-disabled" role="link" aria-disabled="true">권한 변경</span>
+            <span class="menu-disabled" role="link" aria-disabled="true">공급업체 관리</span>
+            <span class="menu-disabled" role="link" aria-disabled="true">창고업체 관리</span>
+            <% } else if (layoutPermission == 2) { %>
+            <span class="menu-disabled" role="link" aria-disabled="true">상품조회</span>
+            <span class="menu-disabled" role="link" aria-disabled="true">주문내역</span>
+            <span class="menu-disabled" role="link" aria-disabled="true">물품조회</span>
+            <span class="menu-disabled" role="link" aria-disabled="true">발주관리</span>
+            <% } else { %>
+            <span class="menu-disabled" role="link" aria-disabled="true">상품조회</span>
+            <span class="menu-disabled" role="link" aria-disabled="true">발주요청</span>
+            <span class="menu-disabled" role="link" aria-disabled="true">입고관리</span>
+            <span class="menu-disabled" role="link" aria-disabled="true">출고관리</span>
+            <% } %>
+            <a href="<%= HtmlUtil.escape(layoutContextPath + "/user/inquiryList.jsp") %>">문의사항</a>
+            <span class="menu-disabled" role="link" aria-disabled="true">내 정보</span>
+        </nav>
+        <main id="content" tabindex="-1">

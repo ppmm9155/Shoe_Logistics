@@ -32,7 +32,7 @@
 	</tr>
 	<tr>
 		<td align="center" height="100">
-			<input type="button" value="창고 관리" onclick="location.href='<%=request.getContextPath()%>/masterdata/storageList.jsp'">
+			<input type="button" value="창고업체 관리" onclick="location.href='<%=request.getContextPath()%>/masterdata/storageList.jsp'">
 		</td>
 		<td align="center">
 			<input type="button" value="상품 관리" onclick="location.href='<%=request.getContextPath()%>/masterdata/productList.jsp'">
