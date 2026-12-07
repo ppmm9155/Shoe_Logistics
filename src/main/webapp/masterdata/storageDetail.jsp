@@ -51,7 +51,7 @@
 
 	SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm");
 %>
-
+<%@ include file="/common/top.jsp" %>
 <h2><%=HtmlUtil.escape(storage.getStorage_name())%> 상세보기</h2>
 
 <form name="storage_detail">
@@ -101,3 +101,4 @@
 	%>
 	</table>
 </form>
+<%@ include file="/common/bottom.jsp" %>
