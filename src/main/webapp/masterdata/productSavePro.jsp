@@ -12,7 +12,7 @@
 request.setCharacterEncoding("UTF-8");
 
 String msg = null;
-String url = null;
+String url = "productList.jsp";
 String contextPath = request.getContextPath();
 String loginUserId = (String) session.getAttribute("user_id");
 boolean isAdmin = false;
@@ -38,6 +38,10 @@ if (loginUserId == null || loginUserId.isBlank()) {
 // 검사를 통과한 요청만 입력값을 읽고 DAO를 호출
 if (msg == null) {
     String mode = request.getParameter("mode");
+    // 입력 오류가 나면 등록 폼으로 돌아감
+    if ("insert".equals(mode)) {
+        url = "productForm.jsp";
+    }
 
     String product_name = request.getParameter("product_name");
     String brand = request.getParameter("brand");
@@ -50,11 +54,25 @@ if (msg == null) {
 
     String product_id = request.getParameter("product_id");
     String supply_id = request.getParameter("supply_id");
+    long productId = 0;
+    if ("update".equals(mode)) {
+        try {
+            productId = Long.parseLong(product_id);
+        } catch (NumberFormatException e) {
+            productId = 0;
+        }
+
+        if (productId <= 0 || productId > 9_999_999_999L) {
+            msg = "올바르지 않은 상품 번호입니다.";
+        } else {
+            url = "productForm.jsp?product_id=" + productId;
+        }
+    }
 
     if(mode == null ||
        (!mode.equals("insert") && !mode.equals("update"))) {
         msg = "잘못된 요청입니다.";
-    } else {
+    } else if (msg == null) {
 
         if(product_name == null || product_name.trim().equals("") ||
            brand == null || brand.trim().equals("") ||
@@ -105,21 +123,8 @@ if (msg == null) {
                             msg = "올바른 공급가격을 입력해 주세요.";
                         }
                     }
-                    long productId = 0;
                     long supplyId = 0;
 
-                    if(msg == null && mode.equals("update")) {
-
-                        if(product_id == null || product_id.trim().equals("")) {
-                            msg = "수정할 상품 번호가 없습니다.";
-                        } else {
-                            productId = Long.parseLong(product_id);
-
-                            if(productId <= 0) {
-                                msg = "올바르지 않은 상품 번호입니다.";
-                            }
-                        }
-                    }
                     if(msg == null) {
 
                         if(mode.equals("insert") && isAdmin) {
@@ -180,8 +185,8 @@ if (msg == null) {
                             cnt = pdao.updateProduct(pb, loginUserId);
                         }
                         if(cnt == 1) {
-                            // 상품 목록이 연결되기 전까지 저장 후 메인으로 이동
-                            url = contextPath + "/common/dashboard.jsp";
+                            // 저장이 끝나면 상품 목록으로 이동
+                            url = "productList.jsp";
 
                             if(mode.equals("insert")) {
                                 msg = "상품 등록에 성공했습니다.";
@@ -215,9 +220,5 @@ if (msg == null) {
 
 <script type="text/javascript">
     alert("<%=msg%>");
-<% if (url != null) { %>
     location.href = "<%=url%>";
-<% } else { %>
-    history.back();
-<% } %>
 </script>
