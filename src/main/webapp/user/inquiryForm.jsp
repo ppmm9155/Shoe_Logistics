@@ -1,6 +1,17 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8"
     pageEncoding="UTF-8"%>
 <!DOCTYPE html>
+<script src="<%=request.getContextPath()%>/assets/js/validation.js"></script>
+<script>
+function checkInquiry(form) {
+    if (!checkRequired(form.user_id, "작성자 id")) return false;
+    if (!checkRequired(form.title, "문의 사항 제목")) return false;
+    if (!checkMaxLength(form.title, "문의 사항 제목", 100)) return false;
+    if (!checkRequired(form.content, "문의 내용")) return false;
+    if (!checkMaxLength(form.content, "문의 내용", 1000)) return false;
+    return true;
+}
+</script>
 <h2>문의사항 등록</h2>
 <style>
 	table{
@@ -8,7 +19,9 @@
 		
 	}
 </style>
-<form name="sub_Inquiry" method = "post" action = "sub_InquiryPro.jsp">
+
+
+<form name="sub_Inquiry" method = "post" action = "inquiryPro.jsp" onsubmit="return checkInquiry(this);">
 <table border = "1">
 	<tr>
 		<td>작성자 id</td>

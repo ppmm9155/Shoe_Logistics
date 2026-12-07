@@ -53,7 +53,7 @@
     }
 
     // 활성 공급업체 및 창고 목록 조회
-    SupplierDAO sdao = SupplierDAO.getInstance(); 
+    SupplierDAO sdao = SupplierDAO.getInstance();
     StorageDAO stdao = StorageDAO.getInstance();
 
     ArrayList<SupplierBean> supplyList =
@@ -73,6 +73,7 @@
 <head>
 <meta charset="UTF-8">
 <title>사용자 등록 및 수정</title>
+<script src="<%=request.getContextPath()%>/assets/js/validation.js"></script>
 </head>
 
 <body>
@@ -90,7 +91,8 @@
     }
 %>
 
-<form action="userSavePro.jsp" method="post">
+<form action="userSavePro.jsp" method="post" novalidate
+      onsubmit="return checkUserForm(this, <%= isUpdate %>);">
 
 <%
     if(isUpdate) {
@@ -110,8 +112,7 @@
             <th>이름</th>
             <td>
                 <input type="text" name="name"
-                    value="<%=HtmlUtil.escape(udb.getName())%>" maxlength="90"
-                    required>
+                    value="<%=HtmlUtil.escape(udb.getName())%>" maxlength="90">
             </td>
         </tr>
 
@@ -119,8 +120,7 @@
             <th>이메일</th>
             <td>
                 <input type="email" name="email"
-                    value="<%=HtmlUtil.escape(udb.getEmail())%>" maxlength="254"
-                    required>
+                    value="<%=HtmlUtil.escape(udb.getEmail())%>" maxlength="254">
             </td>
         </tr>
 
@@ -128,8 +128,7 @@
             <th>전화번호</th>
             <td>
                 <input type="text" name="phone"
-                    value="<%=HtmlUtil.escape(udb.getPhone())%>" maxlength="20"
-                    required>
+                    value="<%=HtmlUtil.escape(udb.getPhone())%>" maxlength="20">
             </td>
         </tr>
     </table>
@@ -144,40 +143,35 @@
         <tr>
             <th>아이디</th>
             <td>
-                <input type="text" name="user_id"
-                    maxlength="15" required>
+                <input type="text" name="user_id" maxlength="15">
             </td>
         </tr>
 
         <tr>
             <th>비밀번호</th>
             <td>
-                <input type="password" name="user_pw"
-                    maxlength="15" required>
+                <input type="password" name="user_pw" maxlength="15">
             </td>
         </tr>
 
         <tr>
             <th>이름</th>
             <td>
-                <input type="text" name="name"
-                    maxlength="90" required>
+                <input type="text" name="name" maxlength="90">
             </td>
         </tr>
 
         <tr>
             <th>이메일</th>
             <td>
-                <input type="email" name="email"
-                    maxlength="254" required>
+                <input type="email" name="email" maxlength="254">
             </td>
         </tr>
 
         <tr>
             <th>전화번호</th>
             <td>
-                <input type="text" name="phone"
-                    maxlength="20" required>
+                <input type="text" name="phone" maxlength="20">
             </td>
         </tr>
 
@@ -185,7 +179,7 @@
             <th>권한</th>
             <td>
                 <select name="permission" id="permission"
-                    onchange="changePermission()" required>
+                    onchange="changePermission()">
 
                     <option value="">선택하세요</option>
                     <option value="1">관리자</option>
@@ -284,7 +278,40 @@
             storageId.required = true;
         }
     }
+
+
+    function checkUserForm(form, isUpdate) {
+
+
+        if (!isUpdate) {
+            if (!checkRequired(form.user_id, "아이디")) return false;
+            if (!checkMaxLength(form.user_id, "아이디", 15)) return false;
+            if (!checkRequired(form.user_pw, "비밀번호")) return false;
+            if (!checkMaxLength(form.user_pw, "비밀번호", 15)) return false;
+        }
+
+
+        if (!checkRequired(form.name, "이름")) return false;
+        if (!checkMaxLength(form.name, "이름", 90)) return false;
+        if (!checkRequired(form.email, "이메일")) return false;
+        if (!checkEmail(form.email, "이메일")) return false;
+        if (!checkRequired(form.phone, "전화번호")) return false;
+        if (!checkPhone(form.phone, "전화번호")) return false;
+
+
+        if (!isUpdate) {
+            if (!optionCheck(form.permission, "권한")) return false;
+
+            if (form.permission.value == "2") {
+                if (!optionCheck(form.supply_id, "공급업체")) return false;
+            }
+            else if (form.permission.value == "3") {
+                if (!optionCheck(form.storage_id, "담당 창고")) return false;
+            }
+        }
+
+        return true;
+    }
 </script>
 
 </body>
-</html>

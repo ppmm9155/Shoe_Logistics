@@ -11,7 +11,7 @@
 	int cnt = indao.insertInquiry(sub_inquiry);
 	
 	if(cnt == 1) {
-		response.sendRedirect("submit_inquiry.jsp");
+		response.sendRedirect("inquiryList.jsp");
 	} else {
 		%>
 		<script type = "text/javascript">
