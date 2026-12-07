@@ -1,42 +1,789 @@
 package purchase.dao;
 
 import java.sql.*;
+import java.util.ArrayList;
+
 import common.DBConnection;
 import purchase.bean.PurchaseOrderBean;
 
 public class PurchaseOrderDAO {
 
-    private static final PurchaseOrderDAO instance = new PurchaseOrderDAO();
+	private static final PurchaseOrderDAO instance = new PurchaseOrderDAO();
 
-    private PurchaseOrderDAO() {
-    }
+	private PurchaseOrderDAO() {
+	}
 
-    public static PurchaseOrderDAO getInstance() {
-        return instance;
-    }
+	public static PurchaseOrderDAO getInstance() {
+		return instance;
+	}
 
-    // 발주 요청
+	// 1. 발주 요청 (팀원 코드 채택)
+	// 성공 1, 권한 없음 -2, 상품 없음 또는 비활성 -3, 공급업체 비활성 -4, 실패 -1
+	public int insertOrder(PurchaseOrderBean ob, String user_id) {
 
-    // 발주 목록 조회
+		Connection conn = null;
+		PreparedStatement pstmt = null;
+		ResultSet rs = null;
 
-    // 발주 상세 조회
+		int cnt = -1;
+		int permission = 0;
 
-    // 발주 수량 수정
+		long storage_id = 0;
+		long supply_id = 0;
 
-    // 발주 승인
+		Long order_unit_price = null;
 
-    // 발주 반려
+		boolean oldAutoCommit = true;
 
-    // 상품 준비 상태 변경
+		if (ob == null || ob.getProduct_id() <= 0
+				|| ob.getOrder_quantity() <= 0
+				|| user_id == null || user_id.trim().equals("")) {
+			return -1;
+		}
 
-    // 공급 불가 거절
+		try {
+			conn = DBConnection.getInstance().getConnection();
 
-    // 발주 취소
+			oldAutoCommit = conn.getAutoCommit();
+			conn.setAutoCommit(false);
 
-    // 발주 종료
+			// 로그인 사용자 권한 확인
+			permission = getActivePermission(conn, user_id);
 
-    // 납품 일정 조회
+			if (permission != 3) {
+				conn.rollback();
+				return -2;
+			}
 
-    // 납품 일정 변경
+			// 담당 창고 확인
+			storage_id = getManagerStorageId(conn, user_id);
 
+			if (storage_id <= 0 || !isActiveStorage(conn, storage_id)) {
+				conn.rollback();
+				return -2;
+			}
+
+			// 상품 및 공급업체 정보 확인
+			String sql = "select supply_id, supply_price, status "
+					+ "from products where product_id=? for update";
+
+			pstmt = conn.prepareStatement(sql);
+			pstmt.setLong(1, ob.getProduct_id());
+
+			rs = pstmt.executeQuery();
+
+			String productStatus = null;
+
+			if (rs.next()) {
+				supply_id = rs.getLong("supply_id");
+
+				long price = rs.getLong("supply_price");
+
+				order_unit_price = rs.wasNull()
+						? null : Long.valueOf(price);
+
+				productStatus = rs.getString("status");
+			}
+
+			rs.close();
+			rs = null;
+			pstmt.close();
+			pstmt = null;
+
+			if (supply_id <= 0 || !"Y".equals(productStatus)) {
+				conn.rollback();
+				return -3;
+			}
+
+			// 공급업체 활성 상태 확인
+			if (!isActiveSupplier(conn, supply_id)) {
+				conn.rollback();
+				return -4;
+			}
+
+			// 발주 요청 저장
+			sql = "insert into purchase_orders "
+					+ "(po_id, supply_id, storage_id, product_id, order_quantity, "
+					+ "order_unit_price, request_user_id, order_status, requested_at) "
+					+ "values(purchase_orders_seq.nextval, ?, ?, ?, ?, ?, ?, 'REQUESTED', sysdate)";
+
+			pstmt = conn.prepareStatement(sql);
+
+			pstmt.setLong(1, supply_id);
+			pstmt.setLong(2, storage_id);
+			pstmt.setLong(3, ob.getProduct_id());
+			pstmt.setLong(4, ob.getOrder_quantity());
+
+			if (order_unit_price == null) {
+				pstmt.setNull(5, Types.NUMERIC);
+			} else {
+				pstmt.setLong(5, order_unit_price.longValue());
+			}
+
+			pstmt.setString(6, user_id);
+
+			cnt = pstmt.executeUpdate();
+
+			if (cnt == 1) {
+				conn.commit();
+			} else {
+				conn.rollback();
+				cnt = 0;
+			}
+		} catch (SQLException e) {
+			e.printStackTrace();
+			try {
+				if (conn != null) conn.rollback();
+			} catch (SQLException ex) {
+				ex.printStackTrace();
+			}
+			cnt = -1;
+		} finally {
+			close(rs, pstmt, conn, oldAutoCommit);
+		}
+		return cnt;
+	}
+
+	// 2. 발주 목록 조회 (purchase1 작성)
+	// 관리자: 전체 / 공급업체: 본인 업체 / 창고 관리자: 담당 창고
+	public ArrayList<PurchaseOrderBean> getOrderList(
+			String user_id, String keyword, String status,
+			String startDate, String endDate) {
+
+		Connection conn = null;
+		PreparedStatement pstmt = null;
+		ResultSet rs = null;
+
+		ArrayList<PurchaseOrderBean> lists = new ArrayList<PurchaseOrderBean>();
+
+		if (user_id == null || user_id.trim().equals("")) {
+			return lists;
+		}
+
+		try {
+			conn = DBConnection.getInstance().getConnection();
+
+			StringBuilder sql = new StringBuilder();
+
+			sql.append("select po.po_id, po.supply_id, po.storage_id, po.product_id, ");
+			sql.append("po.order_quantity, po.order_unit_price, po.request_user_id, ");
+			sql.append("po.approve_user_id, po.order_status, po.requested_at, ");
+			sql.append("po.approved_at, po.expected_at, po.decision_reason ");
+			sql.append("from purchase_orders po ");
+
+			sql.append("where exists (select 1 from users u ");
+			sql.append("where u.user_id=? and u.status='Y' and (");
+			sql.append("u.permission=1 ");
+			sql.append("or (u.permission=2 and exists ");
+			sql.append("(select 1 from supply_manager sm ");
+			sql.append("where sm.user_id=u.user_id and sm.supply_id=po.supply_id)) ");
+			sql.append("or (u.permission=3 and exists ");
+			sql.append("(select 1 from storage_manager stm ");
+			sql.append("where stm.user_id=u.user_id and stm.storage_id=po.storage_id)))) ");
+
+			if (keyword != null && !keyword.trim().equals("")) {
+				sql.append("and (to_char(po.po_id) like ? ");
+				sql.append("or exists (select 1 from products p ");
+				sql.append("where p.product_id=po.product_id and ");
+				sql.append("(upper(p.product_name) like upper(?) ");
+				sql.append("or upper(p.sku_code) like upper(?))) ");
+				sql.append("or exists (select 1 from suppliers su ");
+				sql.append("where su.supply_id=po.supply_id ");
+				sql.append("and upper(su.supply_name) like upper(?)) ");
+				sql.append("or exists (select 1 from storage st ");
+				sql.append("where st.storage_id=po.storage_id ");
+				sql.append("and upper(st.storage_name) like upper(?))) ");
+			}
+
+			if (status != null && !status.trim().equals("")) {
+				sql.append("and po.order_status=? ");
+			}
+
+			if (isDateFormat(startDate)) {
+				sql.append("and po.requested_at >= to_date(?, 'YYYY-MM-DD') ");
+			}
+
+			if (isDateFormat(endDate)) {
+				sql.append("and po.requested_at < to_date(?, 'YYYY-MM-DD') + 1 ");
+			}
+
+			sql.append("order by po.requested_at desc, po.po_id desc");
+
+			pstmt = conn.prepareStatement(sql.toString());
+
+			int idx = 1;
+			pstmt.setString(idx++, user_id);
+
+			if (keyword != null && !keyword.trim().equals("")) {
+				String kw = "%" + keyword.trim() + "%";
+				pstmt.setString(idx++, kw);
+				pstmt.setString(idx++, kw);
+				pstmt.setString(idx++, kw);
+				pstmt.setString(idx++, kw);
+				pstmt.setString(idx++, kw);
+			}
+
+			if (status != null && !status.trim().equals("")) {
+				pstmt.setString(idx++, status.trim());
+			}
+
+			if (isDateFormat(startDate)) {
+				pstmt.setString(idx++, startDate);
+			}
+
+			if (isDateFormat(endDate)) {
+				pstmt.setString(idx++, endDate);
+			}
+
+			rs = pstmt.executeQuery();
+
+			while (rs.next()) {
+				lists.add(makeOrderBean(rs));
+			}
+
+		} catch (SQLException e) {
+			e.printStackTrace();
+			lists.clear();
+		} finally {
+			close(rs, pstmt, conn);
+		}
+		return lists;
+	}
+
+	// 3. 발주 상세 조회 (팀원 코드)
+	public PurchaseOrderBean getOrderDetail(long po_id, String user_id) {
+
+		Connection conn = null;
+		PreparedStatement pstmt = null;
+		ResultSet rs = null;
+
+		PurchaseOrderBean ob = null;
+
+		if (po_id <= 0 || user_id == null || user_id.trim().equals("")) {
+			return null;
+		}
+
+		try {
+			conn = DBConnection.getInstance().getConnection();
+
+			String sql = "select po.po_id, po.supply_id, po.storage_id, "
+					+ "po.product_id, po.order_quantity, po.order_unit_price, "
+					+ "po.request_user_id, po.approve_user_id, po.order_status, "
+					+ "po.requested_at, po.approved_at, po.expected_at, po.decision_reason "
+					+ "from purchase_orders po "
+					+ "where po.po_id=? "
+					+ "and exists (select 1 from users u "
+					+ "where u.user_id=? and u.status='Y' and ("
+					+ "u.permission=1 "
+					+ "or (u.permission=2 and exists "
+					+ "(select 1 from supply_manager sm "
+					+ "where sm.user_id=u.user_id and sm.supply_id=po.supply_id)) "
+					+ "or (u.permission=3 and exists "
+					+ "(select 1 from storage_manager stm "
+					+ "where stm.user_id=u.user_id and stm.storage_id=po.storage_id))))";
+
+			pstmt = conn.prepareStatement(sql);
+			pstmt.setLong(1, po_id);
+			pstmt.setString(2, user_id);
+
+			rs = pstmt.executeQuery();
+
+			if (rs.next()) {
+				ob = makeOrderBean(rs);
+			}
+		} catch (SQLException e) {
+			e.printStackTrace();
+		} finally {
+			close(rs, pstmt, conn);
+		}
+		return ob;
+	}
+
+	// 4. 발주 수량 수정 (팀원 코드 채택)
+	// 성공 1, 대상 없음 또는 수정 불가 0, 권한 없음 -2, 실패 -1
+	public int updateOrderQuantity(long po_id, long order_quantity, String user_id) {
+
+		Connection conn = null;
+		PreparedStatement pstmt = null;
+		ResultSet rs = null;
+
+		int cnt = -1;
+		int permission = 0;
+
+		long managerStorageId = 0;
+		long orderStorageId = 0;
+
+		String orderStatus = null;
+
+		boolean oldAutoCommit = true;
+
+		if (po_id <= 0 || order_quantity <= 0
+				|| user_id == null || user_id.trim().equals("")) {
+			return -1;
+		}
+		try {
+			conn = DBConnection.getInstance().getConnection();
+
+			oldAutoCommit = conn.getAutoCommit();
+			conn.setAutoCommit(false);
+
+			permission = getActivePermission(conn, user_id);
+
+			if (permission != 3) {
+				conn.rollback();
+				return -2;
+			}
+
+			managerStorageId = getManagerStorageId(conn, user_id);
+
+			if (managerStorageId <= 0 || !isActiveStorage(conn, managerStorageId)) {
+				conn.rollback();
+				return -2;
+			}
+
+			String sql = "select storage_id, order_status "
+					+ "from purchase_orders where po_id=? for update";
+
+			pstmt = conn.prepareStatement(sql);
+			pstmt.setLong(1, po_id);
+
+			rs = pstmt.executeQuery();
+
+			if (rs.next()) {
+				orderStorageId = rs.getLong("storage_id");
+				orderStatus = rs.getString("order_status");
+			}
+
+			rs.close();
+			rs = null;
+			pstmt.close();
+			pstmt = null;
+
+			if (orderStorageId <= 0) {
+				conn.rollback();
+				return 0;
+			}
+
+			if (orderStorageId != managerStorageId) {
+				conn.rollback();
+				return -2;
+			}
+
+			if (!"REQUESTED".equals(orderStatus)) {
+				conn.rollback();
+				return 0;
+			}
+
+			sql = "update purchase_orders set order_quantity=? "
+					+ "where po_id=? and storage_id=? "
+					+ "and order_status='REQUESTED'";
+
+			pstmt = conn.prepareStatement(sql);
+			pstmt.setLong(1, order_quantity);
+			pstmt.setLong(2, po_id);
+			pstmt.setLong(3, managerStorageId);
+
+			cnt = pstmt.executeUpdate();
+
+			if (cnt == 1) {
+				conn.commit();
+			} else {
+				conn.rollback();
+				cnt = 0;
+			}
+		} catch (SQLException e) {
+			e.printStackTrace();
+			try {
+				if (conn != null) conn.rollback();
+			} catch (SQLException ex) {
+				ex.printStackTrace();
+			}
+			cnt = -1;
+		} finally {
+			close(rs, pstmt, conn, oldAutoCommit);
+		}
+		return cnt;
+	}
+
+	// 5. 발주 승인 (추가: 관리자 전용, 트랜잭션 conn 공유)
+	public int approveOrder(Connection conn, long po_id, String approve_user_id, Timestamp expected_at) throws SQLException {
+		PreparedStatement pstmt = null;
+		String sql = "update purchase_orders "
+				+ "set order_status='APPROVED', "
+				+ "    approve_user_id=?, "
+				+ "    approved_at=sysdate, "
+				+ "    expected_at=? "
+				+ "where po_id=? and order_status='REQUESTED'";
+		try {
+			pstmt = conn.prepareStatement(sql);
+			pstmt.setString(1, approve_user_id);
+			pstmt.setTimestamp(2, expected_at);
+			pstmt.setLong(3, po_id);
+			return pstmt.executeUpdate();
+		} finally {
+			if (pstmt != null) pstmt.close();
+		}
+	}
+
+	// 6. 발주 반려 (추가: 관리자 전용, 트랜잭션 conn 공유)
+	public int rejectOrder(Connection conn, long po_id, String approve_user_id, String decision_reason) throws SQLException {
+		PreparedStatement pstmt = null;
+		String sql = "update purchase_orders "
+				+ "set order_status='REJECTED', "
+				+ "    approve_user_id=?, "
+				+ "    decision_reason=? "
+				+ "where po_id=? and order_status='REQUESTED'";
+		try {
+			pstmt = conn.prepareStatement(sql);
+			pstmt.setString(1, approve_user_id);
+			pstmt.setString(2, decision_reason);
+			pstmt.setLong(3, po_id);
+			return pstmt.executeUpdate();
+		} finally {
+			if (pstmt != null) pstmt.close();
+		}
+	}
+
+	// 7. 상품 준비 상태 변경 (추가: 공급업체 전용, APPROVED -> PREPARING)
+	// 성공 1, 대상 없음 또는 불가 0, 권한 없음 -2, 실패 -1
+	public int prepareOrder(long po_id, String user_id) {
+		Connection conn = null;
+		PreparedStatement pstmt = null;
+		int cnt = -1;
+		boolean oldAutoCommit = true;
+
+		if (po_id <= 0 || user_id == null || user_id.trim().equals("")) {
+			return -1;
+		}
+
+		try {
+			conn = DBConnection.getInstance().getConnection();
+			oldAutoCommit = conn.getAutoCommit();
+			conn.setAutoCommit(false);
+
+			if (getActivePermission(conn, user_id) != 2) {
+				conn.rollback();
+				return -2;
+			}
+
+			long supply_id = getManagerSupplyId(conn, user_id);
+			if (supply_id <= 0 || !isActiveSupplier(conn, supply_id)) {
+				conn.rollback();
+				return -2;
+			}
+
+			String sql = "update purchase_orders set order_status='PREPARING' "
+					+ "where po_id=? and supply_id=? and order_status='APPROVED'";
+
+			pstmt = conn.prepareStatement(sql);
+			pstmt.setLong(1, po_id);
+			pstmt.setLong(2, supply_id);
+
+			cnt = pstmt.executeUpdate();
+			if (cnt == 1) {
+				conn.commit();
+			} else {
+				conn.rollback();
+				cnt = 0;
+			}
+		} catch (SQLException e) {
+			e.printStackTrace();
+			try {
+				if (conn != null) conn.rollback();
+			} catch (SQLException ex) {
+				ex.printStackTrace();
+			}
+			cnt = -1;
+		} finally {
+			close(null, pstmt, conn, oldAutoCommit);
+		}
+		return cnt;
+	}
+
+	// 8. 공급 불가 거절 (추가: 공급업체 전용, 트랜잭션 conn 공유)
+	public int supplierRejectOrder(Connection conn, long po_id, long supply_id, String decision_reason) throws SQLException {
+		PreparedStatement pstmt = null;
+		String sql = "update purchase_orders "
+				+ "set order_status='REJECTED', "
+				+ "    decision_reason=? "
+				+ "where po_id=? and supply_id=? "
+				+ "and order_status in ('APPROVED', 'PREPARING')";
+		try {
+			pstmt = conn.prepareStatement(sql);
+			pstmt.setString(1, decision_reason);
+			pstmt.setLong(2, po_id);
+			pstmt.setLong(3, supply_id);
+			return pstmt.executeUpdate();
+		} finally {
+			if (pstmt != null) pstmt.close();
+		}
+	}
+
+	// 9. 발주 취소 - 발송 전 (추가: 관리자 전용, 트랜잭션 conn 공유)
+	public int cancelOrderBeforeShip(Connection conn, long po_id, String decision_reason) throws SQLException {
+		PreparedStatement pstmt = null;
+		String sql = "update purchase_orders "
+				+ "set order_status='CANCELLED', "
+				+ "    decision_reason=? "
+				+ "where po_id=? "
+				+ "and order_status in ('REQUESTED', 'APPROVED', 'PREPARING') "
+				+ "and not exists ("
+				+ "    select 1 from shipments s "
+				+ "    where s.po_id = purchase_orders.po_id "
+				+ "    and s.shipment_status <> 'CANCELLED'"
+				+ ")";
+		try {
+			pstmt = conn.prepareStatement(sql);
+			pstmt.setString(1, decision_reason);
+			pstmt.setLong(2, po_id);
+			return pstmt.executeUpdate();
+		} finally {
+			if (pstmt != null) pstmt.close();
+		}
+	}
+
+	// 10. 발주 종료 - 발송 후 (추가: 관리자 전용, 트랜잭션 conn 공유)
+	public int closeOrderAfterShip(Connection conn, long po_id, String decision_reason) throws SQLException {
+		PreparedStatement pstmt = null;
+		String sql = "update purchase_orders "
+				+ "set order_status='CANCELLED', "
+				+ "    decision_reason=? "
+				+ "where po_id=? "
+				+ "and order_status='SHIPPED' "
+				+ "and not exists ("
+				+ "    select 1 from shipments s "
+				+ "    where s.po_id = purchase_orders.po_id "
+				+ "    and s.shipment_status <> 'CANCELLED'"
+				+ ") "
+				+ "and not exists ("
+				+ "    select 1 from order_issues oi "
+				+ "    where oi.po_id = purchase_orders.po_id "
+				+ "    and oi.issue_status in ('OPEN', 'IN_PROGRESS')"
+				+ ")";
+		try {
+			pstmt = conn.prepareStatement(sql);
+			pstmt.setString(1, decision_reason);
+			pstmt.setLong(2, po_id);
+			return pstmt.executeUpdate();
+		} finally {
+			if (pstmt != null) pstmt.close();
+		}
+	}
+
+	// 11. 납품 일정 조회 (목록·상세 조회 getOrderList / getOrderDetail 공통 사용)
+
+	// 12. 납품 일정 변경 (추가: 관리자 전용, 트랜잭션 conn 공유)
+	public int updateExpectedDate(Connection conn, long po_id, Timestamp new_expected_at) throws SQLException {
+		PreparedStatement pstmt = null;
+		String sql = "update purchase_orders "
+				+ "set expected_at=? "
+				+ "where po_id=? "
+				+ "and order_status in ('APPROVED', 'PREPARING', 'SHIPPED')";
+		try {
+			pstmt = conn.prepareStatement(sql);
+			pstmt.setTimestamp(1, new_expected_at);
+			pstmt.setLong(2, po_id);
+			return pstmt.executeUpdate();
+		} finally {
+			if (pstmt != null) pstmt.close();
+		}
+	}
+
+	// 활동 로그 저장 (추가: 승인·반려·거절·취소·종료·일정 변경 트랜잭션 공용)
+	public int insertActivityLog(Connection conn, String user_id, String action, String target_type, String target_id, String description) throws SQLException {
+		PreparedStatement pstmt = null;
+		String sql = "insert into activity_logs (log_id, user_id, action, target_type, target_id, description, created_at) "
+				+ "values (activity_logs_seq.nextval, ?, ?, ?, ?, ?, sysdate)";
+		try {
+			pstmt = conn.prepareStatement(sql);
+			pstmt.setString(1, user_id);
+			pstmt.setString(2, action);
+			pstmt.setString(3, target_type);
+			pstmt.setString(4, target_id);
+			pstmt.setString(5, description);
+			return pstmt.executeUpdate();
+		} finally {
+			if (pstmt != null) pstmt.close();
+		}
+	}
+
+	// [보안 공통] DB 기준 현재 계정 활성(Y)·권한·소속 검증 (orderStatusPro.jsp 공용)
+	public boolean isValidActor(Connection conn, String user_id, int expectedPermission, Long expectedOrgId) throws SQLException {
+		int permission = getActivePermission(conn, user_id);
+		if (permission != expectedPermission) return false;
+
+		if (expectedPermission == 1) {
+			return true;
+		} else if (expectedPermission == 2) {
+			if (expectedOrgId == null || expectedOrgId <= 0) return false;
+			return getManagerSupplyId(conn, user_id) == expectedOrgId.longValue();
+		} else if (expectedPermission == 3) {
+			if (expectedOrgId == null || expectedOrgId <= 0) return false;
+			return getManagerStorageId(conn, user_id) == expectedOrgId.longValue();
+		}
+		return false;
+	}
+
+	// 발주 조회 결과를 Bean에 저장 (purchase1 작성)
+	private PurchaseOrderBean makeOrderBean(ResultSet rs) throws SQLException {
+		PurchaseOrderBean ob = new PurchaseOrderBean();
+
+		ob.setPo_id(rs.getLong("po_id"));
+		ob.setSupply_id(rs.getLong("supply_id"));
+		ob.setStorage_id(rs.getLong("storage_id"));
+		ob.setProduct_id(rs.getLong("product_id"));
+		ob.setOrder_quantity(rs.getLong("order_quantity"));
+
+		long price = rs.getLong("order_unit_price");
+		ob.setOrder_unit_price(rs.wasNull() ? null : Long.valueOf(price));
+
+		ob.setRequest_user_id(rs.getString("request_user_id"));
+		ob.setApprove_user_id(rs.getString("approve_user_id"));
+		ob.setOrder_status(rs.getString("order_status"));
+		ob.setRequested_at(rs.getTimestamp("requested_at"));
+		ob.setApproved_at(rs.getTimestamp("approved_at"));
+		ob.setExpected_at(rs.getTimestamp("expected_at"));
+		ob.setDecision_reason(rs.getString("decision_reason"));
+
+		return ob;
+	}
+
+	// 활성 사용자 권한 조회 (purchase1 작성)
+	private int getActivePermission(Connection conn, String user_id) throws SQLException {
+		PreparedStatement pstmt = null;
+		ResultSet rs = null;
+		int permission = 0;
+
+		try {
+			String sql = "select permission from users where user_id=? and status='Y' for update";
+			pstmt = conn.prepareStatement(sql);
+			pstmt.setString(1, user_id);
+			rs = pstmt.executeQuery();
+			if (rs.next()) {
+				permission = rs.getInt("permission");
+			}
+		} finally {
+			if (rs != null) rs.close();
+			if (pstmt != null) pstmt.close();
+		}
+		return permission;
+	}
+
+	// 공급업체 담당자의 소속 업체 번호 조회 (추가)
+	private long getManagerSupplyId(Connection conn, String user_id) throws SQLException {
+		PreparedStatement pstmt = null;
+		ResultSet rs = null;
+		long supply_id = 0;
+
+		try {
+			String sql = "select supply_id from supply_manager where user_id=?";
+			pstmt = conn.prepareStatement(sql);
+			pstmt.setString(1, user_id);
+			rs = pstmt.executeQuery();
+			if (rs.next()) {
+				supply_id = rs.getLong("supply_id");
+			}
+		} finally {
+			if (rs != null) rs.close();
+			if (pstmt != null) pstmt.close();
+		}
+		return supply_id;
+	}
+
+	// 창고 관리자의 담당 창고 번호 조회 (purchase1 작성)
+	private long getManagerStorageId(Connection conn, String user_id) throws SQLException {
+		PreparedStatement pstmt = null;
+		ResultSet rs = null;
+		long storage_id = 0;
+
+		try {
+			String sql = "select storage_id from storage_manager where user_id=?";
+			pstmt = conn.prepareStatement(sql);
+			pstmt.setString(1, user_id);
+			rs = pstmt.executeQuery();
+			if (rs.next()) {
+				storage_id = rs.getLong("storage_id");
+			}
+		} finally {
+			if (rs != null) rs.close();
+			if (pstmt != null) pstmt.close();
+		}
+		return storage_id;
+	}
+
+	// 창고 활성 상태 확인 (purchase1 작성)
+	private boolean isActiveStorage(Connection conn, long storage_id) throws SQLException {
+		PreparedStatement pstmt = null;
+		ResultSet rs = null;
+		boolean result = false;
+
+		try {
+			String sql = "select storage_id from storage where storage_id=? and status='Y' for update";
+			pstmt = conn.prepareStatement(sql);
+			pstmt.setLong(1, storage_id);
+			rs = pstmt.executeQuery();
+			if (rs.next()) {
+				result = true;
+			}
+		} finally {
+			if (rs != null) rs.close();
+			if (pstmt != null) pstmt.close();
+		}
+		return result;
+	}
+
+	// 공급업체 활성 상태 확인 (purchase1 작성)
+	private boolean isActiveSupplier(Connection conn, long supply_id) throws SQLException {
+		PreparedStatement pstmt = null;
+		ResultSet rs = null;
+		boolean result = false;
+
+		try {
+			String sql = "select supply_id from suppliers where supply_id=? and status='ACTIVE' for update";
+			pstmt = conn.prepareStatement(sql);
+			pstmt.setLong(1, supply_id);
+			rs = pstmt.executeQuery();
+			if (rs.next()) {
+				result = true;
+			}
+		} finally {
+			if (rs != null) rs.close();
+			if (pstmt != null) pstmt.close();
+		}
+		return result;
+	}
+
+	// 날짜 형식 확인 (purchase1 작성)
+	private boolean isDateFormat(String date) {
+		return date != null && date.matches("\\d{4}-\\d{2}-\\d{2}");
+	}
+
+	// 공통 자원 해제 (조회용)
+	private void close(ResultSet rs, PreparedStatement pstmt, Connection conn) {
+		try {
+			if (rs != null) rs.close();
+			if (pstmt != null) pstmt.close();
+			if (conn != null) conn.close();
+		} catch (SQLException e) {
+			e.printStackTrace();
+		}
+	}
+
+	// 한번에 자원 해제
+	private void close(ResultSet rs, PreparedStatement pstmt, Connection conn, boolean oldAutoCommit) {
+		try {
+			if (rs != null) rs.close();
+			if (pstmt != null) pstmt.close();
+			if (conn != null) {
+				try {
+					conn.setAutoCommit(oldAutoCommit);
+				} catch (SQLException e) {
+					e.printStackTrace();
+				}
+				conn.close();
+			}
+		} catch (SQLException e) {
+			e.printStackTrace();
+		}
+	}
 }
