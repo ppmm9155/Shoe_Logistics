@@ -73,7 +73,11 @@
     <div class="layout">
         <nav class="side" id="sideMenu" aria-label="주요 메뉴">
             <div class="role"><%= layoutRoleName %> 메뉴</div>
-            <a href="<%= HtmlUtil.escape(layoutContextPath + "/common/dashboard.jsp") %>">홈</a>
+            <% if(layoutPermission == 1){ %>
+    		<a href="<%= HtmlUtil.escape(layoutContextPath + "/common/adminMenu.jsp") %>">홈</a>
+			<% }else{ %>
+    		<a href="<%= HtmlUtil.escape(layoutContextPath + "/common/dashboard.jsp") %>">홈</a>
+			<% } %>
             <% if (layoutPermission == 1) { %>
             <a href="<%= HtmlUtil.escape(layoutContextPath + "/user/userList.jsp") %>"
                 data-nav-prefix="<%= HtmlUtil.escape(layoutContextPath + "/user/user") %>">사용자 관리</a>
@@ -93,6 +97,6 @@
             <span class="menu-disabled" role="link" aria-disabled="true">출고관리</span>
             <% } %>
             <a href="<%= HtmlUtil.escape(layoutContextPath + "/user/inquiryList.jsp") %>">문의사항</a>
-            <span class="menu-disabled" role="link" aria-disabled="true">내 정보</span>
+            <a href="<%= HtmlUtil.escape(layoutContextPath + "/user/myInfo.jsp") %>">내 정보</a>
         </nav>
         <main id="content" tabindex="-1">
