@@ -1,3 +1,4 @@
+<%@page import="java.text.SimpleDateFormat"%>
 <%@page import="common.AuthCheck"%>
 <%@page import="common.HtmlUtil"%>
 <%@page import="user.bean.InquiryBean"%>
@@ -5,6 +6,7 @@
 <%@page language="java" contentType="text/html; charset=UTF-8"
     pageEncoding="UTF-8"%>
 <%
+	
     String msg = null;
     String url = null;
     String user_id = (String) session.getAttribute("user_id");
@@ -64,6 +66,17 @@
 	    default:
 	        role = "알 수 없음";
 	}
+	
+	//답변 테이블을 만들기 위한 사전 준비
+	String AnswerTime = String.valueOf(ibean.getAnswered_at());
+	if(ibean.getAnswer() == null) {
+		ibean.setAnswer("관리자가 대답하지 않았습니다");
+		ibean.setAnswered_by("답변이 등록되지 않았습니다");
+		AnswerTime = "";
+		
+	}
+	
+	
 
 	// 문의사항 상태 변환
 	String status = "";
@@ -77,6 +90,8 @@
 	else {
 	    status = "알 수 없음";
 	}
+	
+	SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm");
 	
 %>
 <%@ include file="/common/top.jsp" %>
@@ -124,6 +139,28 @@
     </tr>
 </table>
 
+<br>
+
+<h2>답변</h2>
+
+<table border = "1">
+	<tr>
+		<td>답변한 관리자 ID</td>
+		<td><%=HtmlUtil.escape(ibean.getAnswer())%></td>
+	</tr>
+	
+	<tr>
+		<td>답변 내용</td>
+		<td><%=HtmlUtil.escape(ibean.getAnswered_by())%></td>
+	</tr>
+	
+	<tr>
+		<td>답변한 시간</td>
+		<td><%=AnswerTime %></td>
+	</tr>
+</table>
+
+<br>
 <br>
 
 <input type="button" value="목록보기"
