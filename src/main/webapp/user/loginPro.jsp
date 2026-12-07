@@ -15,11 +15,11 @@ login.jsp => loginPro.jsp<br>
 	
 	if(ub!=null){ //로그인 성공
 		
-		//로그인 성공 시 세션 ID 갱신
+		//로그인 성공 시 세션 ID 갱신 
 		request.changeSessionId();
 	
 		if(ub.getPermission()==1){
-			viewPage=contextPath + "/user/userList.jsp";
+			viewPage=contextPath + "/common/adminMenu.jsp";
 		}else if(ub.getPermission()==2){
 			viewPage=contextPath + "/common/dashboard.jsp";
 		}else if(ub.getPermission()==3){
