@@ -6,7 +6,6 @@
 <%@ page import="user.dao.UserDAO" %>
 <%@ page language="java" contentType="text/html; charset=UTF-8"
     pageEncoding="UTF-8" %>
-<%@ include file="/common/top.jsp" %>
 <%
     String loginUserId = (String) session.getAttribute("user_id");
 
@@ -23,7 +22,7 @@
     UserDAO dao = UserDAO.getInstance();
     ArrayList<UserBean> lists = dao.getAllUser();
 %>
-
+<%@ include file="/common/top.jsp" %>
 <h2>사용자 목록</h2>
 
 <p><input type="button" value="사용자 등록"

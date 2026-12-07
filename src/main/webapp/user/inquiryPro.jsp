@@ -1,7 +1,6 @@
 <%@page import="user.dao.InquiryDAO"%>
 <%@ page language="java" contentType="text/html; charset=UTF-8"
     pageEncoding="UTF-8"%>
-<%@ include file="/common/top.jsp" %>
 <jsp:useBean id="sub_inquiry" class = "user.bean.InquiryBean"/>
 <jsp:setProperty property="*" name="sub_inquiry"/>
 
@@ -21,4 +20,3 @@
 	}
 %>
 
-<%@ include file="/common/bottom.jsp" %>

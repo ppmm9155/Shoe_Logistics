@@ -3,10 +3,9 @@
 <%@page import="user.bean.InquiryBean"%>
 <%@page import="java.util.ArrayList"%>
 <%@page import="user.dao.InquiryDAO"%>
-
 <%@page language="java" contentType="text/html; charset=UTF-8"
     pageEncoding="UTF-8"%>
-<%@ include file="/common/top.jsp" %>
+
 <%
     String msg = null;
     String url = null;
@@ -30,7 +29,7 @@
 
     if (msg == null) {
 %>
-
+<%@ include file="/common/top.jsp" %>
 <h2>문의사항 목록 (전체글: <%=ilists.size()%>)</h2>
 
 <%
@@ -123,6 +122,7 @@
 %>
 
 </table>
+<%@ include file="/common/bottom.jsp" %>
 
 <% } else { %>
 <script type="text/javascript">
@@ -131,5 +131,5 @@
 </script>
 <% } %>
 
-<%@ include file="/common/bottom.jsp" %>
+
 

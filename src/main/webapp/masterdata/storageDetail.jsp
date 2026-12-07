@@ -9,7 +9,7 @@
 <%@page import="user.dao.StorageManagerDAO"%>
 <%@ page language="java" contentType="text/html; charset=UTF-8"
     pageEncoding="UTF-8"%>
-<%@ include file="/common/top.jsp" %>
+
 <%
 	// 상세 조회 전에 로그인과 관리자 권한 확인
 	String loginUserId = (String) session.getAttribute("user_id");
@@ -51,7 +51,7 @@
 
 	SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm");
 %>
-
+<%@ include file="/common/top.jsp" %>
 <h2><%=HtmlUtil.escape(storage.getStorage_name())%> 상세보기</h2>
 
 <form name="storage_detail">

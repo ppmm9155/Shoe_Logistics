@@ -5,7 +5,7 @@
 <%@page import="common.AuthCheck"%>
 <%@ page language="java" contentType="text/html; charset=UTF-8"
     pageEncoding="UTF-8"%>
-<%@ include file="/common/top.jsp" %>    
+  
 <%
     String msg = null;
     String url = null;
@@ -47,6 +47,7 @@
     if (msg == null) {
         SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd");
 %>
+<%@ include file="/common/top.jsp" %>  
 <script type="text/javascript">
 	function terminate(){
 		if(confirm("계약을 종료하시겠습니까?")){

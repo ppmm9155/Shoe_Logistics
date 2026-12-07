@@ -8,11 +8,10 @@
 <%@ page import="common.HtmlUtil" %>
 <%@ page import="user.bean.SupplyManagerBean" %>
 <%@ page import="user.dao.SupplyManagerDAO" %>
-<%@ include file="/common/top.jsp" %>
 <%
     request.setCharacterEncoding("UTF-8");
 
-    String msg = null;
+    String msg = null; 
     String url = "productList.jsp";
     String userId = (String) session.getAttribute("user_id");
     int permission = 0;
@@ -59,14 +58,7 @@
         SupplierDAO sDao = SupplierDAO.getInstance();
         ArrayList<ProductBean> list = ProductDAO.getInstance().getProductList(keyword, status, supplyId, onlyOrderable);
 %>
-<!DOCTYPE html>
-<html>
-<head>
-<meta charset="UTF-8">
-<title>신발 상품 목록</title>
-<link rel="stylesheet" href="<%= request.getContextPath() %>/assets/css/common.css">
-</head>
-<body>
+<%@ include file="/common/top.jsp" %>
     <h2><%= (permission == 3) ? "발주 가능 상품 조회" : "신발 상품 관리" %></h2>
 
     <form method="get" action="productList.jsp" class="toolbar">
@@ -135,12 +127,11 @@
            } %>
         </tbody>
     </table>
-</body>
-</html>
+<%@ include file="/common/bottom.jsp" %>
+    
 <% } else { %>
 <script type="text/javascript">
     alert("<%=msg%>");
     location.href="<%=url%>";
 </script>
 <% } %>
-<%@ include file="/common/bottom.jsp" %>

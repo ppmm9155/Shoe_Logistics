@@ -4,7 +4,6 @@
 <%@page import="user.dao.InquiryDAO"%>
 <%@page language="java" contentType="text/html; charset=UTF-8"
     pageEncoding="UTF-8"%>
-<%@ include file="/common/top.jsp" %>
 <%
     String msg = null;
     String url = null;
@@ -80,7 +79,7 @@
 	}
 	
 %>
-
+<%@ include file="/common/top.jsp" %>
 <h2>문의사항 상세보기</h2>
 
 <table border="1">
@@ -129,11 +128,10 @@
 
 <input type="button" value="목록보기"
        onclick="location.href='inquiryList.jsp'">
-
+<%@ include file="/common/bottom.jsp" %>
 <% } else { %>
 <script type="text/javascript">
     alert("<%=msg%>");
     location.href="<%=url%>";
 </script>
 <% } %>
-<%@ include file="/common/bottom.jsp" %>

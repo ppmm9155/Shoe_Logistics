@@ -6,7 +6,6 @@
 <%@page import="common.AuthCheck"%>
 <%@ page language="java" contentType="text/html; charset=UTF-8"
     pageEncoding="UTF-8"%>
-<%@ include file="/common/top.jsp" %>    
 <%
     String msg = null;
     String url = null;
@@ -26,6 +25,7 @@
         ArrayList<SupplierBean> lists = dao.getAllSupplier();
         SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd");
 %>
+<%@ include file="/common/top.jsp" %>
 <h2 align="center">공급업체 목록</h2>
 <h5 align="center">전체 공급업체 : <%=lists.size() %>개</h5>
 <form name="myform" method="post" action="supplierTerminatePro.jsp">

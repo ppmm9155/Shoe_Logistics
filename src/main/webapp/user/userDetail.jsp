@@ -12,10 +12,9 @@
 <%@page import="masterdata.bean.StorageBean"%>
 <%@page import="masterdata.dao.SupplierDAO"%>
 <%@page import="masterdata.dao.StorageDAO"%>
-
 <%@ page language="java" contentType="text/html; charset=UTF-8"
     pageEncoding="UTF-8"%>
-<%@ include file="/common/top.jsp" %>
+
 <%
     // 로그인 및 관리자 확인
     String loginUserId = (String)session.getAttribute("user_id");
@@ -103,16 +102,7 @@
         }
     }
 %>
-
-<!DOCTYPE html>
-<html>
-<head>
-<meta charset="UTF-8">
-<title>사용자 상세정보</title>
-</head>
-
-<body>
-
+<%@ include file="/common/top.jsp" %>
 <h2>사용자 상세정보</h2>
 
 <table border="1" cellpadding="10" cellspacing="0">
@@ -190,7 +180,4 @@
 <% } %>
 
 <p><a href="userList.jsp">목록으로</a></p>
-
-</body>
-</html>
 <%@ include file="/common/bottom.jsp" %>
