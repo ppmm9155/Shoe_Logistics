@@ -76,32 +76,34 @@
         </tr>
         <tr>
             <th>주소</th>
-            <td><%=HtmlUtil.escape(sb.getAddress())%></td>
+            <td><%=sb.getAddress()==null ? "미등록" : HtmlUtil.escape(sb.getAddress())%></td>
         </tr>
         <tr>
             <th>전화번호</th>
-            <td><%=HtmlUtil.escape(sb.getPhone())%></td>
+            <td><%=sb.getPhone()==null ? "미등록" : HtmlUtil.escape(sb.getPhone())%></td>
         </tr>
         <tr>
             <th>E-MAIL</th>
-            <td><%=HtmlUtil.escape(sb.getEmail())%></td>
+            <td><%=sb.getEmail()==null ? "미등록" : HtmlUtil.escape(sb.getEmail())%></td>
         </tr>
         <tr>
             <th>계약 시작일</th>
-            <td><%=sb.getContract_start_at()==null ? "" : sdf.format(sb.getContract_start_at())%></td>
+            <td><%=sb.getContract_start_at()==null ? "미등록" : sdf.format(sb.getContract_start_at())%></td>
         </tr>
         <tr>
             <th>계약 종료일</th>
-            <td><%=sb.getContract_end_at()==null ? "" : sdf.format(sb.getContract_end_at())%></td>
+            <td><%=sb.getContract_end_at()==null ? "미등록" : sdf.format(sb.getContract_end_at())%></td>
         </tr>
         <tr>
             <th>계약 상태</th>
             <td>
-                <% if(sb.getStatus().equals("ACTIVE")){ %>
-                    계약 중
-                <% }else{ %>
-                    계약 종료
-                <% } %>
+                <% if("ACTIVE".equals(sb.getStatus())){ %>
+  				 	계약 중
+				<% }else if("TERMINATED".equals(sb.getStatus())){ %>
+    				계약 종료
+				<% }else{ %>
+    				미등록
+				<% } %>
             </td>
         </tr>
         

@@ -41,7 +41,7 @@
         </tr>
         <% if(lists.size()==0){ %>
             <tr>
-                <td colspan="9" align="center">등록된 공급업체가 없습니다.</td>
+                <td colspan="8" align="center">등록된 공급업체가 없습니다.</td>
             </tr>
         <% }else{
             for(SupplierBean sb : lists){ %>
@@ -53,12 +53,12 @@
                         <%=HtmlUtil.escape(sb.getSupply_name())%>
                     </a>
                 </td>
-                <td><%=HtmlUtil.escape(sb.getAddress())%></td>
-                <td><%=HtmlUtil.escape(sb.getPhone())%></td>
-                <td><%=HtmlUtil.escape(sb.getEmail())%></td>
-               	<td><%=sb.getContract_start_at()==null ? "" : sdf.format(sb.getContract_start_at())%></td>
-				<td><%=sb.getContract_end_at()==null ? "" : sdf.format(sb.getContract_end_at())%></td>
-                <td><%=sb.getStatus()%></td>
+                <td><%=sb.getAddress()==null ? "미등록" : HtmlUtil.escape(sb.getAddress())%></td>
+                <td><%=sb.getPhone()==null ? "미등록" : HtmlUtil.escape(sb.getPhone())%></td>
+                <td><%=sb.getEmail()==null ? "미등록" : HtmlUtil.escape(sb.getEmail())%></td>
+               	<td><%=sb.getContract_start_at()==null ? "미등록" : sdf.format(sb.getContract_start_at())%></td>
+				<td><%=sb.getContract_end_at()==null ? "미등록" : sdf.format(sb.getContract_end_at())%></td>
+                <td><%= "ACTIVE".equals(sb.getStatus()) ? "계약 중" : "계약 종료" %></td>
                
             </tr>
 

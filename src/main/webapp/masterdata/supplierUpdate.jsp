@@ -84,7 +84,15 @@
 		</tr>
 		  <tr>
             <td align="center">계약 상태</td>
-            <td><%=sb.getStatus() %></td>
+            <td>
+    			<% if("ACTIVE".equals(sb.getStatus())){ %>
+       			 	계약 중
+    			<% }else if("TERMINATED".equals(sb.getStatus())){ %>
+        			계약 종료
+    			<% }else{ %>
+        			미등록
+    			<% } %>
+</td>
         </tr>
         <tr>
         	<td colspan="2" align="center">
