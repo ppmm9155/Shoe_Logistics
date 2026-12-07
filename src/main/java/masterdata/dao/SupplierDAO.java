@@ -22,8 +22,101 @@ public class SupplierDAO {
         }
         return dao;
     }
+    
+    
+    
+    public SupplierBean makeSupplierBean(ResultSet rs) throws SQLException{
 
-    // 공급업체 상세 조회
+        SupplierBean sb=new SupplierBean();
+
+        sb.setSupply_id(rs.getLong("supply_id"));
+        sb.setSupply_name(rs.getString("supply_name"));
+        sb.setAddress(rs.getString("address"));
+        sb.setPhone(rs.getString("phone"));
+        sb.setEmail(rs.getString("email"));
+        sb.setContract_start_at(rs.getTimestamp("contract_start_at"));
+        sb.setContract_end_at(rs.getTimestamp("contract_end_at"));
+        sb.setStatus(rs.getString("status"));
+
+        return sb;
+    } // makeSupplierBean
+
+    
+    
+    
+    public ArrayList<SupplierBean> getAllSupplier(){
+    	Connection conn = null;
+        PreparedStatement pstmt = null;
+        ResultSet rs = null;
+        
+    	ArrayList<SupplierBean> lists=new ArrayList<SupplierBean>();
+    	String sql="select * from suppliers";
+    	try {
+            conn = DBConnection.getInstance().getConnection();
+            pstmt=conn.prepareStatement(sql);
+            rs=pstmt.executeQuery();
+            while(rs.next()) {
+            	SupplierBean sb=makeSupplierBean(rs);
+            	lists.add(sb);
+            }
+		} catch (SQLException e) {
+			e.printStackTrace();
+		}finally {
+			try {
+				if(rs!=null)
+					rs.close();
+				if(conn!=null)
+					conn.close();
+				if(pstmt!=null)
+					pstmt.close();
+			} catch (SQLException e) {
+				e.printStackTrace();
+			}
+		}
+    	return lists;
+    } // 전체 공급업체 목록 조회
+    
+   
+    
+    
+    
+    public int insertSupplier(SupplierBean sb){
+    	Connection conn = null;
+        PreparedStatement pstmt = null;
+    	int cnt=-1;
+    	
+    	String sql="insert into suppliers values(suppliers_seq.nextval,?,?,?,?,?,?,'ACTIVE')";
+    	
+    	try {
+            conn = DBConnection.getInstance().getConnection();
+			pstmt=conn.prepareStatement(sql);
+			pstmt.setString(1, sb.getSupply_name());
+			pstmt.setString(2, sb.getAddress());
+			pstmt.setString(3, sb.getPhone());
+			pstmt.setString(4, sb.getEmail());
+			pstmt.setTimestamp(5, sb.getContract_start_at());
+			pstmt.setTimestamp(6, sb.getContract_end_at());
+			cnt=pstmt.executeUpdate();
+		} catch (SQLException e) {
+			e.printStackTrace();
+		}finally {
+			try {
+				if(conn!=null)
+					conn.close();
+				if(pstmt!=null)
+					pstmt.close();
+			} catch (SQLException e) {
+				e.printStackTrace();
+			}
+		}
+    	return cnt;
+    } // 공급업체 추가
+    
+    
+    
+    
+    
+    
     public SupplierBean getSupplier(long supply_id) {
 
         Connection conn = null;
@@ -84,9 +177,103 @@ public class SupplierDAO {
         }
 
         return sb;
-    }
+    } // 공급업체 상세 조회
 
-    // 활성 공급업체 목록 조회
+    
+    
+    
+    public int updateSupplier(SupplierBean sb){
+    	Connection conn = null;
+        PreparedStatement pstmt = null;
+    	int cnt=-1;
+    	
+    	String sql="UPDATE suppliers SET\r\n"
+    			+ " supply_name=?, address=?, phone=?, email=?, contract_start_at=?, contract_end_at=?\r\n"
+    			+ " WHERE supply_id=?";
+    	
+    	try {
+            conn = DBConnection.getInstance().getConnection();
+			pstmt=conn.prepareStatement(sql);
+			pstmt.setString(1, sb.getSupply_name());
+			pstmt.setString(2, sb.getAddress());
+			pstmt.setString(3, sb.getPhone());
+			pstmt.setString(4, sb.getEmail());
+			pstmt.setTimestamp(5, sb.getContract_start_at());
+			pstmt.setTimestamp(6, sb.getContract_end_at());
+			pstmt.setLong(7, sb.getSupply_id());
+			cnt=pstmt.executeUpdate();
+		} catch (SQLException e) {
+			e.printStackTrace();
+		}finally {
+			try {
+				if(conn!=null)
+					conn.close();
+				if(pstmt!=null)
+					pstmt.close();
+			} catch (SQLException e) {
+				e.printStackTrace();
+			}
+		}
+    	return cnt;
+    } // 공급업체 상세조회에서 정보수정
+    
+    
+    public int terminateSupplier(long supply_id){
+    	Connection conn = null;
+        PreparedStatement pstmt = null;
+    	int cnt=-1;
+    	String sql="update suppliers set status='TERMINATED' where supply_id=?";
+    	try {
+    		conn = DBConnection.getInstance().getConnection();
+			pstmt=conn.prepareStatement(sql);
+			pstmt.setLong(1, supply_id);
+			cnt=pstmt.executeUpdate();
+		} catch (SQLException e) {
+			e.printStackTrace();
+		}finally {
+			try {
+				if(conn!=null)
+					conn.close();
+				if(pstmt!=null)
+					pstmt.close();
+			} catch (SQLException e) {
+				e.printStackTrace();
+			}
+		}
+    	return cnt;
+    } // 공급업체 상세조회에서 계약 종료
+    
+    
+    
+    
+    public int activeSupplier(long supply_id){
+    	Connection conn = null;
+        PreparedStatement pstmt = null;
+    	int cnt=-1;
+    	String sql="update suppliers set status='ACTIVE' where supply_id=?";
+    	try {
+    		conn = DBConnection.getInstance().getConnection();
+			pstmt=conn.prepareStatement(sql);
+			pstmt.setLong(1, supply_id);
+			cnt=pstmt.executeUpdate();
+		} catch (SQLException e) {
+			e.printStackTrace();
+		}finally {
+			try {
+				if(conn!=null)
+					conn.close();
+				if(pstmt!=null)
+					pstmt.close();
+			} catch (SQLException e) {
+				e.printStackTrace();
+			}
+		}
+    	return cnt;
+    } // 공급업체 상세조회에서 계약 활성화
+   
+    
+    
+    
     public ArrayList<SupplierBean> getActiveSupplierList() {
 
         Connection conn = null;
@@ -142,5 +329,7 @@ public class SupplierDAO {
         }
 
         return list;
-    }
+    } // 활성 공급업체 목록 조회
+    
+    
 }

@@ -1,5 +1,6 @@
 package user.bean;
 
+import java.sql.Date;
 import java.sql.Timestamp;
 
 public class InquiryBean {
@@ -12,9 +13,30 @@ public class InquiryBean {
     private Timestamp created_at;
     private String answer;
     private String answered_by;
-    private Timestamp answered_at;
+    private Date answered_at;
+    
+    // JOIN 결과를 저장하기 위한 필드
+    private String name;
+    private int permission;
+    
 
-    public long getInquiry_id() {
+    public String getName() {
+		return name;
+	}
+
+	public void setName(String name) {
+		this.name = name;
+	}
+
+	public int getPermission() {
+		return permission;
+	}
+
+	public void setPermission(int permission) {
+		this.permission = permission;
+	}
+
+	public long getInquiry_id() {
         return inquiry_id;
     }
 
@@ -78,11 +100,11 @@ public class InquiryBean {
         this.answered_by = answered_by;
     }
 
-    public Timestamp getAnswered_at() {
+    public Date getAnswered_at() {
         return answered_at;
     }
 
-    public void setAnswered_at(Timestamp answered_at) {
-        this.answered_at = answered_at;
+    public void setAnswered_at(Date date) {
+        this.answered_at = date;
     }
 }
