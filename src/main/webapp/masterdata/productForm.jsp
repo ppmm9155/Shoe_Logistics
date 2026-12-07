@@ -8,6 +8,7 @@
 <%@ page import="common.HtmlUtil" %>
 <%@ page import="user.bean.SupplyManagerBean" %>
 <%@ page import="user.dao.SupplyManagerDAO" %>
+<%@ include file="/common/top.jsp" %>
 <%
     request.setCharacterEncoding("UTF-8");
 
@@ -246,3 +247,4 @@ function validateProductForm() {
     location.href="<%=url%>";
 </script>
 <% } %>
+<%@ include file="/common/bottom.jsp" %>

@@ -5,7 +5,7 @@
 <%@page import="masterdata.dao.StorageDAO"%>
 <%@ page language="java" contentType="text/html; charset=UTF-8"
     pageEncoding="UTF-8"%>
-    
+<%@ include file="/common/top.jsp" %>    
 <%
 	// 목록 조회 전에 로그인과 관리자 권한 확인
 	String loginUserId = (String) session.getAttribute("user_id");
@@ -69,3 +69,4 @@ insert into storage values (storage_seq.nextval, '테스트 운영중지 창고'
 	%>
 
 </table>
+<%@ include file="/common/bottom.jsp" %>
