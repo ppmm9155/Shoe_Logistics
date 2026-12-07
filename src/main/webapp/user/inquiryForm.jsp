@@ -1,6 +1,7 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8"
     pageEncoding="UTF-8"%>
-<%@ page import="common.AuthCheck"%>    
+<%@ page import="common.AuthCheck"%>
+<%@ page import="common.HtmlUtil"%>
 <%-- 
 inquiryForm 등록성공시 그리고 inquiryForm 등록 실패시
 
@@ -48,9 +49,20 @@ inquiryForm 등록성공시 그리고 inquiryForm 등록 실패시
     
 %>
 
-<%@ include file="/common/top.jsp" %> 
+
+<%@ include file="/common/top.jsp" %>
+<script src="<%=request.getContextPath()%>/assets/js/validation.js"></script>
+<script>
+function checkInquiry(form) {
+    if (!checkRequired(form.title, "문의 사항 제목")) return false;
+    if (!checkMaxLength(form.title, "문의 사항 제목", 100)) return false;
+    if (!checkRequired(form.content, "문의 내용")) return false;
+    if (!checkMaxLength(form.content, "문의 내용", 1000)) return false;
+    return true;
+}
+</script>
 <h2>문의사항 등록</h2>
-<form name="sub_Inquiry" method = "post" action = "inquiryPro.jsp">
+<form name="sub_Inquiry" method="post" action="inquiryPro.jsp" novalidate onsubmit="return checkInquiry(this);">
 <table border = "1">
 	<tr>
 		<td>작성자 id</td>
