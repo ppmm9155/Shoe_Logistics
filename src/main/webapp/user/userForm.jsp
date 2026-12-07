@@ -12,7 +12,6 @@
 
 <%@ page language="java" contentType="text/html; charset=UTF-8"
     pageEncoding="UTF-8"%>
-
 <%
     // 로그인 및 관리자 확인
     String loginUserId = (String)session.getAttribute("user_id");
@@ -67,15 +66,7 @@
         storageList = stdao.getActiveStorageList();
     }
 %>
-
-<!DOCTYPE html>
-<html>
-<head>
-<meta charset="UTF-8">
-<title>사용자 등록 및 수정</title>
-</head>
-
-<body>
+<%@ include file="/common/top.jsp" %>
 
 <%
     if(isUpdate) {
@@ -285,6 +276,4 @@
         }
     }
 </script>
-
-</body>
-</html>
+<%@ include file="/common/bottom.jsp" %>

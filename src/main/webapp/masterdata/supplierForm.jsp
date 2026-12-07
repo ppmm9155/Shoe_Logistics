@@ -17,6 +17,7 @@
 
     if (msg == null) {
 %>
+<%@ include file="/common/top.jsp" %>
 <h2 align="center">공급업체 등록</h2>
 
 <form method="post" action="supplierSavePro.jsp">
@@ -54,6 +55,7 @@
 		</tr>
 	</table>
 </form>
+<%@ include file="/common/bottom.jsp" %>
 <% } else { %>
 <script type="text/javascript">
     alert("<%=msg%>");
