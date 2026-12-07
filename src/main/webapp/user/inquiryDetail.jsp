@@ -146,14 +146,14 @@
 <table border = "1">
 	<tr>
 		<td>답변한 관리자 ID</td>
-		<td><%=HtmlUtil.escape(ibean.getAnswer())%></td>
-	</tr>
-	
-	<tr>
-		<td>답변 내용</td>
 		<td><%=HtmlUtil.escape(ibean.getAnswered_by())%></td>
 	</tr>
-	
+
+	<tr>
+		<td>답변 내용</td>
+		<td><%=HtmlUtil.escape(ibean.getAnswer())%></td>
+	</tr>
+
 	<tr>
 		<td>답변한 시간</td>
 		<td><%=AnswerTime %></td>
