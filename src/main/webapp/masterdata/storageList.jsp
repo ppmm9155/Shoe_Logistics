@@ -1,3 +1,5 @@
+<%@page import="common.AuthCheck"%>
+<%@page import="common.HtmlUtil"%>
 <%@page import="masterdata.bean.StorageBean"%>
 <%@page import="java.util.ArrayList"%>
 <%@page import="masterdata.dao.StorageDAO"%>
@@ -5,14 +7,22 @@
     pageEncoding="UTF-8"%>
     
 <%
+	// 목록 조회 전에 로그인과 관리자 권한 확인
+	String loginUserId = (String) session.getAttribute("user_id");
+	if (loginUserId == null || loginUserId.isBlank()) {
+		response.sendRedirect(request.getContextPath() + "/user/login.jsp");
+		return;
+	}
+	if (!AuthCheck.hasPermission(loginUserId, 1)) {
+		response.sendError(403);
+		return;
+	}
+
 	StorageDAO storagedao = StorageDAO.getInstance();
 
 	ArrayList<StorageBean> lists = storagedao.selectStorageDAO();
 %> 
 <!--
-
-로그인 구현되면 그걸 확인하는 코드를 넣어야함....
-
 
 창고 조회
 
@@ -48,10 +58,10 @@ insert into storage values (storage_seq.nextval, '테스트 운영중지 창고'
 			<tr>
 			
 			<td><%=bean.getStorage_id() %></td>
-			<td><a href="storageDetail.jsp?storage_id=<%=bean.getStorage_id()%>&storage_name=<%=bean.getStorage_name()%>"><%=bean.getStorage_name() %></a></td>
-			<td><%=bean.getAddress() %></td>
-			<td><%=bean.getPhone() %></td>
-			<td><%=bean.getStatus() %></td>
+			<td><a href="storageDetail.jsp?storage_id=<%=bean.getStorage_id()%>"><%=HtmlUtil.escape(bean.getStorage_name())%></a></td>
+			<td><%=HtmlUtil.escape(bean.getAddress())%></td>
+			<td><%=HtmlUtil.escape(bean.getPhone())%></td>
+			<td><%=HtmlUtil.escape(bean.getStatus())%></td>
 			
 			</tr>
 			<%

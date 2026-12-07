@@ -101,24 +101,53 @@ public class StorageDAO {
 		return lists;
 	}
 
-	// 창고 상세 조회
-
 	// 창고 정보 수정
 
 	// 창고 검색
 
+	// 창고 상세와 사용자 소속 창고 조회에 공통 사용
+	public StorageBean getStorage(long storage_id) {
+		Connection conn = null;
+		PreparedStatement pstmt = null;
+		ResultSet rs = null;
+		StorageBean storage = null;
 
-    // 운영 중인 창고 목록 조회
+		String sql = "select storage_id, storage_name, address, phone, status "
+				+ "from storage where storage_id=?";
 
+		try {
+			conn = DBConnection.getInstance().getConnection();
+			pstmt = conn.prepareStatement(sql);
+			pstmt.setLong(1, storage_id);
+			rs = pstmt.executeQuery();
 
-	// 창고 비활성화
-	 public ArrayList<StorageBean> getActiveStorageList() {
+			if (rs.next()) {
+				storage = new StorageBean();
+				storage.setStorage_id(rs.getLong("storage_id"));
+				storage.setStorage_name(rs.getString("storage_name"));
+				storage.setAddress(rs.getString("address"));
+				storage.setPhone(rs.getString("phone"));
+				storage.setStatus(rs.getString("status"));
+			}
+		} catch (SQLException e) {
+			e.printStackTrace();
+		} finally {
+			try {
+				if (rs != null)
+					rs.close();
+				if (pstmt != null)
+					pstmt.close();
+				if (conn != null)
+					conn.close();
+			} catch (SQLException e) {
+				e.printStackTrace();
+			}
+		}
 
-	        Connection conn = null;
-	        PreparedStatement pstmt = null;
-	        ResultSet rs = null;
+		return storage;
+	}
 
-
+	// 운영 중인 창고 목록 조회
 	public ArrayList<StorageBean> getActiveStorageList() {
 
 		Connection conn = null;
