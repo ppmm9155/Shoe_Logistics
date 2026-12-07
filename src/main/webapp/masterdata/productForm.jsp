@@ -8,6 +8,7 @@
 <%@ page import="common.HtmlUtil" %>
 <%@ page import="user.bean.SupplyManagerBean" %>
 <%@ page import="user.dao.SupplyManagerDAO" %>
+
 <%
     request.setCharacterEncoding("UTF-8");
 
@@ -90,66 +91,33 @@
 
     if (msg == null) {
 %>
-<!DOCTYPE html>
-<html>
-<head>
-<meta charset="UTF-8">
-<title><%= isEdit ? "신발 상품 수정" : "신발 상품 등록" %></title>
-<link rel="stylesheet" href="<%= request.getContextPath() %>/assets/css/common.css">
+<%@ include file="/common/top.jsp" %>
+<script src="<%=request.getContextPath()%>/assets/js/validation.js"></script>
 <script>
 function validateProductForm() {
     const form = document.productForm;
-    if (!form.product_name.value.trim()) {
-        alert("상품명을 입력하세요.");
-        form.product_name.focus();
-        return false;
-    }
+
+    if (!checkRequired(form.product_name, "상품명")) return false;
+
     <% if (!lockIdentity) { %>
-    if (!form.supply_id.value) {
-        alert("공급업체를 선택하세요.");
-        form.supply_id.focus();
-        return false;
-    }
-    if (!form.brand.value.trim()) {
-        alert("브랜드를 입력하세요.");
-        form.brand.focus();
-        return false;
-    }
-    if (!form.model_code.value.trim()) {
-        alert("모델코드를 입력하세요.");
-        form.model_code.focus();
-        return false;
-    }
-    const size = parseFloat(form.shoe_size.value);
-    if (isNaN(size) || size <= 0) {
-        alert("신발 사이즈는 0보다 큰 숫자로 입력하세요. (예: 260 또는 265.5)");
-        form.shoe_size.focus();
-        return false;
-    }
-    if (!form.color.value.trim()) {
-        alert("색상을 입력하세요.");
-        form.color.focus();
-        return false;
-    }
-    if (!form.sku_code.value.trim()) {
-        alert("SKU 코드를 입력하세요.");
-        form.sku_code.focus();
-        return false;
-    }
+    if (!optionCheck(form.supply_id, "공급업체")) return false;
+    if (!checkRequired(form.brand, "브랜드")) return false;
+    if (!checkRequired(form.model_code, "모델코드")) return false;
+    if (!checkRequired(form.shoe_size, "신발 사이즈")) return false;
+    if (!biggerThanZero(form.shoe_size, "신발 사이즈")) return false;
+    if (!checkRequired(form.color, "색상")) return false;
+    if (!checkRequired(form.sku_code, "SKU 코드")) return false;
     <% } %>
+
+    
     if (form.supply_price.value.trim() !== "") {
-        const price = Number(form.supply_price.value);
-        if (isNaN(price) || price < 0) {
-            alert("공급단가는 0 이상의 숫자로 입력하세요.");
-            form.supply_price.focus();
-            return false;
-        }
+        if (!checkNumber(form.supply_price, "공급단가")) return false;
     }
+
     return true;
 }
 </script>
-</head>
-<body>
+
     <h2><%= isEdit ? "신발 상품 수정" : "신발 상품 등록" %></h2>
 
     <% if (lockIdentity) { %>
@@ -174,7 +142,7 @@ function validateProductForm() {
                 <input type="hidden" name="supply_id" value="<%= product.getSupply_id() %>">
                 <input type="text" value="<%= HtmlUtil.escape(currentSupplyName) %> (ID: <%= product.getSupply_id() %>)" readonly>
             <% } else { %>
-                <select name="supply_id" required>
+                <select name="supply_id" >
                     <option value="">-- 활성 공급업체 선택 --</option>
                     <% for (SupplierBean s : activeSuppliers) {
                         %>
@@ -188,37 +156,37 @@ function validateProductForm() {
 
         <div class="form-row">
             <label>상품명 *</label>
-            <input type="text" name="product_name" maxlength="100" required
+            <input type="text" name="product_name" maxlength="100" 
                    value="<%= isEdit ? HtmlUtil.escape(product.getProduct_name()) : "" %>" placeholder="예: 에어 포스 1 로우">
         </div>
 
         <div class="form-row">
             <label>브랜드 *</label>
-            <input type="text" name="brand" maxlength="60" required
+            <input type="text" name="brand" maxlength="60"
                    value="<%= isEdit ? HtmlUtil.escape(product.getBrand()) : "" %>" <%= lockIdentity ? "readonly" : "" %> placeholder="예: NIKE">
         </div>
 
         <div class="form-row">
             <label>모델코드 *</label>
-            <input type="text" name="model_code" maxlength="50" required
+            <input type="text" name="model_code" maxlength="50" 
                    value="<%= isEdit ? HtmlUtil.escape(product.getModel_code()) : "" %>" <%= lockIdentity ? "readonly" : "" %> placeholder="예: CW2288-111">
         </div>
 
         <div class="form-row">
             <label>신발 사이즈 (mm) *</label>
-            <input type="number" step="0.1" min="0.1" max="9999.9" name="shoe_size" required
+            <input type="number" step="0.1" min="0.1" max="9999.9" name="shoe_size" 
                    value="<%= isEdit ? product.getShoe_size() : "" %>" <%= lockIdentity ? "readonly" : "" %> placeholder="예: 260">
         </div>
 
         <div class="form-row">
             <label>색상 *</label>
-            <input type="text" name="color" maxlength="50" required
+            <input type="text" name="color" maxlength="50" 
                    value="<%= isEdit ? HtmlUtil.escape(product.getColor()) : "" %>" <%= lockIdentity ? "readonly" : "" %> placeholder="예: 화이트">
         </div>
 
         <div class="form-row">
             <label>SKU 코드 (고유값) *</label>
-            <input type="text" name="sku_code" maxlength="60" required
+            <input type="text" name="sku_code" maxlength="60" 
                    value="<%= isEdit ? HtmlUtil.escape(product.getSku_code()) : "" %>" <%= lockIdentity ? "readonly" : "" %> placeholder="예: NK-CW2288-260-WHT">
         </div>
 
@@ -238,8 +206,7 @@ function validateProductForm() {
             <button type="submit" class="btn"><%= isEdit ? "수정 저장" : "상품 등록" %></button>
         </div>
     </form>
-</body>
-</html>
+<%@ include file="/common/bottom.jsp" %>    
 <% } else { %>
 <script type="text/javascript">
     alert("<%=msg%>");

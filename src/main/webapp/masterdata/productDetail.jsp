@@ -7,6 +7,7 @@
 <%@ page import="common.HtmlUtil" %>
 <%@ page import="user.bean.SupplyManagerBean" %>
 <%@ page import="user.dao.SupplyManagerDAO" %>
+
 <%
     request.setCharacterEncoding("UTF-8");
 
@@ -77,14 +78,7 @@
         boolean hasHistory = pDao.hasTradeHistory(productId);
         boolean canManage = permission == 1 || permission == 2;
 %>
-<!DOCTYPE html>
-<html>
-<head>
-<meta charset="UTF-8">
-<title>신발 상품 상세정보</title>
-<link rel="stylesheet" href="<%= request.getContextPath() %>/assets/css/common.css">
-</head>
-<body>
+<%@ include file="/common/top.jsp" %> 
     <h2>신발 상품 상세정보</h2>
 
     <div class="form-box">
@@ -157,8 +151,7 @@
             <% } %>
         </div>
     </div>
-</body>
-</html>
+    <%@ include file="/common/bottom.jsp" %>
 <% } else { %>
 <script type="text/javascript">
     alert("<%=msg%>");
