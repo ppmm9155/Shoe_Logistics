@@ -571,7 +571,41 @@ public class PurchaseOrderDAO {
 	}
 
 	// 11. 납품 일정 조회 (목록·상세 조회 getOrderList / getOrderDetail 공통 사용)
+	
+	// 변경 전 납품 예정일 조회 및 발주 행 잠금
+	public Timestamp getExpectedDate(Connection conn, long po_id)
+	        throws SQLException {
 
+	    PreparedStatement pstmt = null;
+	    ResultSet rs = null;
+
+	    Timestamp expectedAt = null;
+
+	    String sql = "select expected_at from purchase_orders "
+	               + "where po_id=? for update";
+
+	    try {
+	        pstmt = conn.prepareStatement(sql);
+	        pstmt.setLong(1, po_id);
+
+	        rs = pstmt.executeQuery();
+
+	        if (rs.next()) {
+	            expectedAt = rs.getTimestamp("expected_at");
+	        }
+
+	    } finally {
+	        try {
+	            if (rs != null) rs.close();
+	        } finally {
+	            if (pstmt != null) pstmt.close();
+	        }
+	    }
+
+	    return expectedAt;
+	}
+	
+	
 	// 12. 납품 일정 변경 (추가: 관리자 전용, 트랜잭션 conn 공유)
 	public int updateExpectedDate(Connection conn, long po_id, Timestamp new_expected_at) throws SQLException {
 		PreparedStatement pstmt = null;
@@ -670,7 +704,7 @@ public class PurchaseOrderDAO {
 	}
 
 	// 공급업체 담당자의 소속 업체 번호 조회 (추가)
-	private long getManagerSupplyId(Connection conn, String user_id) throws SQLException {
+	public long getManagerSupplyId(Connection conn, String user_id) throws SQLException {
 		PreparedStatement pstmt = null;
 		ResultSet rs = null;
 		long supply_id = 0;
