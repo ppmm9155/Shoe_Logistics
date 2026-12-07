@@ -55,10 +55,10 @@
 		</tr>
 	</table>
 </form>
+<%@ include file="/common/bottom.jsp" %>
 <% } else { %>
 <script type="text/javascript">
     alert("<%=msg%>");
     location.href="<%=url%>";
 </script>
 <% } %>
-<%@ include file="/common/bottom.jsp" %>

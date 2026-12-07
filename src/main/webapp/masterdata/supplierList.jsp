@@ -72,10 +72,10 @@
 
     <input type="button" value="공급업체 등록" onclick="location.href='supplierForm.jsp'">
 </form>
+<%@ include file="/common/bottom.jsp" %>
 <% } else { %>
 <script type="text/javascript">
     alert("<%=msg%>");
     location.href="<%=url%>";
 </script>
 <% } %>
-<%@ include file="/common/bottom.jsp" %>

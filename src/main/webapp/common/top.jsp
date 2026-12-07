@@ -92,7 +92,7 @@
             <span class="menu-disabled" role="link" aria-disabled="true">입고관리</span>
             <span class="menu-disabled" role="link" aria-disabled="true">출고관리</span>
             <% } %>
-            <a href="<%= HtmlUtil.escape(layoutContextPath + "/user/inquiryForm.jsp") %>">문의사항</a>
+            <a href="<%= HtmlUtil.escape(layoutContextPath + "/user/inquiryList.jsp") %>">문의사항</a>
             <span class="menu-disabled" role="link" aria-disabled="true">내 정보</span>
         </nav>
         <main id="content" tabindex="-1">
