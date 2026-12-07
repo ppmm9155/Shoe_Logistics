@@ -87,12 +87,11 @@
             <span class="menu-disabled" role="link" aria-disabled="true">창고업체 관리</span>
             <% } else if (layoutPermission == 2) { %>
             <span class="menu-disabled" role="link" aria-disabled="true">상품조회</span>
-            <span class="menu-disabled" role="link" aria-disabled="true">주문내역</span>
             <span class="menu-disabled" role="link" aria-disabled="true">물품조회</span>
-            <span class="menu-disabled" role="link" aria-disabled="true">발주관리</span>
+            <a href="<%= HtmlUtil.escape(layoutContextPath + "/purchase/orderList.jsp") %>">발주관리</a>
             <% } else { %>
             <span class="menu-disabled" role="link" aria-disabled="true">상품조회</span>
-            <span class="menu-disabled" role="link" aria-disabled="true">발주요청</span>
+            <a href="<%= HtmlUtil.escape(layoutContextPath + "/purchase/orderList.jsp") %>">발주요청</a>
             <span class="menu-disabled" role="link" aria-disabled="true">입고관리</span>
             <span class="menu-disabled" role="link" aria-disabled="true">출고관리</span>
             <% } %>
