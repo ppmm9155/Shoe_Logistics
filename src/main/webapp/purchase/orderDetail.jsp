@@ -218,7 +218,7 @@ if(msg == null) {
 	<% if(canApprove) { %>
 	<form method="post" action="orderStatusPro.jsp" class="form-box">
 
-		<input type="hidden" name="mode" value="APPROVE"> <input
+		<input type="hidden" name="action" value="APPROVE"> <input
 			type="hidden" name="po_id" value="<%=order.getPo_id()%>"> <label>납품
 			예정일 *</label> <input type="date" name="expected_at" required>
 
@@ -228,10 +228,10 @@ if(msg == null) {
 
 	<form method="post" action="orderStatusPro.jsp" class="form-box">
 
-		<input type="hidden" name="mode" value="REJECT"> <input
+		<input type="hidden" name="action" value="REJECT"> <input
 			type="hidden" name="po_id" value="<%=order.getPo_id()%>"> <label>반려
 			사유 *</label>
-		<textarea name="decision_reason" rows="3" maxlength="1500" required></textarea>
+		<textarea name="decision_reason" rows="3" maxlength="500" required></textarea>
 		<button type="submit" class="btn line">발주 반려</button>
 	</form>
 	<% } %>
@@ -240,7 +240,7 @@ if(msg == null) {
 
 	<form method="post" action="orderStatusPro.jsp" class="form-box">
 
-		<input type="hidden" name="mode" value="PREPARE"> <input
+		<input type="hidden" name="action" value="PREPARE"> <input
 			type="hidden" name="po_id" value="<%=order.getPo_id()%>">
 
 		<p>해당 발주 상품의 준비를 시작할 수 있습니다.</p>
@@ -255,7 +255,7 @@ if(msg == null) {
 
 	<form method="post" action="orderStatusPro.jsp" class="form-box">
 
-		<input type="hidden" name="mode" value="SUPPLIER_REJECT"> <input
+		<input type="hidden" name="action" value="SUPPLIER_REJECT"> <input
 			type="hidden" name="po_id" value="<%=order.getPo_id()%>"> <label>공급
 			불가 사유 *</label>
 

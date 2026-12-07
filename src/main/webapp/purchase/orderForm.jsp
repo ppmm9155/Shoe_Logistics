@@ -110,6 +110,7 @@ if(msg == null && mode.equals("insert")) {
 }
 if(msg == null) {
 %>
+<%@ include file="/common/top.jsp" %>
 <script src="<%=request.getContextPath()%>/assets/js/validation.js"></script>
 
 <script>
@@ -131,7 +132,6 @@ function checkOrderForm() {
 }
 </script>
 
-<%@ include file="/common/top.jsp" %>
 <h2>
     <%=mode.equals("insert") ? "신규 발주 요청" : "발주 수량 수정"%>
 </h2>
