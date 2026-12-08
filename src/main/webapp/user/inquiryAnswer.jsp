@@ -59,14 +59,15 @@
 
 <%@ include file="/common/top.jsp" %>
 
+<script src="<%=request.getContextPath()%>/assets/js/validation.js"></script>
+
 <script>
     function checkAnswer() {
         const form = document.AnswerInquiry;
-        if (form.answer.value.trim() === '') {
-            alert('답변 내용을 입력해 주세요.');
-            form.answer.focus();
+
+        if (!checkRequired(form.answer, '답변 내용'))
             return false;
-        }
+
         return true;
     }
 </script>
