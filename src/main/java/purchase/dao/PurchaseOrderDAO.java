@@ -1,6 +1,11 @@
 package purchase.dao;
 
-import java.sql.*;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Timestamp;
+import java.sql.Types;
 import java.util.ArrayList;
 
 import common.DBConnection;
@@ -621,7 +626,63 @@ public class PurchaseOrderDAO {
 		} finally {
 			if (pstmt != null) pstmt.close();
 		}
-	}
+	}//updateExpectedDate
+	
+	// 13. 발송 완료 상태 변경 (역할 4 배송 모듈 연동: PREPARING -> SHIPPED)
+	// 호출자가 전달한 트랜잭션 Connection에서 실행 (commit/rollback은 호출자가 처리)
+		public int shipOrder(Connection conn, long po_id) throws SQLException {
+			if (conn == null || po_id <= 0) {
+				return 0;
+			}
+			PreparedStatement pstmt = null;
+			String sql = "update purchase_orders "
+					+ "set order_status='SHIPPED' "
+					+ "where po_id=? and order_status='PREPARING'";
+			try {
+				pstmt = conn.prepareStatement(sql);
+				pstmt.setLong(1, po_id);
+				return pstmt.executeUpdate();
+			} finally {
+				if (pstmt != null) pstmt.close();
+			}
+		}
+
+		// 14. 재배송 상태 복원 (역할 4 재배송 모듈 연동: shipped -> preparing)
+		public int restorePreparingForRedelivery(Connection conn, long po_id) throws SQLException {
+			if (conn == null || po_id <= 0) {
+				return 0;
+			}
+			PreparedStatement pstmt = null;
+			String sql = "update purchase_orders "
+					+ "set order_status='PREPARING' "
+					+ "where po_id=? and order_status='SHIPPED'";
+			try {
+				pstmt = conn.prepareStatement(sql);
+				pstmt.setLong(1, po_id);
+				return pstmt.executeUpdate();
+			} finally {
+				if (pstmt != null) pstmt.close();
+			}
+		}
+
+		// 15. 입고 완료 상태 변경 (역할 5 입고 모듈 연동: shipped -> received)
+		// 호출자가 전달한 트랜잭션 Connection에서 실행 (commit/rollback은 호출자가 처리)
+		public int receiveOrder(Connection conn, long po_id) throws SQLException {
+			if (conn == null || po_id <= 0) {
+				return 0;
+			}
+			PreparedStatement pstmt = null;
+			String sql = "update purchase_orders "
+					+ "set order_status='RECEIVED' "
+					+ "where po_id=? and order_status='SHIPPED'";
+			try {
+				pstmt = conn.prepareStatement(sql);
+				pstmt.setLong(1, po_id);
+				return pstmt.executeUpdate();
+			} finally {
+				if (pstmt != null) pstmt.close();
+			}
+		}
 
 	// 활동 로그 저장 (추가: 승인·반려·거절·취소·종료·일정 변경 트랜잭션 공용)
 	public int insertActivityLog(Connection conn, String user_id, String action, String target_type, String target_id, String description) throws SQLException {
