@@ -1,6 +1,8 @@
 <%@page import="user.bean.StorageManagerBean"%>
 <%@page import="user.dao.StorageManagerDAO"%>
 <%@page import="common.AuthCheck"%>
+<%@page import="inventory.bean.ReceiptBean"%>
+<%@page import="inventory.dao.StockIODAO"%>
 <%@ page language="java" contentType="text/html; charset=UTF-8"
     pageEncoding="UTF-8"%>
 
@@ -120,6 +122,24 @@ return;
 		url = getContextPath + "/inventory/receiptList.jsp";
 	}
 	
+	//입고 상세조회
+	StockIODAO stockDao = StockIODAO.getInstance();
+	
+	ReceiptBean rb = null;
+	
+	//관리자인 경우 전체창고 의 입고 상세 조회 가능함
+	if(AuthCheck.hasPermission(user_id, 1)){
+		rb = stockDao.getReceiptDetail(po_id);
+	}
+	
+	//담당 창고 관리자인 경우 담당 창고의 입고 상세 조회만 가능함
+	else if(AuthCheck.hasPermission(user_id, 3)){
+		//stockDao 안에 담당 창고 입고 상세 조회 만들어서 조회해야함 
+		
+		
+	}
+	
+	//입고 상세조회 실패
 	
 	
 %>
