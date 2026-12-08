@@ -22,6 +22,13 @@
 	ArrayList<StorageBean> lists = storagedao.selectStorageDAO();
 %> 
 <%@ include file="/common/top.jsp" %> 
+
+<h2>창고 목록</h2>
+<div style="margin-bottom:15px;">
+    <a href="storageForm.jsp?mode=insert" class="btn">
+        + 창고 등록
+    </a>
+</div>
 <!--
 
 창고 조회
