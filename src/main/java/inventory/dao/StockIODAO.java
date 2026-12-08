@@ -1,7 +1,6 @@
 package inventory.dao;
 
 import java.sql.*;
-import java.util.ArrayList;
 
 import inventory.bean.ReceiptBean;
 
@@ -47,23 +46,49 @@ public class StockIODAO {
     
     // 담당 창고 입고 상세 조회
     
-    
     // 입고 상세 조회
     public ReceiptBean getReceiptDetail(long po_id){
     	Connection conn = null;
     	PreparedStatement pstmt = null;
     	ResultSet rs = null;
     	
+    	ReceiptBean rb = null;
+    	
+    	String sql = "";
+    	
     	try {
+    		pstmt = conn.prepareStatement(sql);
+    		pstmt.setLong(1, po_id);
+    		
+    		rs = pstmt.executeQuery();
+    		
+    		if(rs.next()) {
+    			rb = new ReceiptBean();
+    			
+    			rb = makeReceiptBean(rs);
+    		}
     		
     	}catch(Exception e) {
     		e.printStackTrace();
     	}finally {
-			
+			try {
+				if(rs != null) {
+					rs.close();
+				}
+				if(pstmt != null) {
+					pstmt.close();
+				}
+				if(conn != null) {
+					conn.close();
+				}
+			}catch(SQLException e) {
+				e.printStackTrace();
+			}
 		}
     	
-    	return null;
-    }
+    	return rb;
+    	
+    } // getReceiptDetail
 	
     // 입고 검수
 
