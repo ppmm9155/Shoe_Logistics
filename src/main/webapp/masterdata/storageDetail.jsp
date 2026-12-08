@@ -54,6 +54,64 @@
 <%@ include file="/common/top.jsp" %>
 <h2><%=HtmlUtil.escape(storage.getStorage_name())%> 상세보기</h2>
 
+<table border="1" width="100%">
+    <tr>
+        <th>창고 번호</th>
+        <td><%=storage.getStorage_id()%></td>
+    </tr>
+
+    <tr>
+        <th>창고 이름</th>
+        <td><%=HtmlUtil.escape(storage.getStorage_name())%></td>
+    </tr>
+
+    <tr>
+        <th>주소</th>
+        <td><%=HtmlUtil.escape(storage.getAddress())%></td>
+    </tr>
+
+    <tr>
+        <th>전화번호</th>
+        <td><%=HtmlUtil.escape(storage.getPhone())%></td>
+    </tr>
+
+    <tr>
+        <th>운영 상태</th>
+        <td>
+            <%= "Y".equals(storage.getStatus()) ? "운영 중" : "운영 중지" %>
+        </td>
+    </tr>
+</table>
+
+<div style="display:flex; gap:8px; margin:15px 0;">
+
+    <% if("Y".equals(storage.getStatus())) { %>
+
+        <a href="storageForm.jsp?mode=update&storage_id=<%=storage.getStorage_id()%>"
+           class="btn">
+            창고 수정
+        </a>
+
+        <form method="post"
+              action="storageDeactivatePro.jsp"
+              onsubmit="return confirm('정말 이 창고를 비활성화하시겠습니까?');">
+
+            <input type="hidden"
+                   name="storage_id"
+                   value="<%=storage.getStorage_id()%>">
+
+            <button type="submit" class="btn line">
+                창고 비활성화
+            </button>
+        </form>
+    <% } else { %>
+        <p>비활성화된 창고입니다. 신규 업무를 진행할 수 없습니다.</p>
+    <% } %>
+    <a href="storageList.jsp" class="btn line">
+        목록으로
+    </a>
+</div>
+
 <form name="storage_detail">
 	<table border="1">
 		<tr>

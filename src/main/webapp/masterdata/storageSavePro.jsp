@@ -1,81 +1,140 @@
-<%@page import="masterdata.dao.StorageDAO"%>
-<%@page import="user.bean.StorageManagerBean"%>
-<%@page import="user.dao.StorageManagerDAO"%>
-<%@page import="common.AuthCheck"%>
+<%@ page import="common.AuthCheck" %>
+<%@ page import="masterdata.bean.StorageBean" %>
+<%@ page import="masterdata.dao.StorageDAO" %>
 <%@ page language="java" contentType="text/html; charset=UTF-8"
     pageEncoding="UTF-8"%>
 
 <%
+request.setCharacterEncoding("UTF-8");
 
-    request.setCharacterEncoding("UTF-8");
+String loginUserId = (String)session.getAttribute("user_id");
 
-    String msg = null;
-    String url = null;
-    String userId = (String) session.getAttribute("user_id");
+if(loginUserId == null || loginUserId.trim().equals("")) {
+    response.sendRedirect(request.getContextPath() + "/user/login.jsp");
+    return;
+}
 
+if(!AuthCheck.hasPermission(loginUserId, 1)) {
+    response.sendError(403);
+    return;
+}
 
-    if (userId == null || userId.isBlank()) {
-        msg = "로그인이 필요합니다.";
-        url = "../user/login.jsp";
-    } else if (AuthCheck.hasPermission(userId, 1)) {
+if(!request.getMethod().equalsIgnoreCase("POST")) {
+    response.sendError(405);
+    return;
+}
 
-    } else if (AuthCheck.hasPermission(userId, 3)) {
-        StorageManagerBean manager = StorageManagerDAO.getInstance().getStorageManager(userId);
-        if (manager == null) {
-            msg = "소속 창고업체 정보를 찾을 수 없습니다.";
-            url = "../common/dashboard.jsp";
+String mode = request.getParameter("mode");
+String storage_name = request.getParameter("storage_name");
+String address = request.getParameter("address");
+String phone = request.getParameter("phone");
+String storage_id = request.getParameter("storage_id");
+
+String msg = "";
+String url = "storageList.jsp";
+
+long storageId = 0;
+
+// 등록과 수정 모드 확인
+if(mode == null ||
+        (!mode.equals("insert") && !mode.equals("update"))) {
+    msg = "잘못된 요청입니다.";
+}
+
+// 수정할 창고 번호 확인
+if(msg.equals("") && mode.equals("update")) {
+    try {
+        storageId = Long.parseLong(storage_id);
+    } catch(Exception e) {
+        storageId = 0;
+    }
+    if(storageId <= 0 || storageId > 9999999999L) {
+        msg = "올바르지 않은 창고 번호입니다.";
+    }
+}
+
+// 필수 입력값 확인
+if(msg.equals("")) {
+    if(storage_name == null || storage_name.trim().equals("")
+            || address == null || address.trim().equals("")) {
+        msg = "창고 이름과 주소를 입력해 주세요.";
+    } else {
+        storage_name = storage_name.trim();
+        address = address.trim();
+
+        if(phone != null) {
+            phone = phone.trim();
+        }
+
+        // 창고명 글자 수 확인
+        if(storage_name.length() > 300) {
+            msg = "창고 이름은 300자 이내로 입력해 주세요.";
+        }
+
+        // 주소 글자 수 확인
+        else if(address.length() > 750) {
+            msg = "창고 주소는 750자 이내로 입력해 주세요.";
+        }
+
+        // 전화번호 확인
+        else if(phone != null && !phone.equals("")
+                && (phone.length() > 20
+                || !phone.matches("[0-9+() -]{7,20}"))) {
+
+            msg = "전화번호 형식을 확인해 주세요.";
+        }
+    }
+}
+
+// DB 저장 처리
+if(msg.equals("")) {
+
+    StorageBean bean = new StorageBean();
+
+    bean.setStorage_name(storage_name);
+    bean.setAddress(address);
+
+    if(phone == null || phone.equals("")) {
+        bean.setPhone(null);
+    } else {
+        bean.setPhone(phone);
+    }
+
+    StorageDAO dao = StorageDAO.getInstance();
+
+    int cnt = -1;
+
+    if(mode.equals("insert")) {
+
+        cnt = dao.insertStorage(bean);
+
+        if(cnt > 0) {
+            msg = "창고 등록 성공";
+            url = "storageList.jsp";
+        } else {
+            msg = "창고 등록 실패";
+            url = "storageForm.jsp?mode=insert";
         }
     } else {
-        msg = "창고 등록 및 수정 권한이 없습니다.";
-        url = "storageList.jsp";
-    }
+        bean.setStorage_id(storageId);
 
+        cnt = dao.updateStorage(bean);
 
-    if (msg == null) {
-        if (!"POST".equalsIgnoreCase(request.getMethod())
-                || !"1".equals(request.getParameter("check"))) {
-            msg = "잘못된 접근입니다.";
-            url = "storageForm.jsp";
+        if(cnt > 0) {
+            msg = "창고 수정 성공";
+            url = "storageDetail.jsp?storage_id=" + storageId;
+        } else if(cnt == 0) {
+            msg = "수정할 창고가 없거나 비활성화된 창고입니다.";
+            url = "storageList.jsp";
+        } else {
+            msg = "창고 수정 실패";
+            url = "storageForm.jsp?mode=update&storage_id=" + storageId;
         }
     }
-
-
-    if (msg == null) {
-        String name    = request.getParameter("storage_name");
-        String address = request.getParameter("address");
-        String phone   = request.getParameter("phone");
-
-        if (name == null || name.isBlank()
-                || address == null || address.isBlank()
-                || phone == null || phone.isBlank()) {
-            msg = "필수 항목을 모두 입력해주세요.";
-            url = "storageForm.jsp";
-        }
-    }
-
-    if (msg != null) {
+}
 %>
+
 <script>
-    alert('<%= msg %>');
-    location.href = '<%= url %>';
-</script>
-<%
-        return;
-    }
-%>
-
-<jsp:useBean id="storagebean" class="masterdata.bean.StorageBean"/>
-<jsp:setProperty property="*" name="storagebean"/>
-
-<%
-    int cnt = StorageDAO.getInstance().insertStorage(storagebean);
-
-    if (cnt == 1) {
-        response.sendRedirect("storageList.jsp");
-        return;
-    }
-%>
-<script>
-    alert('입력되지 않았습니다.');
-    location.href = "storageForm.jsp";
+    alert("<%=msg%>");
+    location.href="<%=url%>";
 </script>
