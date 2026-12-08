@@ -94,6 +94,9 @@
 	SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm");
 	
 %>
+
+
+
 <%@ include file="/common/top.jsp" %>
 <h2>문의사항 상세보기</h2>
 
@@ -165,6 +168,12 @@
 
 <input type="button" value="목록보기"
        onclick="location.href='inquiryList.jsp'">
+       
+<% if (isAdmin) { %>
+    <input type="button"
+           value="<%= ibean.getAnswered_at() == null ? "문의 답변하기" : "답변 수정하기" %>"
+           onclick="location.href='inquiryAnswer.jsp?inquiry_id=<%= inquiry_id %>'">
+<% } %>
 <%@ include file="/common/bottom.jsp" %>
 <% } else { %>
 <script type="text/javascript">
