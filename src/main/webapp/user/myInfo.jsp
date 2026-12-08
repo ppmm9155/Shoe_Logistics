@@ -136,7 +136,7 @@
     </tr>
 	    <tr>
         <td colspan="2" style="text-align:center;">
-
+			<input type="button" value="정보 수정" onclick="location.href='myInfoUpdate.jsp'">
             <% if(ub.getPermission()==1){ %>
 
                 <input type="button" value="홈으로"

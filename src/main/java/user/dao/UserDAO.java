@@ -39,6 +39,7 @@ public class UserDAO {
         return ub;
     }
 
+    
     // 로그인 검사
     public UserBean UserLogin(String user_id, String user_pw) {
         Connection conn = null;
@@ -154,6 +155,95 @@ public class UserDAO {
             }
         }
 
+        return lists;
+    }
+    
+    // 사용자 검색
+ // 사용자 검색
+    public ArrayList<UserBean> searchUser(
+            String keyword, String permission, String status){
+
+        Connection conn = null;
+        PreparedStatement pstmt = null;
+        ResultSet rs = null;
+
+        ArrayList<UserBean> lists = new ArrayList<UserBean>();
+
+        String sql = "select u.user_id, u.permission, u.status, "
+                   + "u.created_at, u.last_login_at "
+                   + "from users u "
+                   + "left join users_detail ud "
+                   + "on u.user_id = ud.user_id "
+                   + "where 1=1 ";
+
+        // 아이디 또는 이름 검색
+        if(keyword != null && !keyword.isBlank()){
+            sql += "and (u.user_id like ? or ud.name like ?) ";
+        }
+
+        // 권한별 검색
+        if(permission != null && !permission.isBlank()){
+            sql += "and u.permission=? ";
+        }
+
+        // 계정 상태별 검색
+        if(status != null && !status.isBlank()){
+            sql += "and u.status=? ";
+        }
+
+        sql += "order by u.created_at desc";
+
+        try{
+            conn = DBConnection.getInstance().getConnection();
+            pstmt = conn.prepareStatement(sql);
+
+            int idx = 1;
+
+            // 검색어 설정
+            if(keyword != null && !keyword.isBlank()){
+                pstmt.setString(idx++, "%" + keyword.trim() + "%");
+                pstmt.setString(idx++, "%" + keyword.trim() + "%");
+            }
+
+            // 권한 설정
+            if(permission != null && !permission.isBlank()){
+                pstmt.setInt(idx++, Integer.parseInt(permission));
+            }
+
+            // 계정 상태 설정
+            if(status != null && !status.isBlank()){
+                pstmt.setString(idx++, status);
+            }
+
+            rs = pstmt.executeQuery();
+
+            while(rs.next()){
+                UserBean ub = makeUserBean(rs);
+                lists.add(ub);
+            }
+
+        }catch(SQLException | NumberFormatException e){
+            e.printStackTrace();
+
+        }finally{
+            try{
+                if(rs != null) rs.close();
+            }catch(SQLException e){
+                e.printStackTrace();
+            }
+
+            try{
+                if(pstmt != null) pstmt.close();
+            }catch(SQLException e){
+                e.printStackTrace();
+            }
+
+            try{
+                if(conn != null) conn.close();
+            }catch(SQLException e){
+                e.printStackTrace();
+            }
+        }
         return lists;
     }
 
