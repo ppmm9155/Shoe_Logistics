@@ -1,0 +1,86 @@
+<%@page import="user.dao.StorageManagerDAO"%>
+<%@page import="common.AuthCheck"%>
+<%@ page language="java" contentType="text/html; charset=UTF-8"
+    pageEncoding="UTF-8"%>
+
+<%
+	// 입고 상세내역 일단 권한 검사부터하고 나서 조회
+	
+	StorageManagerDAO sdao = StorageManagerDAO.getInstance();
+	
+	//일단 권한검사 및 사용자가 로그인했는지 검사부터 우선
+	String user_id = (String) session.getAttribute("user_id");
+	String getContextPath = request.getContextPath();
+
+	String msg = null;
+	String url = null;
+	
+	
+	
+	//로그인 여부 확인
+	if(user_id == null || user_id.isBlank()){
+		msg = "로그인이 필요합니다";
+		url = getContextPath+"/user/"+"login.jsp";
+	}
+	
+	// 담당 창고 관리자 인지 확인해야함 담당 창고 관리자 인지 먼저 DB에서 조회해야하나 혹은 알수있는 방법이있나
+	// 관리자와 담당 창고 관리자만 조회가능
+	else if(!AuthCheck.hasPermission(user_id, 1)
+			&& !AuthCheck.hasPermission(user_id, 3)){
+		msg = "관리자와 창고 담당 창고 관리자만 조회 할수있습니다";
+		url = getContextPath+"/common/"+"dashboard.jsp";
+		
+	}
+	
+	
+	
+	
+	//입고 상세 조회 및 상품·창고·수량 검수
+	//관리자 조회 / 담당 창고 관리자 조회·검수
+	// 관리자는 조회만 가능하고 / 해당 담당 창고 관리자는 조회 및 검수 까지 가능하다
+	// 입고 대상의 상품·창고·수량을 검수하고, 담당 창고 관리자의 확정 요청을 처리한다.
+	
+	//조회
+	/*
+	관리자 조회 / 창고 관리자 (담당)
+	SHIPPED 발주 중 유효 배송이 DELIVERED이고 아직 입고되지 않은 대상을 조회한다.
+	관련 테이블: purchase_orders, shipments, stock_io
+	*/
+	
+	/*
+	1. purchase_orders 테이블: ORDER_STATUS가 'SHIPPED'인 건
+	• 해당 데이터: PO_ID 4, 8, 9 (총 3건)
+	2. shipments 테이블: 위 발주 중 SHIPMENT_STATUS가 'DELIVERED'인 건 (취소되지 않은 유효 배송)
+	• PO_ID 4 → SHIPPING (제외)
+	• PO_ID 8 → DELIVERED (포함)
+	• PO_ID 9 → PROBLEM (제외)
+	3. stock_io 테이블: 아직 입고(IO_TYPE = 'IN') 처리가 되지 않은 건
+	• 현재 stock_io에는 PO_ID 5번만 입고 기록이 있으며, PO_ID 8번은 입고 기록이 없으므로 최종 조회 대상이 됩니다.
+	
+	*/
+	
+	//검수
+	/*
+	창고 관리자 (담당)
+	발주 상품·창고·수량을 실제 도착 내용과 비교한다. 
+	불일치 시 문제와 알림을 등록하고 입고를 보류한다. 부분 입고는 하지 않는다.
+	관련 테이블: purchase_orders, shipments, order_issues, notifications
+	
+	*/
+	/*
+	1. 담당 창고 관리자 권한을 확인하고 발주 행을 잠근다. 발주 `SHIPPED`, 유효 배송 `DELIVERED`, 상품·창고·수량 일치, 미해결 문제와 중복 입고 여부를 다시 확인한다.
+	2. `stock_io`에 `IN` 기록 추가 → `inventory` 수량 증가 → 발주 `RECEIVED` 변경을 **같은 `Connection`**으로 처리한다. 모두 성공하면 `commit()`, 실패하면 `rollback()`한다.
+	3. 검수 불일치 시 입고를 보류하고 재고 변경을 막는다. 업무 문제·알림 저장은 민규의 역할 4 처리와 연결한다.
+	4. 발주 8번으로 정상 입고를 확인하고 같은 발주를 재요청해 재고와 입고 이력이 추가로 반영되지 않는지 확인한다.
+	*/
+	
+	
+	
+	
+	
+%>
+<%@ include file="/common/top.jsp" %>
+	receiptDetail.jsp<br>
+	<!-- 테이블이나 이런 html -->
+
+<%@ include file="/common/bottom.jsp" %>
