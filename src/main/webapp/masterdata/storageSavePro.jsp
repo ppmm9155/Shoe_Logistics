@@ -1,6 +1,6 @@
-<%@page import="common.AuthCheck"%>
-<%@page import="masterdata.bean.StorageBean"%>
-<%@page import="masterdata.dao.StorageDAO"%>
+<%@ page import="common.AuthCheck" %>
+<%@ page import="masterdata.bean.StorageBean" %>
+<%@ page import="masterdata.dao.StorageDAO" %>
 <%@ page language="java" contentType="text/html; charset=UTF-8"
     pageEncoding="UTF-8"%>
 
@@ -24,13 +24,10 @@ if(!request.getMethod().equalsIgnoreCase("POST")) {
     return;
 }
 
-// 전달받은 정보
 String mode = request.getParameter("mode");
-
 String storage_name = request.getParameter("storage_name");
 String address = request.getParameter("address");
 String phone = request.getParameter("phone");
-
 String storage_id = request.getParameter("storage_id");
 
 String msg = "";
@@ -42,7 +39,6 @@ long storageId = 0;
 if(mode == null ||
         (!mode.equals("insert") && !mode.equals("update"))) {
     msg = "잘못된 요청입니다.";
-
 }
 
 // 수정할 창고 번호 확인
@@ -84,6 +80,7 @@ if(msg.equals("")) {
         else if(phone != null && !phone.equals("")
                 && (phone.length() > 20
                 || !phone.matches("[0-9+() -]{7,20}"))) {
+
             msg = "전화번호 형식을 확인해 주세요.";
         }
     }
@@ -91,6 +88,7 @@ if(msg.equals("")) {
 
 // DB 저장 처리
 if(msg.equals("")) {
+
     StorageBean bean = new StorageBean();
 
     bean.setStorage_name(storage_name);
@@ -135,6 +133,7 @@ if(msg.equals("")) {
     }
 }
 %>
+
 <script>
     alert("<%=msg%>");
     location.href="<%=url%>";

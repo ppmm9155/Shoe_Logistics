@@ -1,7 +1,7 @@
-<%@page import="common.AuthCheck"%>
-<%@page import="common.HtmlUtil"%>
-<%@page import="masterdata.bean.StorageBean"%>
-<%@page import="masterdata.dao.StorageDAO"%>
+<%@ page import="common.AuthCheck" %>
+<%@ page import="common.HtmlUtil" %>
+<%@ page import="masterdata.bean.StorageBean" %>
+<%@ page import="masterdata.dao.StorageDAO" %>
 <%@ page language="java" contentType="text/html; charset=UTF-8"
     pageEncoding="UTF-8"%>
 
@@ -27,7 +27,6 @@ if(mode == null || mode.trim().equals("")) {
 }
 
 String msg = null;
-
 long storageId = 0;
 
 StorageBean storage = null;
@@ -50,7 +49,6 @@ if(msg == null && mode.equals("update")) {
         msg = "창고 번호를 확인해 주세요.";
     } else {
         storage = StorageDAO.getInstance().getStorage(storageId);
-
         if(storage == null) {
             msg = "창고 정보를 찾을 수 없습니다.";
         } else if(!"Y".equals(storage.getStatus())) {
@@ -58,24 +56,53 @@ if(msg == null && mode.equals("update")) {
         }
     }
 }
-
 if(msg == null) {
     request.setAttribute("pageTitle",
         mode.equals("insert") ? "창고 등록" : "창고 수정");
+
 %>
 
 <%@ include file="/common/top.jsp" %>
+
+<script src="<%=HtmlUtil.escape(request.getContextPath() + "/assets/js/validation.js")%>"></script>
+
+<script>
+    function checkStorageForm() {
+
+        var form = document.forms["register_storage"];
+
+        if(!checkRequired(form.storage_name, '창고 이름'))
+            return false;
+
+        if(!checkMaxLength(form.storage_name, '창고 이름', 300))
+            return false;
+
+        if(!checkRequired(form.address, '창고 주소'))
+            return false;
+
+        if(!checkMaxLength(form.address, '창고 주소', 750))
+            return false;
+
+        if(!checkMaxLength(form.phone, '전화번호', 20))
+            return false;
+
+        return true;
+    }
+</script>
 
 <h2><%=mode.equals("insert") ? "창고 등록" : "창고 수정"%></h2>
 
 <div class="form-box">
 
-    <form method="post"
-          action="storageSavePro.jsp">
+    <form name="register_storage"
+          method="post"
+          action="storageSavePro.jsp"
+          onsubmit="return checkStorageForm();">
 
         <input type="hidden" name="mode" value="<%=mode%>">
 
         <% if(mode.equals("update")) { %>
+
             <input type="hidden"
                    name="storage_id"
                    value="<%=storage.getStorage_id()%>">
@@ -124,7 +151,6 @@ if(msg == null) {
                        readonly>
             </div>
         <% } %>
-
         <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:16px;">
 
             <a href="<%=mode.equals("update")
@@ -135,7 +161,6 @@ if(msg == null) {
                 취소
 
             </a>
-
             <button type="submit" class="btn">
                 <%=mode.equals("insert") ? "창고 등록" : "창고 수정"%>
             </button>
