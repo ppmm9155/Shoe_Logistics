@@ -1,3 +1,7 @@
+<%@page import="user.bean.StorageManagerBean"%>
+<%@page import="user.dao.StorageManagerDAO"%>
+<%@page import="user.bean.SupplyManagerBean"%>
+<%@page import="user.dao.SupplyManagerDAO"%>
 <%@page import="common.AuthCheck"%>
 <%@page import="common.HtmlUtil"%>
 <%@page import="java.util.ArrayList"%>
@@ -33,6 +37,7 @@
 
     boolean isUpdate = false;
 
+    
     UserBean ub = null;
     UserDetailBean udb = null;
 
@@ -49,6 +54,36 @@
         }
 
         isUpdate = true;
+    }
+    String permissionName = "";
+    String affiliationName = "-";
+
+    // 수정 대상의 권한 및 소속 조회 (출력 전용)
+    if(isUpdate){
+        if(ub.getPermission()==1){
+            permissionName = "관리자";
+        }else if(ub.getPermission()==2){
+            permissionName = "공급업체";
+            affiliationName = "미등록";
+            SupplyManagerDAO smdao = SupplyManagerDAO.getInstance();
+            SupplyManagerBean smb = smdao.getSupplyManager(user_id);
+            if(smb != null){
+                SupplierBean sb = SupplierDAO.getInstance().getSupplier(smb.getSupply_id());
+                if(sb != null) affiliationName = sb.getSupply_name();
+            }
+        }else if(ub.getPermission()==3){
+            permissionName = "창고 관리자";
+            affiliationName = "미등록";
+            StorageManagerDAO smdao = StorageManagerDAO.getInstance();
+            StorageManagerBean stmb = smdao.getStorageManager(user_id);
+            if(stmb != null){
+                StorageBean sb = StorageDAO.getInstance().getStorage(stmb.getStorage_id());
+                if(sb != null) affiliationName = sb.getStorage_name();
+            }
+        }else{
+            response.sendError(403);
+            return;
+        }
     }
 
     // 활성 공급업체 및 창고 목록 조회
@@ -110,7 +145,7 @@
             <th>이메일</th>
             <td>
                 <input type="email" name="email"
-                    value="<%=HtmlUtil.escape(udb.getEmail())%>" maxlength="254">
+                    value="<%=udb.getEmail()==null ? "" : HtmlUtil.escape(udb.getEmail())%>" maxlength="254">
             </td>
         </tr>
 
@@ -118,8 +153,16 @@
             <th>전화번호</th>
             <td>
                 <input type="text" name="phone"
-                    value="<%=HtmlUtil.escape(udb.getPhone())%>" maxlength="20">
+                    value="<%=udb.getPhone()==null ? "" : HtmlUtil.escape(udb.getPhone())%>" maxlength="20">
             </td>
+        </tr>
+        <tr>
+            <th>권한</th>
+            <td><%=permissionName%></td>
+        </tr>
+        <tr>
+            <th>소속</th>
+            <td><%=HtmlUtil.escape(affiliationName)%></td>
         </tr>
     </table>
 <%
@@ -284,11 +327,13 @@
         if (!checkRequired(form.name, "이름")) return false;
         if (!checkMaxLength(form.name, "이름", 90)) return false;
         if (!checkRequired(form.email, "이메일")) return false;
+        if (!checkMaxLength(form.email, "이메일", 254)) return false;
         if (!checkEmail(form.email, "이메일")) return false;
         if (!checkRequired(form.phone, "전화번호")) return false;
+        if (!checkMaxLength(form.phone, "전화번호", 20)) return false;
         if (!checkPhone(form.phone, "전화번호")) return false;
 
-
+    	 
         if (!isUpdate) {
             if (!optionCheck(form.permission, "권한")) return false;
 

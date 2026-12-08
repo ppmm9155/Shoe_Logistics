@@ -2,10 +2,6 @@
 <%@page import="user.bean.UserDetailBean"%>
 <%@page import="user.bean.UserBean"%>
 <%@page import="user.dao.UserDAO"%>
-<%@page import="user.bean.SupplyManagerBean"%>
-<%@page import="user.bean.StorageManagerBean"%>
-<%@page import="user.dao.SupplyManagerDAO"%>
-<%@page import="user.dao.StorageManagerDAO"%>
 <%@ page language="java" contentType="text/html; charset=UTF-8"
     pageEncoding="UTF-8"%>
 
@@ -35,42 +31,61 @@
         return;
     }
 
+    // 사용자 권한 확인
     if(ub.getPermission()!=1 && ub.getPermission()!=2
         && ub.getPermission()!=3){
+
         response.sendError(403);
         return;
     }
 
-    // 수정할 정보 받기
+    // 수정할 개인정보 받기
     String name=request.getParameter("name");
     String email=request.getParameter("email");
     String phone=request.getParameter("phone");
-    String supply_id=request.getParameter("supply_id");
-    String storage_id=request.getParameter("storage_id");
 
-    // 기본 유효성 검사
-    if(name==null || name.isBlank()){ %>
+    // null 및 공백 처리
+    name = name==null ? "" : name.trim();
+    email = email==null ? "" : email.trim();
+    phone = phone==null ? "" : phone.trim();
 
-        <script>
-            alert("이름을 입력해주세요.");
+    String msg = "";
+
+    // 필수 입력 및 유효성 검사
+    if(name.isBlank()){
+        msg = "이름을 입력해 주세요.";
+
+    }else if(name.length()>90){
+        msg = "이름은 90자 이하로 입력해 주세요.";
+
+    }else if(email.isBlank()){
+        msg = "이메일을 입력해 주세요.";
+
+    }else if(email.length()>254){
+        msg = "이메일은 254자 이하로 입력해 주세요.";
+
+    }else if(!email.matches("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")){
+        msg = "올바른 이메일 형식을 입력해 주세요.";
+
+    }else if(phone.isBlank()){
+        msg = "전화번호를 입력해 주세요.";
+
+    }else if(phone.length()>20){
+        msg = "전화번호는 20자 이하로 입력해 주세요.";
+
+    }else if(!phone.matches("^[0-9]+(-[0-9]+)*$")){
+        msg = "올바른 전화번호 형식을 입력해 주세요.";
+    }
+
+    // 유효성 검사 실패
+    if(!msg.equals("")){ %>
+
+        <script type="text/javascript">
+            alert("<%=msg%>");
             history.back();
         </script>
 
 <%
-        return;
-    }
-
-    // 소속 번호 확인
-    long affiliationId=0;
-
-    try{
-        if(ub.getPermission()==2){
-            affiliationId=Long.parseLong(supply_id);
-        }else if(ub.getPermission()==3){
-            affiliationId=Long.parseLong(storage_id);
-        }
-    }catch(NumberFormatException e){
-        response.sendError(400);
         return;
     }
 
@@ -86,40 +101,8 @@
 
     int cnt=uddao.updateUserDetail(udb);
 
-    // 소속 수정 결과
-    int managerCnt=1;
-
-    // 개인정보 수정 성공 시 소속 수정
-    if(cnt>0){
-
-        // 공급업체 소속 수정
-        if(ub.getPermission()==2){
-
-            SupplyManagerBean smb=new SupplyManagerBean();
-
-            smb.setUser_id(loginUserId);
-            smb.setSupply_id(affiliationId);
-
-            SupplyManagerDAO smdao=SupplyManagerDAO.getInstance();
-
-            managerCnt=smdao.updateSupplyManager(smb);
-
-        // 창고 소속 수정
-        }else if(ub.getPermission()==3){
-
-            StorageManagerBean stmb=new StorageManagerBean();
-
-            stmb.setUser_id(loginUserId);
-            stmb.setStorage_id(affiliationId);
-
-            StorageManagerDAO smdao=StorageManagerDAO.getInstance();
-
-            managerCnt=smdao.updateStorageManager(stmb);
-        }
-    }
-
     // 수정 결과 확인
-    if(cnt>0 && managerCnt>0){ %>
+    if(cnt>0){ %>
 
         <script type="text/javascript">
             alert("정보 수정이 완료되었습니다.");
@@ -129,7 +112,7 @@
 <% }else{ %>
 
         <script type="text/javascript">
-            alert("일부 또는 전체 정보 수정에 실패했습니다.");
+            alert("정보 수정에 실패했습니다.");
             history.back();
         </script>
 

@@ -1,4 +1,3 @@
-<%@page import="java.util.ArrayList"%>
 <%@page import="common.HtmlUtil"%>
 <%@page import="user.bean.UserBean"%>
 <%@page import="user.bean.UserDetailBean"%>
@@ -16,7 +15,7 @@
     pageEncoding="UTF-8"%>
 
 <%
-	//로그인 여부 확인
+    // 로그인 여부 확인
     String loginUserId = (String)session.getAttribute("user_id");
 
     if(loginUserId == null || loginUserId.isBlank()) {
@@ -24,10 +23,8 @@
         return;
     }
 
-    UserDAO udao = UserDAO.getInstance();
-
-
     // 사용자 계정 조회
+    UserDAO udao = UserDAO.getInstance();
     UserBean ub = udao.getUser(loginUserId);
 
     // 사용자 상세정보 조회
@@ -38,67 +35,75 @@
         response.sendError(404);
         return;
     }
-    
+
     if(!"Y".equals(ub.getStatus())){
         response.sendError(403);
         return;
     }
 
+    // 권한 확인
     String permissionName = "";
 
     if(ub.getPermission() == 1) {
         permissionName = "관리자";
-    }
-    else if(ub.getPermission() == 2) {
+
+    }else if(ub.getPermission() == 2) {
         permissionName = "공급업체";
-    }
-    else if(ub.getPermission() == 3) {
+
+    }else if(ub.getPermission() == 3) {
         permissionName = "창고 관리자";
+
     }else{
         response.sendError(403);
         return;
     }
 
     String statusName = "정상";
-	
-    ArrayList<SupplierBean> supLists=new ArrayList<SupplierBean>();
-    ArrayList<StorageBean> stoLists=new ArrayList<StorageBean>();
-    
-    long supply_id=0;
-    long storage_id=0;
-    
-    // 소속 정보 조회
+    String affiliationName = "-";
 
-    if(ub.getPermission() == 2) {
+    // 공급업체 소속 조회
+    if(ub.getPermission() == 2){
 
-    	 SupplyManagerDAO smdao=SupplyManagerDAO.getInstance();
-    	    SupplyManagerBean smb=smdao.getSupplyManager(loginUserId);
+        affiliationName = "미등록";
 
-    	    if(smb!=null){
-    	        supply_id=smb.getSupply_id();
-    	    }
+        SupplyManagerDAO smdao = SupplyManagerDAO.getInstance();
+        SupplyManagerBean smb = smdao.getSupplyManager(loginUserId);
 
-    	    SupplierDAO sdao=SupplierDAO.getInstance();
-    	    supLists=sdao.getActiveSupplierList();
-    }
+        if(smb != null){
 
-    else if(ub.getPermission() == 3) {
+            SupplierDAO sdao = SupplierDAO.getInstance();
+            SupplierBean sb = sdao.getSupplier(smb.getSupply_id());
+
+            if(sb != null){
+                affiliationName = sb.getSupply_name();
+            }
+        }
+
+    // 창고 소속 조회
+    }else if(ub.getPermission() == 3){
+
+        affiliationName = "미등록";
 
         StorageManagerDAO smdao = StorageManagerDAO.getInstance();
         StorageManagerBean stmb = smdao.getStorageManager(loginUserId);
 
-        if(stmb!=null){
-            storage_id=stmb.getStorage_id();
-        }
+        if(stmb != null){
 
-        StorageDAO sdao=StorageDAO.getInstance();
-        stoLists=sdao.getActiveStorageList();
+            StorageDAO sdao = StorageDAO.getInstance();
+            StorageBean sb = sdao.getStorage(stmb.getStorage_id());
+
+            if(sb != null){
+                affiliationName = sb.getStorage_name();
+            }
+        }
     }
 %>
+
 <%@ include file="/common/top.jsp" %>
+<script src="<%=request.getContextPath()%>/assets/js/validation.js"></script>
 <h2 align="center">내 정보 수정</h2>
 
-<form action="myInfoUpdatePro.jsp" method="post">
+<form action="myInfoUpdatePro.jsp" method="post" novalidate onsubmit="return checkMyInfoForm(this);">
 
 <table border="1" cellpadding="10" cellspacing="0">
 
@@ -109,17 +114,29 @@
 
     <tr>
         <th>이름</th>
-        <td><input type="text" name="name" value="<%=HtmlUtil.escape(udb.getName())%>"></td>
+        <td>
+            <input type="text" name="name"
+            value="<%=HtmlUtil.escape(udb.getName())%>"
+            maxlength="90">
+        </td>
     </tr>
 
     <tr>
         <th>이메일</th>
-        <td><input type="text" name="email" value="<%= udb.getEmail()==null ? "":HtmlUtil.escape(udb.getEmail())%>"></td>
+        <td>
+             <input type="email" name="email"
+            value="<%=udb.getEmail()==null ? "" : HtmlUtil.escape(udb.getEmail())%>"
+            maxlength="254">
+        </td>
     </tr>
 
     <tr>
         <th>전화번호</th>
-        <td><input type="text" name="phone" value="<%= udb.getPhone()==null ? "":HtmlUtil.escape(udb.getPhone())%>"></td>
+        <td>
+           <input type="text" name="phone"
+            value="<%=udb.getPhone()==null ? "" : HtmlUtil.escape(udb.getPhone())%>"
+            maxlength="20">
+        </td>
     </tr>
 
     <tr>
@@ -130,30 +147,7 @@
     <tr>
         <th>소속</th>
         <td>
-        	<% if(ub.getPermission()==2){ %>
-        		<select name="supply_id" required>
-        			<option value="">공급업체 선택</option>
-        			<%for(SupplierBean sb:supLists) {%>
-        			<option value="<%= sb.getSupply_id()%>"
-        				<%=supply_id==sb.getSupply_id() ? "selected" :"" %>>
-        				<%=HtmlUtil.escape(sb.getSupply_name()) %>	
-        			</option>
-        	<%} %>
-        		</select>
-        		
-        	<%}else if(ub.getPermission()==3){ %>
-        		<select name="storage_id" required>
-        			<option value="">창고 선택</option>
-        			<%for(StorageBean sb:stoLists) {%>
-        			<option value="<%= sb.getStorage_id()%>"
-        				<%=storage_id==sb.getStorage_id() ? "selected" :"" %>>
-        				<%=HtmlUtil.escape(sb.getStorage_name()) %>	
-        			</option>
-        	<%} %>
-        		</select>
-			<%}else{ %>
-			-
-			<%} %>
+           <%=HtmlUtil.escape(affiliationName)%>
         </td>
     </tr>
 
@@ -166,14 +160,40 @@
         <th>가입일</th>
         <td><%=ub.getCreated_at()%></td>
     </tr>
-	    <tr>
+
+    <tr>
         <td colspan="2" style="text-align:center;">
-			<input type="submit" value="정보 수정" >
-			<input type="reset" value="초기화">
-			<input type="button" value="취소" onclick="location.href='myInfo.jsp'">
+
+            <input type="submit" value="정보 수정">
+
+            <input type="reset" value="초기화">
+
+            <input type="button" value="취소"
+                onclick="location.href='myInfo.jsp'">
+
         </td>
     </tr>
-</table>
-</form>
 
+</table>
+
+</form>
+<script type="text/javascript">
+
+    function checkMyInfoForm(form){
+
+        if(!checkRequired(form.name, "이름")) return false;
+        if(!checkMaxLength(form.name, "이름", 90)) return false;
+
+        if(!checkRequired(form.email, "이메일")) return false;
+        if(!checkMaxLength(form.email, "이메일", 254)) return false;
+        if(!checkEmail(form.email, "이메일")) return false;
+
+        if(!checkRequired(form.phone, "전화번호")) return false;
+        if(!checkMaxLength(form.phone, "전화번호", 20)) return false;
+        if(!checkPhone(form.phone, "전화번호")) return false;
+
+        return true;
+    }
+
+</script>
 <%@ include file="/common/bottom.jsp" %>

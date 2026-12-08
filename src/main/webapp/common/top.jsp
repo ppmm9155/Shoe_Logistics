@@ -82,7 +82,7 @@
             <a href="<%= HtmlUtil.escape(layoutContextPath + "/user/userList.jsp") %>"
                 data-nav-prefix="<%= HtmlUtil.escape(layoutContextPath + "/user/user") %>">사용자 관리</a>
             <span class="menu-disabled" role="link" aria-disabled="true">물류 이력관리</span>
-            <span class="menu-disabled" role="link" aria-disabled="true">권한 변경</span>
+            <a href="<%= HtmlUtil.escape(layoutContextPath + "/user/roleForm.jsp") %>">권한 변경</a>
             <span class="menu-disabled" role="link" aria-disabled="true">공급업체 관리</span>
             <span class="menu-disabled" role="link" aria-disabled="true">창고업체 관리</span>
             <% } else if (layoutPermission == 2) { %>
