@@ -83,8 +83,16 @@
                 data-nav-prefix="<%= HtmlUtil.escape(layoutContextPath + "/user/user") %>">사용자 관리</a>
             <span class="menu-disabled" role="link" aria-disabled="true">물류 이력관리</span>
             <span class="menu-disabled" role="link" aria-disabled="true">권한 변경</span>
-            <span class="menu-disabled" role="link" aria-disabled="true">공급업체 관리</span>
-            <span class="menu-disabled" role="link" aria-disabled="true">창고업체 관리</span>
+            
+            <a href="<%= HtmlUtil.escape(layoutContextPath + "/masterdata/supplierList.jsp") %>"
+                data-nav-prefix="<%= HtmlUtil.escape(layoutContextPath + "/masterdata/supplier") %>">공급업체 관리</a>
+                
+                
+            <a href="<%= HtmlUtil.escape(layoutContextPath + "/masterdata/storageList.jsp") %>"
+                data-nav-prefix="<%= HtmlUtil.escape(layoutContextPath + "/masterdata/storage") %>">창고업체 관리</a>
+                
+                <a href="<%= HtmlUtil.escape(layoutContextPath + "/masterdata/productList.jsp") %>"
+                data-nav-prefix="<%= HtmlUtil.escape(layoutContextPath + "/masterdata/product") %>">신발 상품 관리</a>
             <% } else if (layoutPermission == 2) { %>
             <span class="menu-disabled" role="link" aria-disabled="true">상품조회</span>
             <span class="menu-disabled" role="link" aria-disabled="true">물품조회</span>
