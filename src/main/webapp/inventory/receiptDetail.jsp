@@ -1,3 +1,4 @@
+<%@page import="user.bean.StorageManagerBean"%>
 <%@page import="user.dao.StorageManagerDAO"%>
 <%@page import="common.AuthCheck"%>
 <%@ page language="java" contentType="text/html; charset=UTF-8"
@@ -8,13 +9,17 @@
 	
 	StorageManagerDAO sdao = StorageManagerDAO.getInstance();
 	
+	//
+	StorageManagerBean sbean = null;
+
 	//일단 권한검사 및 사용자가 로그인했는지 검사부터 우선
 	String user_id = (String) session.getAttribute("user_id");
 	String getContextPath = request.getContextPath();
-
+	
+	
+	
 	String msg = null;
 	String url = null;
-	
 	
 	
 	//로그인 여부 확인
@@ -32,6 +37,26 @@
 		
 	}
 	
+	//입고 하는 담당창고 인지 아닌지 확인후에  
+	/*
+	user_id 로 users 테이블과 storage_manager 테이블 join 해서
+	storage_id 가 null 인경우 창고담당자여도 맡은 창고가 없는경우니까
+	화면에 담당하는 창고가 없다고 표시
+	StorageManagerBean = null 인경우겠네? 
+	*/
+	
+	// 창고 관리자인 경우에만 담당 창고 조회
+	else if(AuthCheck.hasPermission(user_id, 3)){
+		
+		sbean = sdao.getStorageManager(user_id);
+		if(sbean == null){
+			msg = "담당하는 창고가 없습니다";
+			url = getContextPath+"/common/"+"dashboard.jsp";
+		}
+		
+	}
+	
+	
 	
 	
 	
@@ -41,13 +66,16 @@
 	// 입고 대상의 상품·창고·수량을 검수하고, 담당 창고 관리자의 확정 요청을 처리한다.
 	
 	//조회
+	// 조회를 할때 3개의 테이블을 join 해야함
 	/*
 	관리자 조회 / 창고 관리자 (담당)
 	SHIPPED 발주 중 유효 배송이 DELIVERED이고 아직 입고되지 않은 대상을 조회한다.
 	관련 테이블: purchase_orders, shipments, stock_io
 	*/
 	
+	
 	/*
+	이게 조회
 	1. purchase_orders 테이블: ORDER_STATUS가 'SHIPPED'인 건
 	• 해당 데이터: PO_ID 4, 8, 9 (총 3건)
 	2. shipments 테이블: 위 발주 중 SHIPMENT_STATUS가 'DELIVERED'인 건 (취소되지 않은 유효 배송)
@@ -58,15 +86,7 @@
 	• 현재 stock_io에는 PO_ID 5번만 입고 기록이 있으며, PO_ID 8번은 입고 기록이 없으므로 최종 조회 대상이 됩니다.
 	
 	*/
-	
-	//검수
-	/*
-	창고 관리자 (담당)
-	발주 상품·창고·수량을 실제 도착 내용과 비교한다. 
-	불일치 시 문제와 알림을 등록하고 입고를 보류한다. 부분 입고는 하지 않는다.
-	관련 테이블: purchase_orders, shipments, order_issues, notifications
-	
-	*/
+
 	/*
 	1. 담당 창고 관리자 권한을 확인하고 발주 행을 잠근다. 발주 `SHIPPED`, 유효 배송 `DELIVERED`, 상품·창고·수량 일치, 미해결 문제와 중복 입고 여부를 다시 확인한다.
 	2. `stock_io`에 `IN` 기록 추가 → `inventory` 수량 증가 → 발주 `RECEIVED` 변경을 **같은 `Connection`**으로 처리한다. 모두 성공하면 `commit()`, 실패하면 `rollback()`한다.
@@ -82,5 +102,13 @@
 <%@ include file="/common/top.jsp" %>
 	receiptDetail.jsp<br>
 	<!-- 테이블이나 이런 html -->
+	<table border="1">
+	
+	</table>
 
 <%@ include file="/common/bottom.jsp" %>
+
+<script type="text/javascript">
+	alert("<%=msg%>");
+	location.href = "<%=url%>";
+</script>

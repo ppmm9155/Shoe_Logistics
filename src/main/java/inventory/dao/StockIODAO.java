@@ -6,17 +6,24 @@ import inventory.bean.StockIOBean;
 
 public class StockIODAO {
 
-    private static final StockIODAO instance = new StockIODAO();
+    private static StockIODAO stockDao;
 
     private StockIODAO() {
     }
 
     public static StockIODAO getInstance() {
-        return instance;
+        if(stockDao == null) {
+        	stockDao = new StockIODAO();
+        }
+        return stockDao;
     }
 
-    // 입고 대상 조회
-
+    // 입고 대상 목록 조회
+    
+    // 담당 창고 입고 상세 조회
+    
+    // 입고 상세 조회
+    
     // 입고 검수
 
     // 중복 입고 검사
