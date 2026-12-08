@@ -1,8 +1,9 @@
 package inventory.dao;
 
 import java.sql.*;
-import common.DBConnection;
-import inventory.bean.StockIOBean;
+import java.util.ArrayList;
+
+import inventory.bean.ReceiptBean;
 
 public class StockIODAO {
 
@@ -17,14 +18,53 @@ public class StockIODAO {
         }
         return stockDao;
     }
+    
+    
+	// 입고 조회 결과를 ReceiptBean으로 
+	public ReceiptBean makeReceiptBean(ResultSet rs) throws SQLException {
+		ReceiptBean rb = new ReceiptBean();
 
+		// 발주 정보
+		rb.setPo_id(rs.getLong("po_id"));
+		rb.setStorage_id(rs.getLong("storage_id"));
+		rb.setProduct_id(rs.getLong("product_id"));
+		rb.setOrder_quantity(rs.getLong("order_quantity"));
+		rb.setOrder_status(rs.getString("order_status"));
+
+		// 배송 정보 
+		rb.setShipment_status(rs.getString("shipment_status"));
+		rb.setTracking_number(rs.getString("tracking_number"));
+		rb.setDelivered_at(rs.getTimestamp("delivered_at"));
+
+		// 화면 출력용 정보 
+		rb.setStorage_name(rs.getString("storage_name"));
+		
+		return rb;
+	}
+	
+    
     // 입고 대상 목록 조회
     
     // 담당 창고 입고 상세 조회
     
     
     // 입고 상세 조회
-    
+    public ReceiptBean getReceiptDetail(long po_id){
+    	Connection conn = null;
+    	PreparedStatement pstmt = null;
+    	ResultSet rs = null;
+    	
+    	try {
+    		
+    	}catch(Exception e) {
+    		e.printStackTrace();
+    	}finally {
+			
+		}
+    	
+    	return null;
+    }
+	
     // 입고 검수
 
     // 중복 입고 검사

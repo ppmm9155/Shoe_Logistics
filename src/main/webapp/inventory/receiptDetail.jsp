@@ -56,9 +56,18 @@
 		
 	}
 	
-	
-	
-	
+    if(msg != null){
+%>
+
+    <script type="text/javascript">
+        alert("<%=msg%>");
+        location.href = "<%=url%>";
+    </script>
+
+<%
+return;
+    }
+    
 	
 	//입고 상세 조회 및 상품·창고·수량 검수
 	//관리자 조회 / 담당 창고 관리자 조회·검수
@@ -94,21 +103,39 @@
 	4. 발주 8번으로 정상 입고를 확인하고 같은 발주를 재요청해 재고와 입고 이력이 추가로 반영되지 않는지 확인한다.
 	*/
 	
-	
+	//발주 번호를 이제 받으면 유효성 검사할거임
+	// 발주 번호 유효성 검사
+	long po_id = 0;
+
+	try {
+		po_id = Long.parseLong(request.getParameter("po_id"));
+
+		if (po_id <= 0) {
+			msg = "잘못된 발주 번호입니다";
+			url = getContextPath + "/inventory/receiptList.jsp";
+		}
+
+	} catch (Exception e) {
+		msg = "잘못된 발주 번호입니다";
+		url = getContextPath + "/inventory/receiptList.jsp";
+	}
 	
 	
 	
 %>
-<%@ include file="/common/top.jsp" %>
-	receiptDetail.jsp<br>
-	<!-- 테이블이나 이런 html -->
-	<table border="1">
 	
-	</table>
+	
+	
+<%@ include file="/common/top.jsp" %>
+
+receiptDetail.jsp<br>
+
+<!-- 입고 상세정보 출력 -->
+
+<table border="1">
+
+</table>
+
+<!-- 창고 관리자 전용 검수 입력 및 입고 확정 영역 -->
 
 <%@ include file="/common/bottom.jsp" %>
-
-<script type="text/javascript">
-	alert("<%=msg%>");
-	location.href = "<%=url%>";
-</script>
