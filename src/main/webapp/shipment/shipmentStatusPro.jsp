@@ -1,3 +1,4 @@
+<%@page import="purchase.dao.PurchaseOrderDAO"%>
 <%@page import="shipment.dao.ShipmentDAO"%>
 <%@ page language="java" contentType="text/html; charset=UTF-8"
     pageEncoding="UTF-8"%>
@@ -47,6 +48,11 @@ if(check.equals("1")) {
 	int cnt = shipdao.insertShipment(shipbean);
 	
 	if(cnt == 1) {
+		
+		
+		PurchaseOrderDAO purchaseorderdao = PurchaseOrderDAO.getInstance();
+		
+		purchaseorderdao.updateShipment(shipbean.getPo_id());
 		
 		response.sendRedirect("shipmentList.jsp");
 	} else {

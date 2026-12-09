@@ -576,41 +576,41 @@ public class PurchaseOrderDAO {
 	}
 
 	// 11. 납품 일정 조회 (목록·상세 조회 getOrderList / getOrderDetail 공통 사용)
-	
+
 	// 변경 전 납품 예정일 조회 및 발주 행 잠금
 	public Timestamp getExpectedDate(Connection conn, long po_id)
-	        throws SQLException {
+			throws SQLException {
 
-	    PreparedStatement pstmt = null;
-	    ResultSet rs = null;
+		PreparedStatement pstmt = null;
+		ResultSet rs = null;
 
-	    Timestamp expectedAt = null;
+		Timestamp expectedAt = null;
 
-	    String sql = "select expected_at from purchase_orders "
-	               + "where po_id=? for update";
+		String sql = "select expected_at from purchase_orders "
+				+ "where po_id=? for update";
 
-	    try {
-	        pstmt = conn.prepareStatement(sql);
-	        pstmt.setLong(1, po_id);
+		try {
+			pstmt = conn.prepareStatement(sql);
+			pstmt.setLong(1, po_id);
 
-	        rs = pstmt.executeQuery();
+			rs = pstmt.executeQuery();
 
-	        if (rs.next()) {
-	            expectedAt = rs.getTimestamp("expected_at");
-	        }
+			if (rs.next()) {
+				expectedAt = rs.getTimestamp("expected_at");
+			}
 
-	    } finally {
-	        try {
-	            if (rs != null) rs.close();
-	        } finally {
-	            if (pstmt != null) pstmt.close();
-	        }
-	    }
+		} finally {
+			try {
+				if (rs != null) rs.close();
+			} finally {
+				if (pstmt != null) pstmt.close();
+			}
+		}
 
-	    return expectedAt;
+		return expectedAt;
 	}
-	
-	
+
+
 	// 12. 납품 일정 변경 (추가: 관리자 전용, 트랜잭션 conn 공유)
 	public int updateExpectedDate(Connection conn, long po_id, Timestamp new_expected_at) throws SQLException {
 		PreparedStatement pstmt = null;
@@ -627,62 +627,62 @@ public class PurchaseOrderDAO {
 			if (pstmt != null) pstmt.close();
 		}
 	}//updateExpectedDate
-	
+
 	// 13. 발송 완료 상태 변경 (역할 4 배송 모듈 연동: PREPARING -> SHIPPED)
 	// 호출자가 전달한 트랜잭션 Connection에서 실행 (commit/rollback은 호출자가 처리)
-		public int shipOrder(Connection conn, long po_id) throws SQLException {
-			if (conn == null || po_id <= 0) {
-				return 0;
-			}
-			PreparedStatement pstmt = null;
-			String sql = "update purchase_orders "
-					+ "set order_status='SHIPPED' "
-					+ "where po_id=? and order_status='PREPARING'";
-			try {
-				pstmt = conn.prepareStatement(sql);
-				pstmt.setLong(1, po_id);
-				return pstmt.executeUpdate();
-			} finally {
-				if (pstmt != null) pstmt.close();
-			}
+	public int shipOrder(Connection conn, long po_id) throws SQLException {
+		if (conn == null || po_id <= 0) {
+			return 0;
 		}
+		PreparedStatement pstmt = null;
+		String sql = "update purchase_orders "
+				+ "set order_status='SHIPPED' "
+				+ "where po_id=? and order_status='PREPARING'";
+		try {
+			pstmt = conn.prepareStatement(sql);
+			pstmt.setLong(1, po_id);
+			return pstmt.executeUpdate();
+		} finally {
+			if (pstmt != null) pstmt.close();
+		}
+	}
 
-		// 14. 재배송 상태 복원 (역할 4 재배송 모듈 연동: shipped -> preparing)
-		public int restorePreparingForRedelivery(Connection conn, long po_id) throws SQLException {
-			if (conn == null || po_id <= 0) {
-				return 0;
-			}
-			PreparedStatement pstmt = null;
-			String sql = "update purchase_orders "
-					+ "set order_status='PREPARING' "
-					+ "where po_id=? and order_status='SHIPPED'";
-			try {
-				pstmt = conn.prepareStatement(sql);
-				pstmt.setLong(1, po_id);
-				return pstmt.executeUpdate();
-			} finally {
-				if (pstmt != null) pstmt.close();
-			}
+	// 14. 재배송 상태 복원 (역할 4 재배송 모듈 연동: shipped -> preparing)
+	public int restorePreparingForRedelivery(Connection conn, long po_id) throws SQLException {
+		if (conn == null || po_id <= 0) {
+			return 0;
 		}
+		PreparedStatement pstmt = null;
+		String sql = "update purchase_orders "
+				+ "set order_status='PREPARING' "
+				+ "where po_id=? and order_status='SHIPPED'";
+		try {
+			pstmt = conn.prepareStatement(sql);
+			pstmt.setLong(1, po_id);
+			return pstmt.executeUpdate();
+		} finally {
+			if (pstmt != null) pstmt.close();
+		}
+	}
 
-		// 15. 입고 완료 상태 변경 (역할 5 입고 모듈 연동: shipped -> received)
-		// 호출자가 전달한 트랜잭션 Connection에서 실행 (commit/rollback은 호출자가 처리)
-		public int receiveOrder(Connection conn, long po_id) throws SQLException {
-			if (conn == null || po_id <= 0) {
-				return 0;
-			}
-			PreparedStatement pstmt = null;
-			String sql = "update purchase_orders "
-					+ "set order_status='RECEIVED' "
-					+ "where po_id=? and order_status='SHIPPED'";
-			try {
-				pstmt = conn.prepareStatement(sql);
-				pstmt.setLong(1, po_id);
-				return pstmt.executeUpdate();
-			} finally {
-				if (pstmt != null) pstmt.close();
-			}
+	// 15. 입고 완료 상태 변경 (역할 5 입고 모듈 연동: shipped -> received)
+	// 호출자가 전달한 트랜잭션 Connection에서 실행 (commit/rollback은 호출자가 처리)
+	public int receiveOrder(Connection conn, long po_id) throws SQLException {
+		if (conn == null || po_id <= 0) {
+			return 0;
 		}
+		PreparedStatement pstmt = null;
+		String sql = "update purchase_orders "
+				+ "set order_status='RECEIVED' "
+				+ "where po_id=? and order_status='SHIPPED'";
+		try {
+			pstmt = conn.prepareStatement(sql);
+			pstmt.setLong(1, po_id);
+			return pstmt.executeUpdate();
+		} finally {
+			if (pstmt != null) pstmt.close();
+		}
+	}
 
 	// 활동 로그 저장 (추가: 승인·반려·거절·취소·종료·일정 변경 트랜잭션 공용)
 	public int insertActivityLog(Connection conn, String user_id, String action, String target_type, String target_id, String description) throws SQLException {
@@ -881,23 +881,23 @@ public class PurchaseOrderDAO {
 			e.printStackTrace();
 		}
 	}
-	
+
 	//배송 안된 물품 조회를 위함 함수
 	public ArrayList<PurchaseOrderBean> selectNotShipment() {
 		ArrayList<PurchaseOrderBean> lists = new ArrayList<PurchaseOrderBean>();
-		
+
 		Connection conn = null;
 		PreparedStatement pstmt = null;
 		ResultSet rs = null;
-		
+
 		try {
 			conn = DBConnection.getInstance().getConnection();
-			
-			String sql = "select po_id from purchase_orders where order_status = 'REQUESTED'";
-			
+
+			String sql = "select po_id from purchase_orders where order_status = 'APPROVED'";
+
 			pstmt = conn.prepareStatement(sql);
 			rs = pstmt.executeQuery();
-			
+
 			while(rs.next()) {
 				PurchaseOrderBean bean = new PurchaseOrderBean();
 				bean.setPo_id(rs.getLong(1));
@@ -906,19 +906,48 @@ public class PurchaseOrderDAO {
 		} catch (SQLException e) {
 			e.printStackTrace();
 		} finally {
-				try {
-					if(rs!=null)
+			try {
+				if(rs!=null)
 					rs.close();
-					if(pstmt!=null)
+				if(pstmt!=null)
 					pstmt.close();
-					if(conn!=null)
+				if(conn!=null)
 					conn.close();
-				} catch (SQLException e) {
-					e.printStackTrace();
-				}
+			} catch (SQLException e) {
+				e.printStackTrace();
+			}
 		}
-		
-		
+
+
 		return lists;
+	}
+
+	public void updateShipment(long po_id) {
+
+		Connection conn = null;
+		PreparedStatement pstmt = null;
+
+		String sql = "update purchase_orders set order_status = 'PREPARING' where po_id = ?";
+
+		try {
+			conn = DBConnection.getInstance().getConnection();
+
+			pstmt = conn.prepareStatement(sql);
+			pstmt.setLong(1, po_id);
+
+			pstmt.executeUpdate();
+		} catch (SQLException e) {
+			e.printStackTrace();
+		} finally {
+			try {
+				if(pstmt!=null)
+					pstmt.close();
+				if(conn!=null)
+					conn.close();
+			} catch (SQLException e) {
+				e.printStackTrace();
+			}
+		}
+
 	}
 }
