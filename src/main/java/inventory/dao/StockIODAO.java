@@ -46,7 +46,72 @@ public class StockIODAO {
     // 입고 대상 목록 조회
     
     // 담당 창고 입고 상세 조회
+	public ReceiptBean getReceiptDetailByStorage(long po_id , long storage_id) {
+		Connection conn = null;
+		PreparedStatement pstmt = null;
+		ResultSet rs = null;
+		
+		ReceiptBean rb = null;
+		
+		String sql = "SELECT po.po_id, po.storage_id, po.product_id, "
+		           + "po.order_quantity, po.order_status, "
+		           + "sh.shipment_id, sh.shipment_status, "
+		           + "sh.tracking_number, sh.delivered_at, "
+		           + "p.product_name, st.storage_name "
+		           + "FROM purchase_orders po "
+		           + "JOIN shipments sh ON po.po_id = sh.po_id "
+		           + "JOIN products p ON po.product_id = p.product_id "
+		           + "JOIN storage st ON po.storage_id = st.storage_id "
+		           + "WHERE po.po_id = ? "
+		           + "AND po.storage_id = ? "
+		           + "AND po.order_status = 'SHIPPED' "
+		           + "AND sh.shipment_status = 'DELIVERED' "
+		           + "AND sh.cancelled_at IS NULL "
+		           + "AND NOT EXISTS ( "
+		           + "    SELECT 1 FROM stock_io io "
+		           + "    WHERE io.po_id = po.po_id "
+		           + "    AND io.io_type = 'IN' "
+		           + ")";
+		
+		try {
+			conn = DBConnection.getInstance().getConnection();
+			pstmt = conn.prepareStatement(sql);
+			
+			pstmt.setLong(1, po_id);
+			pstmt.setLong(2, storage_id);
+			
+			rs = pstmt.executeQuery();
+			
+			if(rs.next()) {
+				rb = new ReceiptBean();
+				
+				rb = makeReceiptBean(rs);
+			}
+			
+		}catch(Exception e) {
+			e.printStackTrace();
+		}finally {
+			try {
+				if(rs != null) {
+					rs.close();
+				}
+				if(pstmt != null) {
+					pstmt.close();
+				}
+				if(conn != null) {
+					conn.close();
+				}
+			}catch(SQLException e) {
+				e.printStackTrace();
+			}
+		}
+		
+		
+		return rb;
+	} //getReceiptDetailByStorage
     
+	
+	
     // 입고 상세 조회
     public ReceiptBean getReceiptDetail(long po_id){
     	Connection conn = null;
@@ -111,7 +176,7 @@ public class StockIODAO {
     } // getReceiptDetail
 	
     // 입고 검수
-
+    
     // 중복 입고 검사
 
     // 입고 확정

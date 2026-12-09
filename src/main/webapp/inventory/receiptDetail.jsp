@@ -3,6 +3,7 @@
 <%@page import="common.AuthCheck"%>
 <%@page import="inventory.bean.ReceiptBean"%>
 <%@page import="inventory.dao.StockIODAO"%>
+<%@page import="common.HtmlUtil"%>
 <%@ page language="java" contentType="text/html; charset=UTF-8"
     pageEncoding="UTF-8"%>
 
@@ -57,20 +58,6 @@
 		}
 		
 	}
-	
-    if(msg != null){
-%>
-
-    <script type="text/javascript">
-        alert("<%=msg%>");
-        location.href = "<%=url%>";
-    </script>
-
-<%
-return;
-    }
-    
-	
 	//입고 상세 조회 및 상품·창고·수량 검수
 	//관리자 조회 / 담당 창고 관리자 조회·검수
 	// 관리자는 조회만 가능하고 / 해당 담당 창고 관리자는 조회 및 검수 까지 가능하다
@@ -109,17 +96,20 @@ return;
 	// 발주 번호 유효성 검사
 	long po_id = 0;
 
-	try {
-		po_id = Long.parseLong(request.getParameter("po_id"));
+	// 이전 검사에서 문제가 없는 경우에만 실행
+	if(msg == null){
+	    try {
+	        po_id = Long.parseLong(request.getParameter("po_id"));
 
-		if (po_id <= 0) {
-			msg = "잘못된 발주 번호입니다";
-			url = getContextPath + "/inventory/receiptList.jsp";
-		}
+	        if(po_id <= 0){
+	            msg = "잘못된 발주 번호입니다";
+	            url = getContextPath + "/inventory/receiptList.jsp";
+	        }
 
-	} catch (Exception e) {
-		msg = "잘못된 발주 번호입니다";
-		url = getContextPath + "/inventory/receiptList.jsp";
+	    } catch(Exception e){
+	        msg = "잘못된 발주 번호입니다";
+	        url = getContextPath + "/inventory/receiptList.jsp";
+	    }
 	}
 	
 	//입고 상세조회
@@ -127,35 +117,159 @@ return;
 	
 	ReceiptBean rb = null;
 	
-	//관리자인 경우 전체창고 의 입고 상세 조회 가능함
-	if(AuthCheck.hasPermission(user_id, 1)){
-		rb = stockDao.getReceiptDetail(po_id);
+	// 이전 검사에서 문제가 없는 경우에만 조회
+	if(msg == null){
+
+	    // 관리자
+	    if(AuthCheck.hasPermission(user_id, 1)){
+	        rb = stockDao.getReceiptDetail(po_id);
+	    }
+
+	    // 담당 창고 관리자
+	    else if(AuthCheck.hasPermission(user_id, 3) && sbean != null){
+	        rb = stockDao.getReceiptDetailByStorage( po_id, sbean.getStorage_id());
+	    }
+
+	    // 조회 실패
+	    if(rb == null){
+	        msg = "조회 가능한 입고 대상이 없습니다";
+	        url = getContextPath + "/inventory/receiptList.jsp";
+	    }
 	}
 	
-	//담당 창고 관리자인 경우 담당 창고의 입고 상세 조회만 가능함
-	else if(AuthCheck.hasPermission(user_id, 3)){
-		//stockDao 안에 담당 창고 입고 상세 조회 만들어서 조회해야함 
-		
-		
-	}
-	
-	//입고 상세조회 실패
-	
+    if(msg != null){
+%>
+
+    <script type="text/javascript">
+        alert("<%=msg%>");
+        location.href = "<%=url%>";
+    </script>
+
+<%
+		return;
+    }
 	
 %>
-	
-	
-	
 <%@ include file="/common/top.jsp" %>
 
-receiptDetail.jsp<br>
-
-<!-- 입고 상세정보 출력 -->
+<h2>입고 상세정보</h2>
 
 <table border="1">
+    <tr>
+        <th>발주 번호</th>
+        <td><%=rb.getPo_id()%></td>
+    </tr>
 
+    <tr>
+        <th>상품 번호</th>
+        <td><%=rb.getProduct_id()%></td>
+    </tr>
+
+    <tr>
+        <th>상품명</th>
+        <td><%=HtmlUtil.escape(rb.getProduct_name())%></td>
+    </tr>
+
+    <tr>
+        <th>창고 번호</th>
+        <td><%=rb.getStorage_id()%></td>
+    </tr>
+
+    <tr>
+        <th>창고명</th>
+        <td><%=HtmlUtil.escape(rb.getStorage_name())%></td>
+    </tr>
+
+    <tr>
+        <th>발주 수량</th>
+        <td><%=rb.getOrder_quantity()%></td>
+    </tr>
+
+    <tr>
+        <th>발주 상태</th>
+        <td><%=HtmlUtil.escape(rb.getOrder_status())%></td>
+    </tr>
+
+    <tr>
+        <th>배송 번호</th>
+        <td><%=rb.getShipment_id()%></td>
+    </tr>
+
+    <tr>
+        <th>배송 상태</th>
+        <td><%=HtmlUtil.escape(rb.getShipment_status())%></td>
+    </tr>
+
+    <tr>
+        <th>운송장 번호</th>
+        <td><%=HtmlUtil.escape(rb.getTracking_number())%></td>
+    </tr>
+
+    <tr>
+        <th>배송 완료 시각</th>
+        <td><%=rb.getDelivered_at()%></td>
+    </tr>
 </table>
 
-<!-- 창고 관리자 전용 검수 입력 및 입고 확정 영역 -->
+<br>
+
+<!-- 담당 창고 관리자 전용 검수 화면 -->
+<%
+    if(AuthCheck.hasPermission(user_id, 3)){
+%>
+
+<h2>입고 검수</h2>
+
+<form action="receiptConfirmPro.jsp" method="post">
+
+    <!-- 검수 대상 발주 번호 전달 -->
+    <input type="hidden" name="po_id" value="<%=rb.getPo_id()%>">
+
+    <table border="1">
+
+        <tr>
+            <th>검수 항목</th>
+            <th>발주 정보</th>
+            <th>실제 도착 정보</th>
+        </tr>
+
+        <tr>
+            <th>상품 번호</th>
+            <td><%=rb.getProduct_id()%></td>
+            <td>
+                <input type="number" name="actual_product_id" min="1" required>
+            </td>
+        </tr>
+
+        <tr>
+            <th>창고 번호</th>
+            <td><%=rb.getStorage_id()%></td>
+            <td>
+                <input type="number" name="actual_storage_id" min="1" required>
+            </td>
+        </tr>
+
+        <tr>
+            <th>수량</th>
+            <td><%=rb.getOrder_quantity()%></td>
+            <td>
+                <input type="number" name="actual_quantity" min="0" required>
+            </td>
+        </tr>
+
+    </table>
+
+    <br>
+
+    <input type="submit" value="검수 및 입고 확정">
+
+</form>
+
+<%
+    }
+%>
+
+<input type="button" value="목록으로"
+    onclick="location.href='receiptList.jsp'">
 
 <%@ include file="/common/bottom.jsp" %>
