@@ -102,6 +102,79 @@ public class StorageDAO {
 
 		return lists;
 	}
+	
+    // 창고명 및 운영 상태 검색
+    public ArrayList<StorageBean> searchStorageDAO(String keyword, String storageStatus) {
+
+        ArrayList<StorageBean> lists = new ArrayList<StorageBean>();
+
+        Connection conn = null;
+        PreparedStatement pstmt = null;
+        ResultSet rs = null;
+
+        StringBuilder sql = new StringBuilder(
+            "select storage_id, storage_name, address, phone, status "
+          + "from storage where 1=1 "
+        );
+
+        if (keyword != null && !keyword.trim().equals("")) {
+            sql.append("and storage_name like ? ");
+        }
+        if ("Y".equals(storageStatus) || "N".equals(storageStatus)) {
+            sql.append("and status = ? ");
+        }
+
+        sql.append("order by storage_id");
+
+        try {
+            conn = DBConnection.getInstance().getConnection();
+            pstmt = conn.prepareStatement(sql.toString());
+
+            int idx = 1;
+
+            if (keyword != null && !keyword.trim().equals("")) {
+                pstmt.setString(idx++, "%" + keyword.trim() + "%");
+            }
+            if ("Y".equals(storageStatus) || "N".equals(storageStatus)) {
+                pstmt.setString(idx++, storageStatus);
+            }
+
+            rs = pstmt.executeQuery();
+
+            while (rs.next()) {
+
+                StorageBean sbean = new StorageBean();
+
+                sbean.setStorage_id(rs.getLong("storage_id"));
+                sbean.setStorage_name(rs.getString("storage_name"));
+                sbean.setAddress(rs.getString("address"));
+                sbean.setPhone(rs.getString("phone"));
+                sbean.setStatus(rs.getString("status"));
+
+                lists.add(sbean);
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        } finally {
+            try {
+                if (rs != null) rs.close();
+            } catch (SQLException e) {
+                e.printStackTrace();
+            }
+            try {
+                if (pstmt != null) pstmt.close();
+            } catch (SQLException e) {
+                e.printStackTrace();
+            }
+            try {
+                if (conn != null) conn.close();
+            } catch (SQLException e) {
+                e.printStackTrace();
+            }
+        }
+        return lists;
+    } // 창고명 및 운영 상태 검색
+
 
 	// 창고 정보 수정
     public int updateStorage(StorageBean bean) {
@@ -184,6 +257,75 @@ public class StorageDAO {
             }
         }
         return cnt;
+    }
+    
+    // 창고 번호, 창고명 및 운영 상태 검색
+    public ArrayList<StorageBean> searchStorage(String keyword, String status) {
+
+        Connection conn = null;
+        PreparedStatement pstmt = null;
+        ResultSet rs = null;
+
+        ArrayList<StorageBean> lists = new ArrayList<StorageBean>();
+
+        StringBuilder sql = new StringBuilder(
+            "select * from storage where 1=1 "
+        );
+
+        if (keyword != null && !keyword.trim().equals("")) {
+            sql.append(
+                "and (to_char(storage_id) like ? "
+              + "or upper(storage_name) like upper(?)) "
+            );
+        }
+
+        if ("Y".equals(status) || "N".equals(status)) {
+            sql.append("and status = ? ");
+        }
+        
+        sql.append("order by storage_id");
+
+        try {
+            conn = DBConnection.getInstance().getConnection();
+            pstmt = conn.prepareStatement(sql.toString());
+
+            int idx = 1;
+
+            if (keyword != null && !keyword.trim().equals("")) {
+                pstmt.setString(idx++, "%" + keyword.trim() + "%");
+                pstmt.setString(idx++, "%" + keyword.trim() + "%");
+            }
+
+            if ("Y".equals(status) || "N".equals(status)) {
+                pstmt.setString(idx++, status);
+            }
+
+            rs = pstmt.executeQuery();
+
+            while (rs.next()) {
+
+                StorageBean bean = new StorageBean();
+
+                bean.setStorage_id(rs.getLong("storage_id"));
+                bean.setStorage_name(rs.getString("storage_name"));
+                bean.setAddress(rs.getString("address"));
+                bean.setPhone(rs.getString("phone"));
+                bean.setStatus(rs.getString("status"));
+
+                lists.add(bean);
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        } finally {
+            try {
+                if (rs != null) rs.close();
+                if (pstmt != null) pstmt.close();
+                if (conn != null) conn.close();
+            } catch (SQLException e) {
+                e.printStackTrace();
+            }
+        }
+        return lists;
     }
 
 	// 창고 상세와 사용자 소속 창고 조회에 공통 사용

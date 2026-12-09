@@ -1,79 +1,137 @@
-<%@page import="common.AuthCheck"%>
-<%@page import="common.HtmlUtil"%>
-<%@page import="masterdata.bean.StorageBean"%>
-<%@page import="java.util.ArrayList"%>
-<%@page import="masterdata.dao.StorageDAO"%>
+<%@ page import="common.AuthCheck" %>
+<%@ page import="common.HtmlUtil" %>
+<%@ page import="masterdata.bean.StorageBean" %>
+<%@ page import="java.util.ArrayList" %>
+<%@ page import="masterdata.dao.StorageDAO" %>
 <%@ page language="java" contentType="text/html; charset=UTF-8"
-    pageEncoding="UTF-8"%>
+    pageEncoding="UTF-8" %>
+
 <%
-	// 목록 조회 전에 로그인과 관리자 권한 확인
-	String loginUserId = (String) session.getAttribute("user_id");
-	if (loginUserId == null || loginUserId.isBlank()) {
-		response.sendRedirect(request.getContextPath() + "/user/login.jsp");
-		return;
-	}
-	if (!AuthCheck.hasPermission(loginUserId, 1)) {
-		response.sendError(403);
-		return;
-	}
+    request.setCharacterEncoding("UTF-8");
 
-	StorageDAO storagedao = StorageDAO.getInstance();
+    // 로그인 및 관리자 권한 확인
+    String loginUserId = (String) session.getAttribute("user_id");
 
-	ArrayList<StorageBean> lists = storagedao.selectStorageDAO();
-%> 
-<%@ include file="/common/top.jsp" %> 
+    if (loginUserId == null || loginUserId.isBlank()) {
+        response.sendRedirect(request.getContextPath() + "/user/login.jsp");
+        return;
+    }
+
+    if (!AuthCheck.hasPermission(loginUserId, 1)) {
+        response.sendError(403);
+        return;
+    }
+
+    // 검색 조건 받기
+    String keyword = request.getParameter("keyword");
+    String status = request.getParameter("status");
+
+    if (keyword == null) {
+        keyword = "";
+    }
+
+    if (status == null ||
+        (!status.equals("Y") && !status.equals("N"))) {
+        status = "";
+    }
+
+    StorageDAO storagedao = StorageDAO.getInstance();
+
+    // 창고 번호 또는 창고 이름, 운영 상태 검색
+    ArrayList<StorageBean> lists =
+        storagedao.searchStorage(keyword, status);
+%>
+
+<%@ include file="/common/top.jsp" %>
 
 <h2>창고 목록</h2>
-<div style="margin-bottom:15px;">
-    <a href="storageForm.jsp?mode=insert" class="btn">
+
+<form method="get" action="storageList.jsp" class="toolbar">
+
+    <input type="text" name="keyword"
+        value="<%= HtmlUtil.escape(keyword) %>"
+        placeholder="창고 번호 / 창고 이름 검색"
+        style="width: 260px;">
+
+    <select name="status">
+
+        <option value=""
+            <%= "".equals(status) ? "selected" : "" %>>
+            전체 상태
+        </option>
+
+        <option value="Y"
+            <%= "Y".equals(status) ? "selected" : "" %>>
+            운영 중
+        </option>
+
+        <option value="N"
+            <%= "N".equals(status) ? "selected" : "" %>>
+            운영 중지
+        </option>
+
+    </select>
+
+    <button type="submit" class="btn line">검색</button>
+
+    <a href="storageList.jsp" class="btn line">초기화</a>
+
+    <a href="storageForm.jsp?mode=insert"
+        class="btn" style="margin-left: auto;">
         + 창고 등록
     </a>
-</div>
-<!--
 
-창고 조회
+</form>
 
-create table storage (
-    storage_id number(10) primary key,
-    storage_name varchar2(300) not null,
-    address varchar2(750) not null,
-    phone varchar2(20),
-    status char(1) default 'Y' not null
-        check (status in ('Y', 'N'))
-); 창고 테이블 값
+<br>
 
-insert into storage values (storage_seq.nextval, '테스트 제1창고', '가상 창고 주소 A', '000-2000-0001', 'Y');
-insert into storage values (storage_seq.nextval, '테스트 제2창고', '가상 창고 주소 B', '000-2000-0002', 'Y');
-insert into storage values (storage_seq.nextval, '테스트 운영중지 창고', '가상 창고 주소 C', '000-2000-0003', 'N');
-창고 insert 값
- -->
-  
-<table border = "1">
+조회된 창고 <%= lists.size() %>개
 
+<table border="1">
 
-	<tr>
-		<th>창고 번호</th>
-		<th>창고 이름</th>
-		<th>창고 주소</th>
-		<th>창고 전화 번호</th>
-		<th>창고 상태</th>
-	</tr>
-	<%
-		for(StorageBean bean : lists) {
-			%>
-			
-			<tr>
-			
-			<td><%=bean.getStorage_id() %></td>
-			<td><a href="storageDetail.jsp?storage_id=<%=bean.getStorage_id()%>"><%=HtmlUtil.escape(bean.getStorage_name())%></a></td>
-			<td><%=HtmlUtil.escape(bean.getAddress())%></td>
-			<td><%=HtmlUtil.escape(bean.getPhone())%></td>
-			<td><%=HtmlUtil.escape(bean.getStatus())%></td>
-			
-			</tr>
-			<%
-		}
-	%>
+    <tr>
+        <th>창고 번호</th>
+        <th>창고 이름</th>
+        <th>창고 주소</th>
+        <th>창고 전화번호</th>
+        <th>창고 상태</th>
+    </tr>
+    <% if (lists.size() == 0) { %>
+        <tr>
+            <td colspan="5" align="center">
+                조회된 창고가 없습니다.
+            </td>
+        </tr>
+    <% } else {
+        for (StorageBean bean : lists) { %>
 
+        <tr>
+
+            <td>
+                <%= bean.getStorage_id() %>
+            </td>
+
+            <td>
+                <a href="storageDetail.jsp?storage_id=<%= bean.getStorage_id() %>">
+                    <%= HtmlUtil.escape(bean.getStorage_name()) %>
+                </a>
+            </td>
+
+            <td>
+                <%= HtmlUtil.escape(bean.getAddress()) %>
+            </td>
+
+            <td>
+                <%= bean.getPhone() == null
+                    ? "미등록" : HtmlUtil.escape(bean.getPhone()) %>
+            </td>
+
+            <td>
+                <%= "Y".equals(bean.getStatus())
+                    ? "운영 중" : "운영 중지" %>
+            </td>
+        </tr>
+    <%  }
+    } %>
 </table>
 <%@ include file="/common/bottom.jsp" %>

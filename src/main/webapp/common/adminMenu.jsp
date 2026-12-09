@@ -38,5 +38,12 @@
 			<input type="button" value="상품 관리" onclick="location.href='<%=request.getContextPath()%>/masterdata/productList.jsp'">
 		</td>
 	</tr>
+	
+	<tr>
+    	<td align="center" colspan="2" height="100">
+        <input type="button" value="발주 관리"
+            onclick="location.href='<%=request.getContextPath()%>/purchase/orderList.jsp'">
+    	</td>
+	</tr>
 </table>
 <%@ include file="/common/bottom.jsp" %>
