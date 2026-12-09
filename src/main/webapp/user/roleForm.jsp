@@ -199,7 +199,7 @@
 
                 <button type="reset" class="btn line" onclick="setTimeout(changePermission, 0);">초기화</button>
 
-                <a href="userList.jsp" class="btn line">취소</a>
+                <a href="roleList.jsp" class="btn line">취소</a>
             </td>
         </tr>
     </table>

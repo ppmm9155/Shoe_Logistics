@@ -111,13 +111,41 @@
         return;
     }
 
-    // 전달받은 데이터 확인 (테스트용)
-    System.out.println("변경 요청 관리자 : " + loginUserId);
-    System.out.println("변경 대상 사용자 : " + user_id);
-    System.out.println("기존 권한 : " + ub.getPermission());
-    System.out.println("변경할 권한 : " + permission);
-    System.out.println("공급업체 번호 : " + supply_id);
-    System.out.println("창고 번호 : " + storage_id);
-
-    // TODO : 권한 및 소속 변경 DAO 연결
+    // 권한 및 소속 변경
+    int cnt = udao.updateRole(loginUserId, user_id, permission,supply_id, storage_id);
+    
+    if(cnt == 1){
+        msg = "권한 및 소속이 변경되었습니다.";
+    }else if(cnt == 0){
+        msg = "변경 대상 또는 소속 정보가 올바르지 않습니다.";
+    }else if(cnt == -2){
+        msg = "본인의 권한은 변경할 수 없습니다.";
+    }else if(cnt == -3){
+        msg = "관리자 권한이 없습니다.";
+    }else{
+        msg = "권한 및 소속 변경에 실패했습니다.";
+    }
 %>
+
+<script type="text/javascript">
+    alert("<%=msg%>");
+
+    <% if(cnt == 1){ %>
+        location.href = "roleList.jsp";
+    <% }else{ %>
+        history.back();
+    <% } %>
+</script>
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
