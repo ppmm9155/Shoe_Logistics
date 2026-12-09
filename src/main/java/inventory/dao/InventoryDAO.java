@@ -17,11 +17,11 @@ public class InventoryDAO {
 		return instance;
 	}
 
-	// 초기 재고 행 생성
+	// 1.초기 재고 행 생성
 
-	// 전체 재고 조회
+	// 2.전체 재고 조회
 
-	// 창고별 재고 조회
+	// 3.창고별 재고 조회
 
 	public ArrayList<InventoryBean> selectInvenByStorage(String storage_id) {
 		ArrayList<InventoryBean> lists = new ArrayList<InventoryBean>();
@@ -74,16 +74,69 @@ public class InventoryDAO {
 		return lists;
 	}
 
-	// 상품별 재고 상세 조회
+	// 4.상품별 재고 상세 조회
 
-	// 부족 재고 조회
+	// 5.부족 재고 조회
 
-	// 안전 재고 기준 변경
+	// 6.안전 재고 기준 변경
 
-	// 입고에 따른 재고 증가
+	// 7.입고에 따른 재고 증가
 
-	// 출고에 따른 재고 감소
+	
+	// 8.출고에 따른 재고 감소
+		public int decreaseInventoryForOutbound(Connection conn, long storage_id, long product_id, long outbound_quantity) throws SQLException {
+			PreparedStatement pstmt = null;
+			String sql = "update inventory "
+					   + "set quantity = quantity - ?, updated_at = sysdate "
+					   + "where storage_id = ? and product_id = ? and quantity >= ?";
 
-	// 출고 가능 수량 검사
+			try {
+				pstmt = conn.prepareStatement(sql);
 
+				pstmt.setLong(1, outbound_quantity);
+				pstmt.setLong(2, storage_id);
+				pstmt.setLong(3, product_id);
+				pstmt.setLong(4, outbound_quantity);
+
+				return pstmt.executeUpdate();
+			} finally {
+				if (pstmt != null) {
+					pstmt.close();
+				}
+			}
+		}//decreaseInventoryForOutbound
+
+		// 9.출고 가능 수량 검사
+		public long getAvailableQuantity(long storage_id, long product_id) {
+			Connection conn = null;
+			PreparedStatement pstmt = null;
+			ResultSet rs = null;
+
+			long quantity = -1;
+
+			String sql = "select quantity from inventory where storage_id = ? and product_id = ?";
+
+			try {
+				conn = DBConnection.getInstance().getConnection();
+				pstmt = conn.prepareStatement(sql);
+				pstmt.setLong(1, storage_id);
+				pstmt.setLong(2, product_id);
+
+				rs = pstmt.executeQuery();
+				if (rs.next()) {
+					quantity = rs.getLong("quantity");
+				}
+			} catch (SQLException e) {
+				e.printStackTrace();
+			} finally {
+				try {
+					if (rs != null) rs.close();
+					if (pstmt != null) pstmt.close();
+					if (conn != null) conn.close();
+				} catch (SQLException e) {
+					e.printStackTrace();
+				}
+			}
+			return quantity;
+		}//getAvailableQuantity
 }
