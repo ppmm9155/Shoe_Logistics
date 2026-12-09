@@ -150,34 +150,60 @@
 </table>
 
 <br>
+<div class="toolbar">
 
-<form action="userForm.jsp" method="get">
-    <input type="hidden" name="user_id"
-        value="<%=HtmlUtil.escape(ub.getUser_id())%>">
-    <input type="submit" value="정보 수정">
-</form>
+	<form action="userForm.jsp" method="post">
+		<input type="hidden" name="user_id"
+			value="<%=HtmlUtil.escape(ub.getUser_id())%>"> <input
+			type="submit" value="정보 수정">
+	</form>
 
-<% if ("Y".equals(ub.getStatus()) && !loginUserId.equals(ub.getUser_id())) { %>
-<form action="userDeactivatePro.jsp" method="post"
-    onsubmit="return confirm('이 계정을 비활성화하시겠습니까?');">
-    <input type="hidden" name="user_id"
-        value="<%=HtmlUtil.escape(ub.getUser_id())%>">
-    <input type="submit" value="계정 비활성화">
-</form>
-<% } else if ("N".equals(ub.getStatus())) { %>
+	<%
+	if ("Y".equals(ub.getStatus()) && !loginUserId.equals(ub.getUser_id())) {
+	%>
 
-<form action="userActivatePro.jsp" method="post"
-    onsubmit="return confirm('이 계정을 활성화하시겠습니까?');">
+	<form action="roleForm.jsp" method="post">
+		<input type="hidden" name="user_id"
+			value="<%=HtmlUtil.escape(ub.getUser_id())%>"> <input
+			type="submit" value="권한 및 소속 변경">
+	</form>
 
-    <input type="hidden" name="user_id"
-        value="<%=HtmlUtil.escape(ub.getUser_id())%>">
+	<%
+	}
+	%>
 
-    <input type="submit" value="계정 활성화">
 
-</form>
-<% } else if (loginUserId.equals(ub.getUser_id())) { %>
-<p>현재 로그인한 계정은 비활성화할 수 없습니다.</p>
-<% } %>
+	<%
+	if ("Y".equals(ub.getStatus()) && !loginUserId.equals(ub.getUser_id())) {
+	%>
+	<form action="userDeactivatePro.jsp" method="post"
+		onsubmit="return confirm('이 계정을 비활성화하시겠습니까?');">
+		<input type="hidden" name="user_id"
+			value="<%=HtmlUtil.escape(ub.getUser_id())%>"> <input
+			type="submit" value="계정 비활성화">
+	</form>
+	<%
+	} else if ("N".equals(ub.getStatus())) {
+	%>
 
-<p><a href="userList.jsp">목록으로</a></p>
+	<form action="userActivatePro.jsp" method="post"
+		onsubmit="return confirm('이 계정을 활성화하시겠습니까?');">
+
+		<input type="hidden" name="user_id"
+			value="<%=HtmlUtil.escape(ub.getUser_id())%>"> <input
+			type="submit" value="계정 활성화">
+
+	</form>
+	<%
+	} else if (loginUserId.equals(ub.getUser_id())) {
+	%>
+	<p>현재 로그인한 계정은 비활성화할 수 없습니다.</p>
+	<%
+	}
+	%>
+
+	<p>
+		<br><a href="userList.jsp">목록으로</a>
+	</p>
+</div>
 <%@ include file="/common/bottom.jsp" %>

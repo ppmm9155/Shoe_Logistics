@@ -28,9 +28,15 @@
 
     if (msg == null) {
 
-        SupplierDAO dao = SupplierDAO.getInstance();
+    	// 검색 조건 받기
+        String keyword = request.getParameter("keyword");
+        String status = request.getParameter("status");
 
-        ArrayList<SupplierBean> lists = dao.getAllSupplier();
+        if(keyword == null) keyword = "";
+        if(status == null) status = "";
+
+        SupplierDAO dao = SupplierDAO.getInstance();
+        ArrayList<SupplierBean> lists = dao.searchSupplier(keyword, status);
 
         SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd");
 
@@ -39,10 +45,43 @@
 <%@ include file="/common/top.jsp" %>
 
 <h2 align="center">공급업체 목록</h2>
+<!-- 공급업체 검색 -->
+<form method="get" action="supplierList.jsp" class="toolbar">
 
-<h5 align="center">전체 공급업체 : <%=lists.size()%>개</h5>
+    <input type="text" name="keyword"
+        value="<%= HtmlUtil.escape(keyword) %>"
+        placeholder="공급업체 번호 / 업체명 검색"
+        style="width: 260px;">
 
-<form name="myform" method="post" action="supplierTerminatePro.jsp">
+    <select name="status">
+
+        <option value=""
+            <%= "".equals(status) ? "selected" : "" %>>
+            전체 계약 상태
+        </option>
+
+        <option value="ACTIVE"
+            <%= "ACTIVE".equals(status) ? "selected" : "" %>>
+            계약 중
+        </option>
+
+        <option value="TERMINATED"
+            <%= "TERMINATED".equals(status) ? "selected" : "" %>>
+            계약 종료
+        </option>
+
+    </select>
+
+    <button type="submit" class="btn line">검색</button>
+
+    <a href="supplierList.jsp" class="btn line">초기화</a>
+
+    <a href="supplierForm.jsp" class="btn"
+        style="margin-left: auto;">+ 공급업체 등록</a>
+
+</form>
+<br>
+조회된 공급업체 <%= lists.size() %>명
 
     <table border="1" align="center" width="90%">
 
@@ -61,7 +100,7 @@
 
             <tr>
                 <td colspan="8" align="center">
-                    등록된 공급업체가 없습니다.
+                    조회된 공급업체가 없습니다.
                 </td>
             </tr>
 
@@ -115,10 +154,6 @@
 
     </table>
 
-    <input type="button" value="공급업체 등록"
-        onclick="location.href='supplierForm.jsp'">
-
-</form>
 
 <%@ include file="/common/bottom.jsp" %>
 

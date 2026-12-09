@@ -126,7 +126,7 @@ public class StorageDAO {
             pstmt.setLong(4, bean.getStorage_id());
 
             cnt = pstmt.executeUpdate();
-
+  
         } catch(SQLException e) {
             e.printStackTrace();
         } finally {
@@ -144,7 +144,7 @@ public class StorageDAO {
         return cnt;
     }
 
-	// 창고 검색
+
     public int deactivateStorage(long storage_id) {    
     	// 창고 비활성화
         // 성공 1, 대상 없음 또는 이미 비활성화 0, 실패 -1
@@ -184,8 +184,57 @@ public class StorageDAO {
             }
         }
         return cnt;
-    }
+    } 
+    	
+    	// 창고 검색
+ 		public ArrayList<StorageBean> searchStorage(String keyword, String status){
 
+	    Connection conn = null;
+	    PreparedStatement pstmt = null;
+	    ResultSet rs = null;
+
+	    ArrayList<StorageBean> lists = new ArrayList<StorageBean>();
+
+	    String sql = "select * from storage where (to_char(storage_id) like ? or upper(storage_name) like upper(?))\r\n"
+	               + " and (status=? or ? is null) order by storage_id";
+
+	    if(keyword == null) keyword = "";
+
+	    try{
+	        conn = DBConnection.getInstance().getConnection();
+	        pstmt = conn.prepareStatement(sql);
+
+	        pstmt.setString(1, "%" + keyword.trim() + "%");
+	        pstmt.setString(2, "%" + keyword.trim() + "%");
+	        pstmt.setString(3, status);
+	        pstmt.setString(4, status);
+
+	        rs = pstmt.executeQuery();
+
+	        while(rs.next()){
+	            StorageBean bean = new StorageBean();
+	            bean.setStorage_id(rs.getLong("storage_id"));
+	            bean.setStorage_name(rs.getString("storage_name"));
+	            bean.setAddress(rs.getString("address"));
+	            bean.setPhone(rs.getString("phone"));
+	            bean.setStatus(rs.getString("status"));
+	            lists.add(bean);
+	        }
+	    }catch(SQLException e){
+	        e.printStackTrace();
+	    }finally{
+	        try{
+	            if(rs != null) rs.close();
+	            if(pstmt != null) pstmt.close();
+	            if(conn != null) conn.close();
+	        }catch(SQLException e){
+	            e.printStackTrace();
+	        }
+	    }
+	    return lists;
+	}
+	
+	
 	// 창고 상세와 사용자 소속 창고 조회에 공통 사용
 	public StorageBean getStorage(long storage_id) {
 		Connection conn = null;
