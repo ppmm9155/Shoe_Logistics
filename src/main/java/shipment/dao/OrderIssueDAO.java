@@ -1,8 +1,6 @@
 package shipment.dao;
 
 import java.sql.*;
-import common.DBConnection;
-import shipment.bean.OrderIssueBean;
 
 public class OrderIssueDAO {
 

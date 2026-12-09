@@ -5,6 +5,7 @@ import java.util.ArrayList;
 
 import common.DBConnection;
 import inventory.bean.InventoryBean;
+import inventory.bean.ReceiptBean;
 
 public class InventoryDAO {
 
@@ -80,7 +81,39 @@ public class InventoryDAO {
 
 	// 안전 재고 기준 변경 
 
-	// 입고에 따른 재고 증가 
+	// 입고에 따른 재고 증가
+	public int increaseQuantity(Connection conn, ReceiptBean rb) throws SQLException{
+
+	    PreparedStatement pstmt = null;
+	    
+	    String sql = "update inventory "
+	               + "set quantity = quantity + ?, "
+	               + "updated_at = sysdate "
+	               + "where storage_id = ? "
+	               + "and product_id = ?";
+
+	    int cnt = -1;
+
+	    try{
+
+	        pstmt = conn.prepareStatement(sql);
+
+	        pstmt.setLong(1, rb.getOrder_quantity());
+	        pstmt.setLong(2, rb.getStorage_id());
+	        pstmt.setLong(3, rb.getProduct_id());
+
+	        cnt = pstmt.executeUpdate();
+
+	    }finally{
+	        if(pstmt != null){
+	            pstmt.close();
+	        }
+
+	    }
+	    return cnt;
+
+	}//increaseQuantity
+	
 
 	// 출고에 따른 재고 감소
 

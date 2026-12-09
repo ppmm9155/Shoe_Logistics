@@ -227,6 +227,40 @@ public class StockIODAO {
 	}// lockPurchaseOrder
     
     // 입고 확정
+	
+	// 입고 기록 등록
+	public int insertReceipt(Connection conn, ReceiptBean rb , String user_id) throws SQLException{
+		
+		PreparedStatement pstmt = null;
+		
+		String sql = "insert into stock_io ("
+	               + "io_id, storage_id, product_id, "
+	               + "po_id, user_id, io_type, "
+	               + "quantity, reason, created_at) "
+	               + "values (stock_io_seq.nextval, ?, ?, "
+	               + "?, ?, 'IN', ?, '발주 수량 검수 완료', sysdate) ";
+		
+		int cnt = -1;
+		try {
+			pstmt = conn.prepareStatement(sql);
+			
+			pstmt.setLong(1, rb.getStorage_id());
+	        pstmt.setLong(2, rb.getProduct_id());
+	        pstmt.setLong(3, rb.getPo_id());
+	        pstmt.setString(4, user_id);
+	        pstmt.setLong(5, rb.getOrder_quantity());
+	        
+			
+			cnt = pstmt.executeUpdate();
+			
+		}finally {
+			if(pstmt != null) {
+				pstmt.close();
+			}
+		}
+		
+		return cnt;
+	}
     
     // 출고 등록 및 확정
 
