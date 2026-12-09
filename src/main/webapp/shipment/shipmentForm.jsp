@@ -1,3 +1,5 @@
+<%@page import="user.bean.UserBean"%>
+<%@page import="user.dao.UserDAO"%>
 <%@page import="purchase.bean.PurchaseOrderBean"%>
 <%@page import="purchase.dao.PurchaseOrderDAO"%>
 <%@page import="java.text.SimpleDateFormat"%>
@@ -37,63 +39,38 @@ ArrayList<UserBean> lists2 = userdao.showSupplier();
 
 PurchaseOrderDAO purchasedao = PurchaseOrderDAO.getInstance();
 ArrayList<PurchaseOrderBean> lists3 = purchasedao.selectNotShipment();
+
+SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd");
 %>
-
-<script type="text/javascript">
-	function fillResend(sel) {
-		var opt = sel.options[sel.selectedIndex];
-
-		// "-- 선택하세요 --" 고르면 비우기
-		if (sel.value === "") {
-			document.getElementById('r_shipment_id').value = "";
-			document.getElementById('r_po_id').value = "";
-			document.getElementById('r_carrier_id').value = "";
-			document.getElementById('r_old_tracking').value = "";
-			document.getElementById('r_tracking_number').value = "";
-			document.getElementById('r_registered_by').value = "";
-			document.getElementById('r_created_at').value = "";
-			return;
-		}
-
-		document.getElementById('r_shipment_id').value = sel.value;
-		document.getElementById('r_po_id').value = opt.dataset.po;
-		document.getElementById('r_carrier_id').value = opt.dataset.carrier;
-		document.getElementById('r_old_tracking').value = opt.dataset.tracking;
-		document.getElementById('r_tracking_number').value = ""; // 새로 입력받기
-		document.getElementById('r_registered_by').value = opt.dataset.registered;
-		document.getElementById('r_created_at').value = opt.dataset.created;
-	}
-</script>
 
 <%@ include file="/common/top.jsp"%>
 
+<!-- ===================== 신규 배송 ===================== -->
 <div id="insertBox" style="display: none;">
 	<h3>신규 배송</h3>
 
 	<form name="insertShipment" method="post"
-		action="shipmentStatusPro.jsp">
+		action="shipmentStatusPro.jsp" onsubmit="return checkInsert(this)">
 		<input type="hidden" value="1" name="check">
 		<table>
-
-
 			<tr>
-	<td>발주번호</td>
-	<td>
-		<select name="po_id">
-			<option value="">-- 발주 선택 --</option>
-			<%
-			for (PurchaseOrderBean pb : lists3) {
-			%>
-			<option value="<%=pb.getPo_id()%>">발주 #<%=pb.getPo_id()%></option>
-			<%
-			}
-			%>
-		</select>
-		<% if (lists3.isEmpty()) { %>
-			<span>배송 등록할 발주가 없습니다.</span>
-		<% } %>
-	</td>
-</tr>
+				<td>발주번호</td>
+				<td>
+					<select name="po_id">
+						<option value="">-- 발주 선택 --</option>
+						<%
+						for (PurchaseOrderBean pb : lists3) {
+						%>
+						<option value="<%=pb.getPo_id()%>">발주 #<%=pb.getPo_id()%></option>
+						<%
+						}
+						%>
+					</select>
+					<% if (lists3.isEmpty()) { %>
+						<span>배송 등록할 발주가 없습니다.</span>
+					<% } %>
+				</td>
+			</tr>
 
 			<tr>
 				<td>택배사</td>
@@ -107,7 +84,8 @@ ArrayList<PurchaseOrderBean> lists3 = purchasedao.selectNotShipment();
 
 			<tr>
 				<td>등록자</td>
-				<td><select name="registered_by">
+				<td>
+					<select name="registered_by">
 						<option value="">-- 담당자 선택 --</option>
 						<%
 						for (UserBean ub : lists2) {
@@ -116,38 +94,34 @@ ArrayList<PurchaseOrderBean> lists3 = purchasedao.selectNotShipment();
 						<%
 						}
 						%>
-				</select></td>
+					</select>
+				</td>
 			</tr>
 
 			<tr>
-				<td colspan="2" align="center"><input type="submit"
-					value="배송 등록"></td>
-				<!-- 짤림 문제 해결해야함 -->
+				<td colspan="2" align="center">
+					<input type="submit" value="배송 등록">
+				</td>
+
 			</tr>
-
-
 		</table>
 	</form>
 </div>
 
-
-
-<%
-SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd");
-%>
-
+<!-- ===================== 재배송 ===================== -->
 <div id="resendBox" style="display: none;">
 	<h3>재 배송</h3>
 
 	<form name="resendShipment" method="post"
-		action="shipmentStatusPro.jsp">
-		<input type="hidden" name="shipment_id" id="r_shipment_id"> <input
-			type="hidden" value="2" name="check">
+		action="shipmentStatusPro.jsp" onsubmit="return checkResend(this)">
+		<input type="hidden" name="shipment_id" id="r_shipment_id">
+		<input type="hidden" value="2" name="check">
 
 		<table>
 			<tr>
 				<td>문제 배송 선택</td>
-				<td><select id="resendSelect" onchange="fillResend(this)">
+				<td>
+					<select id="resendSelect" onchange="fillResend(this)">
 						<option value="">-- 선택하세요 --</option>
 						<%
 						for (ShipmentBean sb : lists) {
@@ -156,21 +130,21 @@ SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd");
 							String created = sb.getCreated_at() == null ? "" : sdf.format(sb.getCreated_at());
 						%>
 						<option value="<%=sb.getShipment_id()%>"
-							data-po="<%=sb.getPo_id()%>" data-carrier="<%=carrier%>"
+							data-po="<%=sb.getPo_id()%>"
+							data-carrier="<%=carrier%>"
 							data-tracking="<%=tracking%>"
 							data-registered="<%=sb.getRegistered_by()%>"
-							data-created="<%=created%>">배송 #<%=sb.getShipment_id()%>
-							(발주
-							<%=sb.getPo_id()%>)
+							data-created="<%=created%>">
+							배송 #<%=sb.getShipment_id()%> (발주 <%=sb.getPo_id()%>)
 						</option>
 						<%
 						}
 						%>
-				</select> <%
- if (lists.isEmpty()) {
- %> <span>재배송할 문제 건이 없습니다.</span> <%
- }
- %></td>
+					</select>
+					<% if (lists.isEmpty()) { %>
+						<span>재배송할 문제 건이 없습니다.</span>
+					<% } %>
+				</td>
 			</tr>
 
 			<tr>
@@ -190,13 +164,13 @@ SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd");
 
 			<tr>
 				<td>새 운송장 번호</td>
-				<td><input type="text" name="tracking_number"
-					id="r_tracking_number"></td>
+				<td><input type="text" name="tracking_number" id="r_tracking_number"></td>
 			</tr>
 
 			<tr>
 				<td>등록자</td>
-				<td><select name="registered_by" id="r_registered_by">
+				<td>
+					<select name="registered_by" id="r_registered_by">
 						<option value="">-- 담당자 선택 --</option>
 						<%
 						for (UserBean ub : lists2) {
@@ -205,7 +179,8 @@ SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd");
 						<%
 						}
 						%>
-				</select></td>
+					</select>
+				</td>
 			</tr>
 
 			<tr>
@@ -214,31 +189,94 @@ SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd");
 			</tr>
 
 			<tr>
-				<td colspan="2" align="center"><input type="submit"
-					value="재배송 등록"></td>
+				<td colspan="2" align="center">
+					<input type="submit" value="재배송 등록">
+				</td>
 			</tr>
 		</table>
 	</form>
 </div>
 
 <input type="button" value="신규 배송" onclick="insertShip()">
-
 <input type="button" value="재배송" onclick="updateShipByResend()">
 
 <script src="<%=request.getContextPath()%>/assets/js/validation.js"></script>
 
 <script type="text/javascript">
+
 	function insertShip() {
 		document.getElementById('insertBox').style.display = 'block';
 		document.getElementById('resendBox').style.display = 'none';
 	}
+
 	function updateShipByResend() {
 		document.getElementById('insertBox').style.display = 'none';
 		document.getElementById('resendBox').style.display = 'block';
 	}
+
+
+	function fillResend(sel) {
+		var opt = sel.options[sel.selectedIndex];
+
+		if (sel.value === "") {
+			document.getElementById('r_shipment_id').value = "";
+			document.getElementById('r_po_id').value = "";
+			document.getElementById('r_carrier_id').value = "";
+			document.getElementById('r_old_tracking').value = "";
+			document.getElementById('r_tracking_number').value = "";
+			document.getElementById('r_registered_by').value = "";
+			document.getElementById('r_created_at').value = "";
+			return;
+		}
+
+		document.getElementById('r_shipment_id').value = sel.value;
+		document.getElementById('r_po_id').value = opt.dataset.po;
+		document.getElementById('r_carrier_id').value = opt.dataset.carrier;
+		document.getElementById('r_old_tracking').value = opt.dataset.tracking;
+		document.getElementById('r_tracking_number').value = ""; 
+		document.getElementById('r_registered_by').value = opt.dataset.registered;
+		document.getElementById('r_created_at').value = opt.dataset.created;
+	}
+
+
+	function checkInsert(f) {
+		if (!optionCheck(f.po_id, '발주번호')) return false;
+
+		if (!checkRequired(f.carrier_id, '택배사')) return false;
+		if (!checkMaxLength(f.carrier_id, '택배사', 100)) return false;
+
+		if (!checkRequired(f.tracking_number, '운송장 번호')) return false;
+		if (!checkNumber(f.tracking_number, '운송장 번호')) return false;
+		if (!checkMaxLength(f.tracking_number, '운송장 번호', 100)) return false;
+
+		if (!optionCheck(f.registered_by, '등록자')) return false;
+
+		return true;
+	}
+
+
+	function checkResend(f) {
+		if (!optionCheck(document.getElementById('resendSelect'), '문제 배송')) return false;
+
+		if (!checkRequired(f.carrier_id, '택배사')) return false;
+		if (!checkMaxLength(f.carrier_id, '택배사', 100)) return false;
+
+		if (!checkRequired(f.tracking_number, '새 운송장 번호')) return false;
+		if (!checkNumber(f.tracking_number, '새 운송장 번호')) return false;
+		if (!checkMaxLength(f.tracking_number, '새 운송장 번호', 100)) return false;
+
+
+		var oldTracking = document.getElementById('r_old_tracking').value;
+		if (f.tracking_number.value.trim() == oldTracking) {
+			alert('새 운송장 번호는 기존 운송장 번호와 달라야 합니다');
+			f.tracking_number.focus();
+			return false;
+		}
+
+		if (!optionCheck(f.registered_by, '등록자')) return false;
+
+		return true;
+	}
 </script>
-
-
-
 
 <%@ include file="/common/bottom.jsp"%>
