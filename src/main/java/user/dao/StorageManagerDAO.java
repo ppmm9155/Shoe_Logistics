@@ -122,4 +122,39 @@ public class StorageManagerDAO {
     	
     	return managers;
     }
+    
+    
+    
+    //창고 소속 수정
+    public int updateStorageManager(StorageManagerBean stmb){
+    	Connection conn = null;
+        PreparedStatement pstmt = null;
+    	int cnt=-1;
+    	String sql="update storage_manager set storage_id=? where user_id=?";
+    	try {
+    		conn = DBConnection.getInstance().getConnection();
+			pstmt=conn.prepareStatement(sql);
+			pstmt.setLong(1, stmb.getStorage_id());
+			pstmt.setString(2, stmb.getUser_id());
+			cnt=pstmt.executeUpdate();
+		} catch (SQLException e) {
+			e.printStackTrace();
+		} finally {
+            try {
+                if(pstmt != null) pstmt.close();
+            } catch(SQLException e) {
+                e.printStackTrace();
+            }
+
+            try {
+                if(conn != null) conn.close();
+            } catch(SQLException e) {
+                e.printStackTrace();
+            }
+        }
+    	
+    	return cnt;
+    }
+    
+    
 }

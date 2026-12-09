@@ -75,4 +75,43 @@ public class SupplyManagerDAO {
 
         return smb;
     }
+    
+    
+    
+    // 공급업체 소속 수정
+    public int updateSupplyManager(SupplyManagerBean smb){
+
+        Connection conn=null;
+        PreparedStatement pstmt=null;
+
+        int cnt=-1;
+
+        try{
+            conn=DBConnection.getInstance().getConnection();
+
+            String sql="update supply_manager set supply_id=? where user_id=?";
+
+            pstmt=conn.prepareStatement(sql);
+
+            pstmt.setLong(1,smb.getSupply_id());
+            pstmt.setString(2,smb.getUser_id());
+
+            cnt=pstmt.executeUpdate();
+
+        }catch(SQLException e){
+            e.printStackTrace();
+            cnt=-1;
+
+        }finally{
+            try{
+                if(pstmt!=null) pstmt.close();
+                if(conn!=null) conn.close();
+            }catch(SQLException e){
+                e.printStackTrace();
+            }
+        }
+
+        return cnt;
+    }
+    
 }
