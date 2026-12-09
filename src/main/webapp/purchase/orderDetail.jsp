@@ -267,8 +267,43 @@ if(msg == null) {
 
 	<% } %>
 
+	<% if(canUpdateExpected) { %>
+	<form method="post" action="orderStatusPro.jsp" class="form-box">
+		<input type="hidden" name="action" value="UPDATE_EXPECTED">
+		<input type="hidden" name="po_id" value="<%=order.getPo_id()%>">
+		<label>변경할 납품 예정일 *</label>
+		<input type="date" name="expected_at"
+			value="<%=order.getExpected_at() != null
+				? new SimpleDateFormat("yyyy-MM-dd").format(order.getExpected_at())
+				: ""%>"
+			required>
+		<button type="submit" class="btn">납품 예정일 변경</button>
+	</form>
+	<% } %>
+
+	<% if(canCancel) { %>
+	<form method="post" action="orderStatusPro.jsp" class="form-box">
+		<input type="hidden" name="action" value="CANCEL">
+		<input type="hidden" name="po_id" value="<%=order.getPo_id()%>">
+		<label>발주 취소 사유 (발송 전) *</label>
+		<textarea name="decision_reason" rows="3" maxlength="500" required></textarea>
+		<button type="submit" class="btn line">발주 취소</button>
+	</form>
+	<% } %>
+
+	<% if(canClose) { %>
+	<form method="post" action="orderStatusPro.jsp" class="form-box">
+		<input type="hidden" name="action" value="CLOSE">
+		<input type="hidden" name="po_id" value="<%=order.getPo_id()%>">
+		<label>발주 종료 사유 (발송 후) *</label>
+		<textarea name="decision_reason" rows="3" maxlength="500" required></textarea>
+		<button type="submit" class="btn line">발주 종료</button>
+	</form>
+	<% } %>
+
 	<% if(!canEditQuantity && !canApprove
-        && !canPrepare && !canSupplierReject) { %>
+        && !canPrepare && !canSupplierReject
+        && !canUpdateExpected && !canCancel && !canClose) { %>
 
 	<p>현재 발주 상태에서는 이 화면에서 처리할 수 있는 업무가 없습니다.</p>
 

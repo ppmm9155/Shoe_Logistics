@@ -17,6 +17,7 @@
         return;
     }
 
+
     if (!AuthCheck.hasPermission(loginUserId, 1)) {
         response.sendError(403);
         return;
@@ -67,8 +68,7 @@
     <button type="submit" class="btn line">검색</button>
 
     <a href="storageList.jsp" class="btn line">초기화</a>
-	<a href="storageForm.jsp" class="btn" style="margin-left: auto;">+ 창고 등록</a>
-</form>
+	<a href="storageForm.jsp?mode=insert" class="btn" style="margin-left: auto;">+ 창고 등록</a></form>
 
 조회된 창고 <%=lists.size()%>개
 
