@@ -4,6 +4,9 @@ import java.sql.*;
 
 import common.DBConnection;
 import inventory.bean.ReceiptBean;
+import purchase.dao.PurchaseOrderDAO;
+import shipment.dao.OrderIssueDAO;
+import shipment.dao.NotificationDAO;
 
 public class StockIODAO {
 
@@ -186,6 +189,44 @@ public class StockIODAO {
 	}// getReceiptDetailByStorage
 	
     // 입고 검수
+	
+	// 입고 검수 및 불일치 사유 반환
+	private String getReceiptMismatchReason(ReceiptBean rb,
+	        long actual_product_id, long actual_storage_id,
+	        long actual_quantity){
+
+	    String reason = "";
+
+	    // 상품 불일치
+	    if(rb.getProduct_id() != actual_product_id){
+
+	        reason += "상품 불일치 (발주 상품: "
+	                + rb.getProduct_id()
+	                + ", 실제 상품: " + actual_product_id + ") ";
+
+	    }
+
+	    // 창고 불일치
+	    if(rb.getStorage_id() != actual_storage_id){
+
+	        reason += "창고 불일치 (발주 창고: "
+	                + rb.getStorage_id()
+	                + ", 실제 창고: " + actual_storage_id + ") ";
+
+	    }
+
+	    // 수량 불일치
+	    if(rb.getOrder_quantity() != actual_quantity){
+
+	        reason += "수량 불일치 (발주 수량: "
+	                + rb.getOrder_quantity()
+	                + ", 실제 수량: " + actual_quantity + ") ";
+
+	    }
+
+	    return reason;
+
+	}//getReceiptMismatchReason
     
     // 중복 입고 검사
     
@@ -226,41 +267,182 @@ public class StockIODAO {
 
 	}// lockPurchaseOrder
     
-    // 입고 확정
-	
 	// 입고 기록 등록
-	public int insertReceipt(Connection conn, ReceiptBean rb , String user_id) throws SQLException{
-		
+	public int insertReceipt(Connection conn, ReceiptBean rb, String user_id) throws SQLException {
+
 		PreparedStatement pstmt = null;
-		
-		String sql = "insert into stock_io ("
-	               + "io_id, storage_id, product_id, "
-	               + "po_id, user_id, io_type, "
-	               + "quantity, reason, created_at) "
-	               + "values (stock_io_seq.nextval, ?, ?, "
-	               + "?, ?, 'IN', ?, '발주 수량 검수 완료', sysdate) ";
-		
+
+		String sql = "insert into stock_io (" + "io_id, storage_id, product_id, " + "po_id, user_id, io_type, "
+				+ "quantity, reason, created_at) " + "values (stock_io_seq.nextval, ?, ?, "
+				+ "?, ?, 'IN', ?, '발주 수량 검수 완료', sysdate) ";
+
 		int cnt = -1;
 		try {
 			pstmt = conn.prepareStatement(sql);
-			
+
 			pstmt.setLong(1, rb.getStorage_id());
-	        pstmt.setLong(2, rb.getProduct_id());
-	        pstmt.setLong(3, rb.getPo_id());
-	        pstmt.setString(4, user_id);
-	        pstmt.setLong(5, rb.getOrder_quantity());
-	        
-			
+			pstmt.setLong(2, rb.getProduct_id());
+			pstmt.setLong(3, rb.getPo_id());
+			pstmt.setString(4, user_id);
+			pstmt.setLong(5, rb.getOrder_quantity());
+
 			cnt = pstmt.executeUpdate();
-			
-		}finally {
-			if(pstmt != null) {
+
+		} finally {
+			if (pstmt != null) {
 				pstmt.close();
 			}
 		}
-		
+
 		return cnt;
-	}
+	} // insertReceipt
+	
+	// 입고 확정 (트랜잭션)
+	public int confirmReceipt(long po_id, long storage_id, long actual_product_id, long actual_storage_id,
+			long actual_quantity, String user_id) throws Exception {
+		
+		NotificationDAO notificationDao = NotificationDAO.getInstance();
+		PurchaseOrderDAO purchaseDao = PurchaseOrderDAO.getInstance();
+		InventoryDAO inventoryDao = InventoryDAO.getInstance();
+		OrderIssueDAO issueDao = OrderIssueDAO.getInstance();
+
+		ReceiptBean rb = null;
+
+		// Connection 생성 //계정접속이후
+		try (Connection conn = DBConnection.getInstance().getConnection()) {
+
+			//일단 자동 커밋 해제
+			conn.setAutoCommit(false);
+
+			try {
+				// 해당 isValidActor 를 가져와서 검사시키고 문제생기면 sql인셉션시키는거네 다른것들 전부다
+				// 그래서 throw 로 SQLException 으로 던지는거고
+				
+				// 1. 현재 사용자 권한 및 담당 창고 재검사
+				if (!purchaseDao.isValidActor(conn, user_id, 3, storage_id)) {
+					// throw new로 새로 SQLException() 발생시킴
+					throw new SQLException("입고 처리 권한이 없습니다");
+
+				}
+
+				// 2. 발주 행 잠금
+				if (!lockPurchaseOrder(conn, po_id, storage_id)) {
+
+					throw new SQLException("발주 행 잠금 실패");
+
+				}
+
+				// 3. 입고 대상 재조회 및 중복 입고 검사 (동시에처리할때도 고려)
+				rb = getReceiptDetailByStorage(conn, po_id, storage_id);
+
+				if (rb == null) {
+
+					throw new SQLException("입고 가능한 발주가 아닙니다");
+
+				}
+
+				// 4. 상품, 창고, 수량 재검수
+				String reason = getReceiptMismatchReason(rb,
+				        actual_product_id, actual_storage_id,
+				        actual_quantity);
+
+				// 검수 불일치 시 입고 보류
+				if(!reason.equals("")){
+
+				    // 동일한 미해결 입고 문제가 있으면 중복 등록 방지
+				    if(issueDao.hasDuplicateIssue(conn, po_id,
+				            "RECEIPT_MISMATCH")){
+
+				        conn.rollback();
+
+				        return -2;
+				    }
+
+				    // 업무 문제 등록
+				    long issue_id = issueDao.insertIssue(
+				            conn,
+				            po_id,
+				            "RECEIPT_MISMATCH",
+				            "입고 검수 불일치",
+				            user_id,
+				            reason
+				    );
+
+				    // 관련 사용자 알림 등록
+				    int notificationCnt =
+				            notificationDao.insertIssueNotifications(
+				                    conn,
+				                    issue_id,
+				                    "발주 " + po_id + "번의 입고 검수가 불일치합니다."
+				            );
+
+				    if(notificationCnt <= 0){
+
+				        throw new SQLException("업무 문제 알림 등록 실패");
+
+				    }
+
+				    // 업무 문제와 알림만 확정
+				    conn.commit();
+
+				    // 입고 보류 반환
+				    return -2;
+
+				}
+
+				// 5. 미해결 업무 문제 검사
+				if (issueDao.hasUnresolvedIssue(conn, po_id)) {
+
+					throw new SQLException("미해결 업무 문제가 있습니다");
+
+				}
+
+				// 6. 입고 기록 등록
+				if (insertReceipt(conn, rb, user_id) != 1) {
+
+					throw new SQLException("입고 기록 등록 실패");
+
+				}
+
+				// 7. 재고 수량 증가
+				if (inventoryDao.increaseQuantity(conn, rb) != 1) {
+
+					throw new SQLException("재고 수량 증가 실패");
+
+				}
+
+				// 8. 발주 상태 변경
+				// SQL 인셉션 발생안해도 처리건수가 1이아니면 강제로 예외 발생시킴
+				if (purchaseDao.receiveOrder(conn, po_id) != 1) {
+					
+					throw new SQLException("발주 상태 변경 실패");
+
+				}
+
+				//  모든 SQL이 1건씩 정상 처리되면 변경 사항 확정
+				conn.commit();
+				
+
+				return 1;
+
+			} catch (Exception e) { // Exception e 
+				// 하나라도 실패하면 전체 취소 롤백
+				try {
+					conn.rollback();
+
+				} catch (Exception rollbackError) {
+					// rollback 중 발생한 예외를 기존 예외에 추가하여 보존
+					e.addSuppressed(rollbackError);
+				}
+
+				// 호출한 쪽으로 예외 전달
+				throw e;
+
+			}
+		} // 전체 try
+
+	}// confirmReceipt
+	
     
     // 출고 등록 및 확정
 

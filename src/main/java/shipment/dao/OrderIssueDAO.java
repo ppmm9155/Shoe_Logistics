@@ -14,12 +14,118 @@ public class OrderIssueDAO {
     }
 
     // 업무 문제 등록
+    public long insertIssue(Connection conn, long po_id,
+            String issue_type, String title,
+            String user_id, String description) throws SQLException {
+
+        PreparedStatement pstmt = null;
+        ResultSet rs = null;
+
+        long issue_id = 0;
+        int cnt = -1;
+
+        // 업무 문제 번호 생성
+        String sql = "select order_issues_seq.nextval from dual";
+
+        try {
+            pstmt = conn.prepareStatement(sql);
+
+            rs = pstmt.executeQuery();
+
+            if(rs.next()) {
+                issue_id = rs.getLong(1);
+            }
+
+        } finally {
+        	if(rs != null) {
+        		rs.close();
+        	}
+        	if(pstmt != null) {
+        		pstmt.close();
+        	}
+        }
+
+        // 업무 문제 번호 생성 실패
+        if(issue_id <= 0) {
+            throw new SQLException("업무 문제 번호 생성 실패");
+        }
+
+        pstmt = null;
+
+        // 업무 문제 등록
+        sql = "insert into order_issues ("
+            + "issue_id, po_id, issue_type, title, "
+            + "reported_by, description, issue_status, detected_at) "
+            + "values (?, ?, ?, ?, ?, ?, 'OPEN', sysdate)";
+
+        try {
+            pstmt = conn.prepareStatement(sql);
+
+            pstmt.setLong(1, issue_id);
+            pstmt.setLong(2, po_id);
+            pstmt.setString(3, issue_type);
+            pstmt.setString(4, title);
+            pstmt.setString(5, user_id);
+            pstmt.setString(6, description);
+
+            cnt = pstmt.executeUpdate();
+
+            if(cnt != 1) {
+                throw new SQLException("업무 문제 등록 실패");
+            }
+
+        } finally {
+            if(pstmt != null) {
+                pstmt.close();
+            }
+        }
+
+        return issue_id;
+
+    }//insertIssue
 
     // 업무 문제 목록 조회
 
     // 업무 문제 상세 조회
 
     // 중복 업무 문제 검사
+    public boolean hasDuplicateIssue(Connection conn, 
+    		long po_id, String issue_type) throws SQLException {
+
+        PreparedStatement pstmt = null;
+        ResultSet rs = null;
+
+        boolean flag = false;
+
+        String sql = "select count(*) from order_issues "
+                   + "where po_id = ? "
+                   + "and issue_type = ? "
+                   + "and issue_status in ('OPEN', 'IN_PROGRESS')";
+
+        try {
+            pstmt = conn.prepareStatement(sql);
+
+            pstmt.setLong(1, po_id);
+            pstmt.setString(2, issue_type);
+
+            rs = pstmt.executeQuery();
+
+            if(rs.next()) {
+                flag = rs.getLong(1) > 0;
+            }
+
+        } finally {
+        	if(rs != null) {
+        		rs.close();
+        	}
+        	if(pstmt != null) {
+        		pstmt.close();
+        	}
+        }
+
+        return flag;
+
+    }//hasDuplicateIssue
     
 	// 미해결 업무 문제 존재 여부 확인
 	public boolean hasUnresolvedIssue(Connection conn,long po_id) throws SQLException{
@@ -33,7 +139,7 @@ public class OrderIssueDAO {
 		boolean flag = true;
 
 		String sql = "select count(*) from order_issues " + "where po_id = ? "
-				+ "and issue_status in ('open', 'in_progress')";
+				+ "and issue_status in ('OPEN', 'IN_PROGRESS')";
 
 
 		try {
