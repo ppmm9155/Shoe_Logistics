@@ -80,9 +80,7 @@
         class="btn" style="margin-left: auto;">
         + 창고 등록
     </a>
-
 </form>
-
 <br>
 
 조회된 창고 <%= lists.size() %>개
@@ -96,12 +94,14 @@
         <th>창고 전화번호</th>
         <th>창고 상태</th>
     </tr>
+
     <% if (lists.size() == 0) { %>
         <tr>
             <td colspan="5" align="center">
                 조회된 창고가 없습니다.
             </td>
         </tr>
+
     <% } else {
         for (StorageBean bean : lists) { %>
 
@@ -130,6 +130,7 @@
                 <%= "Y".equals(bean.getStatus())
                     ? "운영 중" : "운영 중지" %>
             </td>
+
         </tr>
     <%  }
     } %>

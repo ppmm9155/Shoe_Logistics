@@ -95,12 +95,15 @@
     </a>
 
 </form>
+
 <br>
 
 <h5 align="center">
     조회된 공급업체 : <%= lists.size() %>개
 </h5>
+
 <table border="1" align="center" width="90%">
+
     <tr>
         <th>공급업체 번호</th>
         <th>공급업체명</th>
@@ -119,7 +122,9 @@
                 조회된 공급업체가 없습니다.
             </td>
         </tr>
+
     <% } else {
+
         for (SupplierBean sb : lists) { %>
 
         <tr align="center">
@@ -168,6 +173,7 @@
                     미등록
                 <% } %>
             </td>
+
         </tr>
     <%  }
     } %>

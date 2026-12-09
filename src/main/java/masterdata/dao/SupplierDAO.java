@@ -38,6 +38,7 @@ public class SupplierDAO {
         return sb;
     }
 
+    // 전체 공급업체 목록 조회
     public ArrayList<SupplierBean> getAllSupplier() {
 
         Connection conn = null;
@@ -57,7 +58,6 @@ public class SupplierDAO {
                 SupplierBean sb = makeSupplierBean(rs);
                 lists.add(sb);
             }
-
         } catch (SQLException e) {
             e.printStackTrace();
         } finally {
@@ -81,12 +81,15 @@ public class SupplierDAO {
     }
 
     // 팀원 코드의 검색 메서드 유지
-    public ArrayList<SupplierBean> searchSupplier(String keyword, String status) {
+    public ArrayList<SupplierBean> searchSupplier(
+            String keyword, String status) {
+
         return getSupplierList(keyword, status);
     }
 
     // 공급업체 번호, 업체명 및 계약 상태 검색
-    public ArrayList<SupplierBean> getSupplierList(String keyword, String contractStatus) {
+    public ArrayList<SupplierBean> getSupplierList(
+            String keyword, String contractStatus) {
 
         Connection conn = null;
         PreparedStatement pstmt = null;
@@ -124,17 +127,18 @@ public class SupplierDAO {
                 pstmt.setString(idx++, "%" + keyword.trim() + "%");
                 pstmt.setString(idx++, "%" + keyword.trim() + "%");
             }
+
             if ("ACTIVE".equals(contractStatus) ||
                 "TERMINATED".equals(contractStatus)) {
                 pstmt.setString(idx++, contractStatus);
             }
+
             rs = pstmt.executeQuery();
 
             while (rs.next()) {
                 SupplierBean sb = makeSupplierBean(rs);
                 lists.add(sb);
             }
-
         } catch (SQLException e) {
             e.printStackTrace();
         } finally {
@@ -156,7 +160,8 @@ public class SupplierDAO {
         }
         return lists;
     }
-    
+
+    // 공급업체 등록
     public int insertSupplier(SupplierBean sb) {
 
         Connection conn = null;
@@ -179,7 +184,6 @@ public class SupplierDAO {
             pstmt.setTimestamp(6, sb.getContract_end_at());
 
             cnt = pstmt.executeUpdate();
-
         } catch (SQLException e) {
             e.printStackTrace();
         } finally {
@@ -197,6 +201,7 @@ public class SupplierDAO {
         return cnt;
     }
 
+    // 공급업체 상세 조회
     public SupplierBean getSupplier(long supply_id) {
 
         Connection conn = null;
@@ -220,7 +225,6 @@ public class SupplierDAO {
             if (rs.next()) {
                 sb = makeSupplierBean(rs);
             }
-
         } catch (SQLException e) {
             e.printStackTrace();
         } finally {
@@ -243,6 +247,7 @@ public class SupplierDAO {
         return sb;
     }
 
+    // 공급업체 정보 수정
     public int updateSupplier(SupplierBean sb) {
 
         Connection conn = null;
@@ -254,7 +259,6 @@ public class SupplierDAO {
                    + "supply_name=?, address=?, phone=?, email=?, "
                    + "contract_start_at=?, contract_end_at=? "
                    + "WHERE supply_id=?";
-
         try {
             conn = DBConnection.getInstance().getConnection();
             pstmt = conn.prepareStatement(sql);
@@ -268,7 +272,6 @@ public class SupplierDAO {
             pstmt.setLong(7, sb.getSupply_id());
 
             cnt = pstmt.executeUpdate();
-
         } catch (SQLException e) {
             e.printStackTrace();
         } finally {
@@ -286,6 +289,7 @@ public class SupplierDAO {
         return cnt;
     }
 
+    // 공급업체 계약 종료
     public int terminateSupplier(long supply_id) {
 
         Connection conn = null;
@@ -320,6 +324,7 @@ public class SupplierDAO {
         return cnt;
     }
 
+    // 공급업체 계약 활성화
     public int activeSupplier(long supply_id) {
 
         Connection conn = null;
@@ -336,7 +341,6 @@ public class SupplierDAO {
             pstmt.setLong(1, supply_id);
 
             cnt = pstmt.executeUpdate();
-
         } catch (SQLException e) {
             e.printStackTrace();
         } finally {
@@ -354,6 +358,7 @@ public class SupplierDAO {
         return cnt;
     }
 
+    // 활성 공급업체 목록 조회
     public ArrayList<SupplierBean> getActiveSupplierList() {
 
         Connection conn = null;
@@ -375,6 +380,7 @@ public class SupplierDAO {
             rs = pstmt.executeQuery();
 
             while (rs.next()) {
+
                 SupplierBean sb = new SupplierBean();
 
                 sb.setSupply_id(rs.getLong("supply_id"));

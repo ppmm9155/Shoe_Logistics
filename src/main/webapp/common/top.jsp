@@ -4,6 +4,16 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8"
     pageEncoding="UTF-8" %>
 
+<%--
+    로그인 후 사용하는 공통 화면입니다.
+    login.jsp에는 포함하지 않습니다.
+    화면 JSP의 로그인·권한 검사와 DAO 조회 다음에 정적 include로 사용합니다.
+    상단: <%@ include file="/common/top.jsp" %>
+    본문을 작성한 다음 하단: <%@ include file="/common/bottom.jsp" %>
+    화면 제목은 include 전에 request.setAttribute("pageTitle", "제목")로 지정합니다.
+    각 기능의 AuthCheck 검사는 해당 화면 JSP에서 유지합니다.
+--%>
+
 <%
     String layoutContextPath = request.getContextPath();
     String layoutUserId = (String) session.getAttribute("user_id");
@@ -39,7 +49,6 @@
     String layoutPageTitle = layoutTitleValue == null
             ? "창고·공급 관리 시스템" : layoutTitleValue.toString();
 %>
-
 <!DOCTYPE html>
 <html lang="ko">
 <head>
@@ -85,7 +94,9 @@
                 <button type="submit" class="btn-logout">로그아웃</button>
 
             </form>
+
         </div>
+
     </header>
 
     <div class="layout">
@@ -95,7 +106,6 @@
             <div class="role">
                 <%= layoutRoleName %> 메뉴
             </div>
-
             <% if (layoutPermission == 1) { %>
                 <a href="<%= HtmlUtil.escape(layoutContextPath + "/common/adminMenu.jsp") %>">
                     홈
@@ -104,6 +114,7 @@
                 <a href="<%= HtmlUtil.escape(layoutContextPath + "/common/dashboard.jsp") %>">
                     홈
                 </a>
+
             <% } %>
             <% if (layoutPermission == 1) { %>
                 <a href="<%= HtmlUtil.escape(layoutContextPath + "/user/userList.jsp") %>"
@@ -168,9 +179,7 @@
                 <span class="menu-disabled" role="link" aria-disabled="true">
                     출고관리
                 </span>
-
             <% } %>
-
             <a href="<%= HtmlUtil.escape(layoutContextPath + "/user/inquiryList.jsp") %>">
                 문의사항
             </a>
