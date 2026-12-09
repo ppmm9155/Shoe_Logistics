@@ -1,8 +1,8 @@
 package shipment.dao;
 
 import java.sql.*;
-import common.DBConnection;
-import shipment.bean.NotificationBean;
+import java.util.ArrayList;
+
 
 public class NotificationDAO {
 
@@ -15,19 +15,16 @@ public class NotificationDAO {
         return instance;
     }
 
-    // 알림 생성
-    public int insertIssueNotifications(Connection conn,
-            long issue_id, String message) throws SQLException {
+    // 알림 대상 사용자 조회
+    public ArrayList<String> getNotificationUsers(
+            Connection conn, long issue_id) throws SQLException {
 
         PreparedStatement pstmt = null;
+        ResultSet rs = null;
 
-        int cnt = -1;
+        ArrayList<String> lists = new ArrayList<String>();
 
-        String sql = "insert into notifications ("
-                   + "notification_id, user_id, issue_id, "
-                   + "message, is_read, created_at) "
-                   + "select notifications_seq.nextval, "
-                   + "u.user_id, oi.issue_id, ?, 'N', sysdate "
+        String sql = "select u.user_id "
                    + "from users u "
                    + "join order_issues oi on oi.issue_id = ? "
                    + "join purchase_orders po on oi.po_id = po.po_id "
@@ -48,9 +45,49 @@ public class NotificationDAO {
 
         try {
             pstmt = conn.prepareStatement(sql);
+            pstmt.setLong(1, issue_id);
 
-            pstmt.setString(1, message);
+            rs = pstmt.executeQuery();
+
+            while(rs.next()) {
+                lists.add(rs.getString("user_id"));
+            }
+
+        } finally {
+            if(rs != null) {
+                rs.close();
+            }
+            if(pstmt != null) {
+                pstmt.close();
+            }
+        }
+
+        return lists;
+
+    }//getNotificationUsers
+
+
+    // 알림 생성 (사용자 한 명)
+    public int insertNotification(Connection conn,
+            String user_id, long issue_id, String message)
+            throws SQLException {
+
+        PreparedStatement pstmt = null;
+
+        int cnt = -1;
+
+        String sql = "insert into notifications ("
+                   + "notification_id, user_id, issue_id, "
+                   + "message, is_read, created_at) "
+                   + "values (notifications_seq.nextval, "
+                   + "?, ?, ?, 'N', sysdate)";
+
+        try {
+            pstmt = conn.prepareStatement(sql);
+
+            pstmt.setString(1, user_id);
             pstmt.setLong(2, issue_id);
+            pstmt.setString(3, message);
 
             cnt = pstmt.executeUpdate();
 
@@ -60,6 +97,34 @@ public class NotificationDAO {
             }
         }
 
+        return cnt;
+
+    }//insertNotification
+
+
+    // 업무 문제 관련 전체 사용자 알림 등록
+    public int insertIssueNotifications(Connection conn,
+            long issue_id, String message) throws SQLException {
+
+        int cnt = 0;
+
+        // 알림 대상 사용자 조회
+        ArrayList<String> lists = getNotificationUsers(conn, issue_id);
+
+        // 조회된 사용자에게 알림 등록
+        for(String user_id : lists) {
+
+            int result = insertNotification(conn, user_id, issue_id, message);
+
+            // 알림 등록 실패 시 강제로 예외 발생
+            if(result != 1) {
+                throw new SQLException("알림 등록 실패");
+            }
+
+            cnt += result;
+        }
+
+        // 전체 알림 등록 건수 반환
         return cnt;
 
     }//insertIssueNotifications

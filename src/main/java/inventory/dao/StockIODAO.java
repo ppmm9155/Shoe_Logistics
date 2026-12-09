@@ -7,6 +7,7 @@ import inventory.bean.ReceiptBean;
 import purchase.dao.PurchaseOrderDAO;
 import shipment.dao.OrderIssueDAO;
 import shipment.dao.NotificationDAO;
+import java.util.ArrayList;
 
 public class StockIODAO {
 
@@ -49,6 +50,86 @@ public class StockIODAO {
 	
     
     // 입고 대상 목록 조회
+	public ArrayList<ReceiptBean> getReceipt(long storage_id){
+		
+		Connection conn = null;
+		PreparedStatement pstmt = null;
+		ResultSet rs = null;
+		
+		String sql = "select po.po_id, po.storage_id, po.product_id, "
+	               + "po.order_quantity, po.order_status, "
+	               + "sh.shipment_id, sh.shipment_status, "
+	               + "sh.tracking_number, sh.delivered_at, "
+	               + "p.product_name, st.storage_name "
+	               + "from purchase_orders po "
+	               + "join shipments sh on po.po_id = sh.po_id "
+	               + "join products p on po.product_id = p.product_id "
+	               + "join storage st on po.storage_id = st.storage_id "
+	               + "where po.order_status = 'SHIPPED' "
+	               + "and sh.shipment_status = 'DELIVERED' "
+	               + "and sh.cancelled_at is null "
+	               + "and not exists ("
+	               + "select 1 from stock_io io "
+	               + "where io.po_id = po.po_id "
+	               + "and io.io_type = 'IN') ";
+		
+		ArrayList<ReceiptBean> lists = new ArrayList<ReceiptBean>();
+		
+		// 담당 창고 조회인 경우에만
+		if(storage_id > 0){
+
+	        sql += "and po.storage_id = ? ";
+
+	    }
+		
+		sql += "order by sh.delivered_at desc, po.po_id desc ";
+		
+		try {
+			conn = DBConnection.getInstance().getConnection();
+			
+			pstmt = conn.prepareStatement(sql);
+			
+			// 담당 창고 조회인 경우에만 
+	        if(storage_id > 0){
+
+	            pstmt.setLong(1, storage_id);
+
+	        }
+	        
+	        rs = pstmt.executeQuery();
+	        
+	        while(rs.next()) {
+	        	ReceiptBean rb = new ReceiptBean();
+	        	
+	        	rb = makeReceiptBean(rs);
+	        	
+	        	lists.add(rb);
+	        	
+	        }
+			
+		}catch(Exception e) {
+			e.printStackTrace();
+			//
+			lists.clear();
+		}finally {
+			try {
+				if(rs != null) {
+					rs.close();
+				}
+				if(pstmt != null) {
+					pstmt.close();
+				}
+				if (conn != null) {
+					conn.close();
+				}
+			} catch (SQLException e) {
+				e.printStackTrace();
+			}
+		}
+		
+		
+		return lists;
+	}//getReceipt
     
 	// 담당 창고 입고 상세 조회
 	public ReceiptBean getReceiptDetailByStorage(long po_id, long storage_id) {
@@ -66,7 +147,7 @@ public class StockIODAO {
 		} catch (Exception e) {
 			e.printStackTrace();
 
-		} finally {
+		}finally {
 			try {
 				if (conn != null) {
 					conn.close();
@@ -343,22 +424,21 @@ public class StockIODAO {
 
 				// 4. 상품, 창고, 수량 재검수
 				String reason = getReceiptMismatchReason(rb,
-				        actual_product_id, actual_storage_id,
-				        actual_quantity);
+				        actual_product_id, actual_storage_id, actual_quantity);
 
 				// 검수 불일치 시 입고 보류
-				if(!reason.equals("")){
+				if(!reason.equals("")) {
 
-				    // 동일한 미해결 입고 문제가 있으면 중복 등록 방지
-				    if(issueDao.hasDuplicateIssue(conn, po_id,
-				            "RECEIPT_MISMATCH")){
+				    // 동일한 미해결 업무 문제가 있는지 검사
+				    if(issueDao.hasDuplicateIssue(conn, po_id, "RECEIPT_MISMATCH")) {
 
+				        // 이미 등록된 업무 문제가 있으므로 중복 등록하지 않음
 				        conn.rollback();
 
 				        return -2;
 				    }
 
-				    // 업무 문제 등록
+				    // 업무 문제 등록 및 생성된 issue_id 반환
 				    long issue_id = issueDao.insertIssue(
 				            conn,
 				            po_id,
@@ -368,24 +448,22 @@ public class StockIODAO {
 				            reason
 				    );
 
-				    // 관련 사용자 알림 등록
-				    int notificationCnt =
-				            notificationDao.insertIssueNotifications(
-				                    conn,
-				                    issue_id,
-				                    "발주 " + po_id + "번의 입고 검수가 불일치합니다."
-				            );
+				    // 업무 문제 관련 사용자 알림 등록
+				    int cnt = notificationDao.insertIssueNotifications(
+				            conn,
+				            issue_id,
+				            "발주 " + po_id + "번의 입고 검수가 불일치합니다."
+				    );
 
-				    if(notificationCnt <= 0){
-
+				    // 알림이 등록되지 않으면 강제로 예외 발생
+				    if(cnt <= 0) {
 				        throw new SQLException("업무 문제 알림 등록 실패");
-
 				    }
 
-				    // 업무 문제와 알림만 확정
+				    // 업무 문제와 알림 등록 확정
 				    conn.commit();
 
-				    // 입고 보류 반환
+				    // 입고 보류
 				    return -2;
 
 				}
