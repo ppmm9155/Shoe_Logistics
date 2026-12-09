@@ -1,50 +1,63 @@
-<%@page import="common.HtmlUtil"%>
-<%@page import="java.text.SimpleDateFormat"%>
-<%@page import="masterdata.bean.SupplierBean"%>
-<%@page import="java.util.ArrayList"%>
-<%@page import="masterdata.dao.SupplierDAO"%>
-<%@page import="common.AuthCheck"%>
+<%@ page import="common.HtmlUtil" %>
+<%@ page import="java.text.SimpleDateFormat" %>
+<%@ page import="masterdata.bean.SupplierBean" %>
+<%@ page import="java.util.ArrayList" %>
+<%@ page import="masterdata.dao.SupplierDAO" %>
+<%@ page import="common.AuthCheck" %>
 <%@ page language="java" contentType="text/html; charset=UTF-8"
-    pageEncoding="UTF-8"%>
+    pageEncoding="UTF-8" %>
 
 <%
+    request.setCharacterEncoding("UTF-8");
+
+    String keyword = request.getParameter("keyword");
+    String contractStatus = request.getParameter("contractStatus");
+
+    // 기존 팀원 코드의 status 파라미터도 받을 수 있도록 처리
+    if (contractStatus == null) {
+        contractStatus = request.getParameter("status");
+    }
+
+    if (keyword == null) {
+        keyword = "";
+    }
+
+    if (contractStatus == null ||
+        (!contractStatus.equals("ACTIVE") &&
+         !contractStatus.equals("TERMINATED"))) {
+        contractStatus = "";
+    }
+
     String msg = null;
     String url = null;
 
-    // 로그인과 관리자 권한을 확인하고 안내할 화면을 정함
+    // 로그인과 관리자 권한 확인
     String loginUserId = (String) session.getAttribute("user_id");
 
     if (loginUserId == null || loginUserId.isBlank()) {
-
         msg = "로그인이 필요합니다.";
         url = "../user/login.jsp";
 
     } else if (!AuthCheck.hasPermission(loginUserId, 1)) {
-
         msg = "관리자만 이용할 수 있습니다.";
         url = "../common/dashboard.jsp";
-
     }
 
     if (msg == null) {
 
-    	// 검색 조건 받기
-        String keyword = request.getParameter("keyword");
-        String status = request.getParameter("status");
-
-        if(keyword == null) keyword = "";
-        if(status == null) status = "";
-
+        // 공급업체 검색
         SupplierDAO dao = SupplierDAO.getInstance();
-        ArrayList<SupplierBean> lists = dao.searchSupplier(keyword, status);
+
+        ArrayList<SupplierBean> lists =
+            dao.searchSupplier(keyword, contractStatus);
 
         SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd");
-
 %>
 
 <%@ include file="/common/top.jsp" %>
 
 <h2 align="center">공급업체 목록</h2>
+
 <!-- 공급업체 검색 -->
 <form method="get" action="supplierList.jsp" class="toolbar">
 
@@ -53,20 +66,20 @@
         placeholder="공급업체 번호 / 업체명 검색"
         style="width: 260px;">
 
-    <select name="status">
+    <select name="contractStatus">
 
         <option value=""
-            <%= "".equals(status) ? "selected" : "" %>>
+            <%= "".equals(contractStatus) ? "selected" : "" %>>
             전체 계약 상태
         </option>
 
         <option value="ACTIVE"
-            <%= "ACTIVE".equals(status) ? "selected" : "" %>>
+            <%= "ACTIVE".equals(contractStatus) ? "selected" : "" %>>
             계약 중
         </option>
 
         <option value="TERMINATED"
-            <%= "TERMINATED".equals(status) ? "selected" : "" %>>
+            <%= "TERMINATED".equals(contractStatus) ? "selected" : "" %>>
             계약 종료
         </option>
 
@@ -77,91 +90,98 @@
     <a href="supplierList.jsp" class="btn line">초기화</a>
 
     <a href="supplierForm.jsp" class="btn"
-        style="margin-left: auto;">+ 공급업체 등록</a>
+        style="margin-left: auto;">
+        + 공급업체 등록
+    </a>
 
 </form>
-<br>
-조회된 공급업체 <%= lists.size() %>명
 
-    <table border="1" align="center" width="90%">
+<br>
+
+<h5 align="center">
+    조회된 공급업체 : <%= lists.size() %>개
+</h5>
+
+<table border="1" align="center" width="90%">
+
+    <tr>
+        <th>공급업체 번호</th>
+        <th>공급업체명</th>
+        <th>주소</th>
+        <th>전화번호</th>
+        <th>E-MAIL</th>
+        <th>계약 시작일</th>
+        <th>계약 종료일</th>
+        <th>계약 상태</th>
+    </tr>
+
+    <% if (lists.size() == 0) { %>
 
         <tr>
-            <th>공급업체 번호</th>
-            <th>공급업체명</th>
-            <th>주소</th>
-            <th>전화번호</th>
-            <th>E-MAIL</th>
-            <th>계약 시작일</th>
-            <th>계약 종료일</th>
-            <th>계약 상태</th>
+            <td colspan="8" align="center">
+                조회된 공급업체가 없습니다.
+            </td>
         </tr>
 
-        <% if(lists.size() == 0) { %>
+    <% } else {
 
-            <tr>
-                <td colspan="8" align="center">
-                    조회된 공급업체가 없습니다.
-                </td>
-            </tr>
+        for (SupplierBean sb : lists) { %>
 
-        <% } else {
+        <tr align="center">
 
-            for(SupplierBean sb : lists) { %>
+            <td>
+                <%= sb.getSupply_id() %>
+            </td>
 
-            <tr align="center">
+            <td>
+                <a href="supplierDetail.jsp?supply_id=<%= sb.getSupply_id() %>">
+                    <%= HtmlUtil.escape(sb.getSupply_name()) %>
+                </a>
+            </td>
 
-                <td><%=sb.getSupply_id()%></td>
+            <td>
+                <%= sb.getAddress() == null
+                    ? "미등록" : HtmlUtil.escape(sb.getAddress()) %>
+            </td>
 
-                <td>
-                    <a href="supplierDetail.jsp?supply_id=<%=sb.getSupply_id()%>">
-                        <%=HtmlUtil.escape(sb.getSupply_name())%>
-                    </a>
-                </td>
+            <td>
+                <%= sb.getPhone() == null
+                    ? "미등록" : HtmlUtil.escape(sb.getPhone()) %>
+            </td>
 
-                <td><%=sb.getAddress() == null ? "미등록" : HtmlUtil.escape(sb.getAddress())%></td>
+            <td>
+                <%= sb.getEmail() == null
+                    ? "미등록" : HtmlUtil.escape(sb.getEmail()) %>
+            </td>
 
-                <td><%=sb.getPhone() == null ? "미등록" : HtmlUtil.escape(sb.getPhone())%></td>
+            <td>
+                <%= sb.getContract_start_at() == null
+                    ? "미등록" : sdf.format(sb.getContract_start_at()) %>
+            </td>
 
-                <td><%=sb.getEmail() == null ? "미등록" : HtmlUtil.escape(sb.getEmail())%></td>
+            <td>
+                <%= sb.getContract_end_at() == null
+                    ? "미등록" : sdf.format(sb.getContract_end_at()) %>
+            </td>
 
-                <td><%=sb.getContract_start_at() == null ? "미등록" : sdf.format(sb.getContract_start_at())%></td>
+            <td>
+                <% if ("ACTIVE".equals(sb.getStatus())) { %>
+                    계약 중
+                <% } else if ("TERMINATED".equals(sb.getStatus())) { %>
+                    계약 종료
+                <% } else { %>
+                    미등록
+                <% } %>
+            </td>
 
-                <td><%=sb.getContract_end_at() == null ? "미등록" : sdf.format(sb.getContract_end_at())%></td>
-
-                <%-- 계약 상태 표시 --%>
-                <td>
-                    <% if("ACTIVE".equals(sb.getStatus())) { %>
-
-                        계약 중
-
-                    <% } else if("TERMINATED".equals(sb.getStatus())) { %>
-
-                        계약 종료
-
-                    <% } else { %>
-
-                        미등록
-
-                    <% } %>
-                </td>
-
-            </tr>
-
-        <%
-            }
-        }
-        %>
-
-    </table>
-
-
+        </tr>
+    <%  }
+    } %>
+</table>
 <%@ include file="/common/bottom.jsp" %>
-
 <% } else { %>
-
 <script type="text/javascript">
-    alert("<%=msg%>");
-    location.href="<%=url%>";
+    alert("<%= msg %>");
+    location.href = "<%= url %>";
 </script>
-
 <% } %>
