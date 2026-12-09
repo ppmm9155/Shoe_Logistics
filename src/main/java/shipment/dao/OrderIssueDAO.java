@@ -24,9 +24,10 @@ public class OrderIssueDAO {
     // 중복 업무 문제 검사
     
 	// 미해결 업무 문제 존재 여부 확인
-	public boolean hasUnresolvedIssue(long po_id) {
-
-		Connection conn = null;
+	public boolean hasUnresolvedIssue(Connection conn,long po_id) throws SQLException{
+		// 기존 Connection (계정접속한걸로) 사용함 또 Connection 만들고 계정접속 할필요가없음
+		// 트랜잭션 처리함 이러면 해당 Connection 에서 계속 처리함
+		
 		PreparedStatement pstmt = null;
 		ResultSet rs = null;
 
@@ -38,7 +39,8 @@ public class OrderIssueDAO {
 
 
 		try {
-			conn = DBConnection.getInstance().getConnection();
+			//계정접속을 또 할필요도없음 이미 하고나서 여기까지온거임
+			/* conn = DBConnection.getInstance().getConnection(); */
 			pstmt = conn.prepareStatement(sql);
 
 			pstmt.setLong(1, po_id);
@@ -48,10 +50,7 @@ public class OrderIssueDAO {
 			if (rs.next()) {
 				flag = rs.getLong(1) > 0;
 			}
-
-		} catch (Exception e) {
-			e.printStackTrace();
-
+			
 		} finally {
 			try {
 				if (rs != null) {
@@ -59,9 +58,6 @@ public class OrderIssueDAO {
 				}
 				if (pstmt != null) {
 					pstmt.close();
-				}
-				if (conn != null) {
-					conn.close();
 				}
 			} catch (SQLException e) {
 				e.printStackTrace();

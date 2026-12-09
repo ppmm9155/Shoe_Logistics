@@ -8,7 +8,7 @@
     pageEncoding="UTF-8"%>
 
 <%
-//
+	//
     StorageManagerDAO sdao = StorageManagerDAO.getInstance();
     StockIODAO stockDao = StockIODAO.getInstance();
 
@@ -97,7 +97,7 @@
     	 rb = stockDao.getReceiptDetailByStorage(po_id, sbean.getStorage_id());
     	 
 		 if(rb == null){
-	 msg = "입고 가능한 발주가 아닙니다";
+			 msg = "입고 가능한 발주가 아닙니다";
 		     url = getContextPath + "/inventory/receiptList.jsp";
 		 }
     	 
