@@ -16,6 +16,8 @@ public class ShipmentBean {
     private Timestamp last_checked_at;
     private String api_status;
     private Timestamp cancelled_at;
+    
+    
 	public long getShipment_id() {
 		return shipment_id;
 	}

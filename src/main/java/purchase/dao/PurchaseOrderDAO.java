@@ -881,4 +881,44 @@ public class PurchaseOrderDAO {
 			e.printStackTrace();
 		}
 	}
+	
+	//배송 안된 물품 조회를 위함 함수
+	public ArrayList<PurchaseOrderBean> selectNotShipment() {
+		ArrayList<PurchaseOrderBean> lists = new ArrayList<PurchaseOrderBean>();
+		
+		Connection conn = null;
+		PreparedStatement pstmt = null;
+		ResultSet rs = null;
+		
+		try {
+			conn = DBConnection.getInstance().getConnection();
+			
+			String sql = "select po_id from purchase_orders where order_status = 'REQUESTED'";
+			
+			pstmt = conn.prepareStatement(sql);
+			rs = pstmt.executeQuery();
+			
+			while(rs.next()) {
+				PurchaseOrderBean bean = new PurchaseOrderBean();
+				bean.setPo_id(rs.getLong(1));
+				lists.add(bean);
+			}
+		} catch (SQLException e) {
+			e.printStackTrace();
+		} finally {
+				try {
+					if(rs!=null)
+					rs.close();
+					if(pstmt!=null)
+					pstmt.close();
+					if(conn!=null)
+					conn.close();
+				} catch (SQLException e) {
+					e.printStackTrace();
+				}
+		}
+		
+		
+		return lists;
+	}
 }
