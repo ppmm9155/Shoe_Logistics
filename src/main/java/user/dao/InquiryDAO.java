@@ -11,7 +11,7 @@ public class InquiryDAO {
 
 	// InquiryDAO 싱글톤
 	private static InquiryDAO idao;
-		
+
 	public static synchronized InquiryDAO getInstance() {
 		if(idao == null) {
 			idao = new InquiryDAO();
@@ -19,7 +19,7 @@ public class InquiryDAO {
 		return idao;
 	}
 	private InquiryDAO() {
-			
+
 	}
 
 	// 문의사항 등록
@@ -62,56 +62,56 @@ public class InquiryDAO {
 	}
 
 	// 문의사항 전체 목록 조회 (관리자용)
-		public ArrayList<InquiryBean> selectAll(){
-			Connection conn = null;
-			PreparedStatement pstmt = null;
-			ResultSet rs = null;
-			
-			String sql = "select i.*, u.permission, ud.name "
-					+ "from inquiries i "
-					+ "inner join users u "
-					+ "    on i.user_id = u.user_id "
-					+ "inner join users_detail ud "
-					+ "    on u.user_id = ud.user_id "
-					+ "order by i.inquiry_id desc ";
-			
-			ArrayList<InquiryBean> lists = new ArrayList<InquiryBean>();
-			try {
-				// DB접속
-				conn = DBConnection.getInstance().getConnection();
-				//분석
-				pstmt = conn.prepareStatement(sql);
-				
-				rs = pstmt.executeQuery();
-				
-				while(rs.next()) {
-					InquiryBean Ib = new InquiryBean();
-					Ib = makeInquiryList(rs);
-					
-					lists.add(Ib);
-					
-				}
-				
-			}catch(Exception e) {
-				e.printStackTrace();
-			}finally {
-				try {
-					if(rs != null) {
-						rs.close();
-					}
-					if(pstmt != null) {
-						pstmt.close();
-					}
-					if(conn != null) {
-						conn.close();
-					}
-				}catch(SQLException e) {
-					e.printStackTrace();
-				}
+	public ArrayList<InquiryBean> selectAll(){
+		Connection conn = null;
+		PreparedStatement pstmt = null;
+		ResultSet rs = null;
+
+		String sql = "select i.*, u.permission, ud.name "
+				+ "from inquiries i "
+				+ "inner join users u "
+				+ "    on i.user_id = u.user_id "
+				+ "inner join users_detail ud "
+				+ "    on u.user_id = ud.user_id "
+				+ "order by i.inquiry_id desc ";
+
+		ArrayList<InquiryBean> lists = new ArrayList<InquiryBean>();
+		try {
+			// DB접속
+			conn = DBConnection.getInstance().getConnection();
+			//분석
+			pstmt = conn.prepareStatement(sql);
+
+			rs = pstmt.executeQuery();
+
+			while(rs.next()) {
+				InquiryBean Ib = new InquiryBean();
+				Ib = makeInquiryList(rs);
+
+				lists.add(Ib);
+
 			}
-			
-			return lists;
-		} //selectAll
+
+		}catch(Exception e) {
+			e.printStackTrace();
+		}finally {
+			try {
+				if(rs != null) {
+					rs.close();
+				}
+				if(pstmt != null) {
+					pstmt.close();
+				}
+				if(conn != null) {
+					conn.close();
+				}
+			}catch(SQLException e) {
+				e.printStackTrace();
+			}
+		}
+
+		return lists;
+	} //selectAll
 
 	// 본인 문의사항 목록 조회
 	// Inquiry 와 users 테이블 교집합 join 이후
@@ -121,29 +121,29 @@ public class InquiryDAO {
 		Connection conn = null;
 		PreparedStatement pstmt = null;
 		ResultSet rs = null;
-		
+
 		String sql = "select i.*, u.permission, ud.name "
-		           + "from inquiries i "
-		           + "inner join users u on i.user_id = u.user_id "
-		           + "inner join users_detail ud on u.user_id = ud.user_id "
-		           + "where i.user_id = ? "
-		           + "order by i.inquiry_id desc ";
-		
+				+ "from inquiries i "
+				+ "inner join users u on i.user_id = u.user_id "
+				+ "inner join users_detail ud on u.user_id = ud.user_id "
+				+ "where i.user_id = ? "
+				+ "order by i.inquiry_id desc ";
+
 		ArrayList<InquiryBean> lists = new ArrayList<InquiryBean>();
 		try {
 			conn = DBConnection.getInstance().getConnection();
 			pstmt = conn.prepareStatement(sql);
 			pstmt.setString(1, user_id);
-			
+
 			rs = pstmt.executeQuery();
-			
+
 			while(rs.next()) {
 				InquiryBean Ib = new InquiryBean();
 				Ib = makeInquiryList(rs);
-				
+
 				lists.add(Ib);
 			}
-			
+
 		}catch(Exception e) {
 			e.printStackTrace();
 		}finally {
@@ -163,7 +163,7 @@ public class InquiryDAO {
 		}
 		return lists;
 	} // selectByUser_id
-		
+
 
 	// 문의사항 상세 조회 (문의사항 번호로 상세조회)
 	public InquiryBean selectByinquiryId(int inquiry_id) {
@@ -172,12 +172,12 @@ public class InquiryDAO {
 		ResultSet rs = null;
 
 		String sql = "select i.*, u.permission, ud.name "
-		           + "from inquiries i "
-		           + "inner join users u "
-		           + "on i.user_id = u.user_id "
-		           + "inner join users_detail ud "
-		           + "on u.user_id = ud.user_id  "
-		           + "where i.inquiry_id = ?  ";
+				+ "from inquiries i "
+				+ "inner join users u "
+				+ "on i.user_id = u.user_id "
+				+ "inner join users_detail ud "
+				+ "on u.user_id = ud.user_id  "
+				+ "where i.inquiry_id = ?  ";
 
 		InquiryBean Ib = null;
 
@@ -190,7 +190,7 @@ public class InquiryDAO {
 
 			if (rs.next()) {
 				Ib = new InquiryBean();
-				
+
 				Ib = makeInquiryList(rs);
 
 			}
@@ -217,11 +217,11 @@ public class InquiryDAO {
 	}
 
 	// 관리자 답변 등록 (실습한 board의 답글작성과 같음)
-	
+
 	// makeInquiryDTO
 	public InquiryBean makeInquiry(ResultSet rs) throws SQLException {
 		InquiryBean Ib = new InquiryBean();
-		
+
 		Ib.setInquiry_id(rs.getInt("inquiry_id"));
 		Ib.setUser_id(rs.getString("user_id"));
 		Ib.setTitle(rs.getString("title"));
@@ -233,19 +233,55 @@ public class InquiryDAO {
 		Ib.setAnswer(rs.getString("answer"));
 		Ib.setAnswered_by(rs.getString("answered_by"));
 		Ib.setAnswered_at(rs.getDate("answered_at"));
-		
+
 		return Ib;
 	}
-	
+
 	// 문의사항 목록 조회용 Bean 변환
 	public InquiryBean makeInquiryList(ResultSet rs) throws SQLException {
 
-	    InquiryBean Ib = makeInquiry(rs);
+		InquiryBean Ib = makeInquiry(rs);
 
-	    Ib.setName(rs.getString("name"));
-	    Ib.setPermission(rs.getInt("permission"));
+		Ib.setName(rs.getString("name"));
+		Ib.setPermission(rs.getInt("permission"));
 
-	    return Ib;
+		return Ib;
+	}
+
+	public int updateAnswer(int inquiry_id, String answer, String answered_by) {
+		int cnt = -1;
+
+		Connection conn = null;
+		PreparedStatement pstmt = null;
+
+		String sql = "update inquiries "
+				+ "set answer = ?, answered_by = ?, answered_at = sysdate, status = 'ANSWERED' "
+				+ "where inquiry_id = ?";
+
+		try {
+			conn = DBConnection.getInstance().getConnection();
+
+			pstmt = conn.prepareStatement(sql);
+			pstmt.setString(1, answer);
+			pstmt.setString(2, answered_by);
+			pstmt.setInt(3, inquiry_id);
+
+			cnt = pstmt.executeUpdate();
+
+		} catch (SQLException e) {
+			e.printStackTrace();
+		} finally {
+			try {
+				if (pstmt != null) 
+					pstmt.close();
+				if (conn != null)
+					conn.close();
+			} catch (SQLException e) {
+				e.printStackTrace();
+			}
+		}
+
+		return cnt;
 	}
 
 }

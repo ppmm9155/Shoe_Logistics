@@ -41,6 +41,51 @@
     String email = request.getParameter("email");
     String phone = request.getParameter("phone");
 
+    // null 및 공백 처리
+    name = name==null ? "" : name.trim();
+    email = email==null ? "" : email.trim();
+    phone = phone==null ? "" : phone.trim();
+
+    String msg = "";
+
+    // 필수 입력 및 유효성 검사
+    if(name.isBlank()){
+        msg = "이름을 입력해 주세요.";
+
+    }else if(name.length()>90){
+        msg = "이름은 90자 이하로 입력해 주세요.";
+
+    }else if(email.isBlank()){
+        msg = "이메일을 입력해 주세요.";
+
+    }else if(email.length()>254){
+        msg = "이메일은 254자 이하로 입력해 주세요.";
+
+    }else if(!email.matches("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")){
+        msg = "올바른 이메일 형식을 입력해 주세요.";
+
+    }else if(phone.isBlank()){
+        msg = "전화번호를 입력해 주세요.";
+
+    }else if(phone.length()>20){
+        msg = "전화번호는 20자 이하로 입력해 주세요.";
+
+    }else if(!phone.matches("^[0-9]+(-[0-9]+)*$")){
+        msg = "올바른 전화번호 형식을 입력해 주세요.";
+    }
+
+    // 유효성 검사 실패
+    if(!msg.equals("")){ %>
+
+        <script type="text/javascript">
+            alert("<%=msg%>");
+            history.back();
+        </script>
+
+<%
+        return;
+    }
+
     // Bean 객체 생성
     UserBean ub = new UserBean();
     UserDetailBean udb = new UserDetailBean();
@@ -54,7 +99,6 @@
 
     int cnt = -1;
 
-    String msg = "";
     String url = "userList.jsp";
 
     // 신규 사용자 등록
@@ -138,27 +182,23 @@
             }
         }
     }
-    // 기존 사용자 정보 수정
+    // 기존 사용자 정보 수정 (개인정보만 변경)
     else if("update".equals(mode)) {
-
-        if(user_id == null || user_id.trim().equals("")
-            || name == null || name.trim().equals("")
-            || email == null || email.trim().equals("")
-            || phone == null || phone.trim().equals("")) {
+        if(user_id == null || user_id.isBlank()
+            || name == null || name.isBlank()
+            || email == null || email.isBlank()
+            || phone == null || phone.isBlank()) {
             msg = "필수 항목을 입력해 주세요.";
-        }
-        else {
-
+        }else if(udao.getUser(user_id) == null){
+            msg = "존재하지 않는 사용자입니다.";
+        }else{
             UserDetailDAO uddao = UserDetailDAO.getInstance();
-
             cnt = uddao.updateUserDetail(udb);
-
-            if(cnt == 1) {
+            if(cnt == 1){
                 msg = "사용자 정보 수정 성공";
                 url = "userDetail.jsp?user_id="
                     + URLEncoder.encode(user_id, "UTF-8");
-            }
-            else {
+            }else{
                 msg = "사용자 정보 수정 실패";
             }
         }

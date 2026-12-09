@@ -76,7 +76,47 @@ public class SupplierDAO {
     	return lists;
     } // 전체 공급업체 목록 조회
     
-   
+    
+    // 공급업체 검색
+    public ArrayList<SupplierBean> searchSupplier(String keyword, String status){
+
+        Connection conn = null;
+        PreparedStatement pstmt = null;
+        ResultSet rs = null;
+
+        ArrayList<SupplierBean> lists = new ArrayList<SupplierBean>();
+
+        String sql = "select * from suppliers where (to_char(supply_id) like ? or supply_name like upper(?))\r\n"
+                   + " and (status=? or ? is null) order by supply_id desc";
+
+        try{
+            conn = DBConnection.getInstance().getConnection();
+            pstmt = conn.prepareStatement(sql);
+
+            pstmt.setString(1, "%" + keyword + "%");
+            pstmt.setString(2, "%" + keyword + "%");
+            pstmt.setString(3, status);
+            pstmt.setString(4, status);
+
+            rs = pstmt.executeQuery();
+
+            while(rs.next()){
+                SupplierBean sb = makeSupplierBean(rs);
+                lists.add(sb);
+            }
+        }catch(SQLException e){
+            e.printStackTrace();
+        }finally{
+            try{
+                if(rs != null) rs.close();
+                if(pstmt != null) pstmt.close();
+                if(conn != null) conn.close();
+            }catch(SQLException e){
+                e.printStackTrace();
+            }
+        }
+        return lists;
+    }
     
     
     
