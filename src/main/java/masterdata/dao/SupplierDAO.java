@@ -7,6 +7,7 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import common.DBConnection;
 import masterdata.bean.SupplierBean;
+import user.dao.ActivityLogDAO;
 
 public class SupplierDAO {
 
@@ -325,38 +326,119 @@ public class SupplierDAO {
     }
 
     // 공급업체 계약 활성화
-    public int activeSupplier(long supply_id) {
+ // 공급업체 계약 활성화 및 활동 로그 등록
+ // 반환값: 1 성공, 0 업체 없음 또는 이미 활성화, -2 계약 기간 오류, -1 DB 오류
+ public int activeSupplier(long supply_id, String admin_id) {
 
-        Connection conn = null;
-        PreparedStatement pstmt = null;
+     Connection conn = null;
+     PreparedStatement pstmt = null;
+     ResultSet rs = null;
 
-        int cnt = -1;
+     int cnt = -1;
+     String supplierName = "";
+     String contractValid = "N";
+     try {
+         conn = DBConnection.getInstance().getConnection();
+         conn.setAutoCommit(false);
 
-        String sql = "update suppliers "
-                   + "set status='ACTIVE' where supply_id=?";
+         // 업체 정보 및 계약 기간 확인
+         String sql = "select supply_name, "
+                    + "case when trunc(sysdate) < trunc(contract_start_at) "
+                    + "or (contract_end_at is not null "
+                    + "and trunc(sysdate) > trunc(contract_end_at)) "
+                    + "then 'N' else 'Y' end as contract_valid "
+                    + "from suppliers "
+                    + "where supply_id=? and status='TERMINATED' "
+                    + "for update";
 
-        try {
-            conn = DBConnection.getInstance().getConnection();
-            pstmt = conn.prepareStatement(sql);
-            pstmt.setLong(1, supply_id);
+         pstmt = conn.prepareStatement(sql);
+         pstmt.setLong(1, supply_id);
 
-            cnt = pstmt.executeUpdate();
-        } catch (SQLException e) {
-            e.printStackTrace();
-        } finally {
-            try {
-                if (pstmt != null) pstmt.close();
-            } catch (SQLException e) {
-                e.printStackTrace();
-            }
-            try {
-                if (conn != null) conn.close();
-            } catch (SQLException e) {
-                e.printStackTrace();
-            }
-        }
-        return cnt;
-    }
+         rs = pstmt.executeQuery();
+
+         if (!rs.next()) {
+             conn.rollback();
+             return 0;
+         }
+         supplierName = rs.getString("supply_name");
+         contractValid = rs.getString("contract_valid");
+
+         rs.close();
+         rs = null;
+
+         pstmt.close();
+         pstmt = null;
+
+         // 현재 계약 기간이 유효한지 확인
+         if (!"Y".equals(contractValid)) {
+             conn.rollback();
+             return -2;
+         }
+
+         // 공급업체 계약 활성화
+         sql = "update suppliers "
+             + "set status='ACTIVE' "
+             + "where supply_id=? and status='TERMINATED'";
+
+         pstmt = conn.prepareStatement(sql);
+         pstmt.setLong(1, supply_id);
+
+         cnt = pstmt.executeUpdate();
+
+         pstmt.close();
+         pstmt = null;
+
+         if (cnt != 1) {
+             conn.rollback();
+             return 0;
+         }
+         // 활동 로그 등록
+         int logCnt = ActivityLogDAO.getInstance().insertActivityLog(
+             conn,
+             admin_id,
+             "SUPPLIER_ACTIVATE",
+             "SUPPLIER",
+             String.valueOf(supply_id),
+             supplierName + " 계약 재활성화"
+         );
+         if (logCnt != 1) {
+             conn.rollback();
+             return -1;
+         }
+         // 모든 작업 성공 시 DB 반영
+         conn.commit();
+         return 1;
+     } catch (SQLException e) {
+         e.printStackTrace();
+         if (conn != null) {
+             try {
+                 conn.rollback();
+             } catch (SQLException ex) {
+                 ex.printStackTrace();
+             }
+         }
+         return -1;
+     } finally {
+         try {
+             if (rs != null) rs.close();
+         } catch (SQLException e) {
+             e.printStackTrace();
+         }
+         try {
+             if (pstmt != null) pstmt.close();
+         } catch (SQLException e) {
+             e.printStackTrace();
+         }
+         try {
+             if (conn != null) {
+                 conn.setAutoCommit(true);
+                 conn.close();
+             }
+         } catch (SQLException e) {
+             e.printStackTrace();
+         }
+     }
+ }
 
     // 활성 공급업체 목록 조회
     public ArrayList<SupplierBean> getActiveSupplierList() {

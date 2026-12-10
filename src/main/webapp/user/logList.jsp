@@ -21,6 +21,7 @@
             case "USER_ROLE_UPDATE": return "권한 변경";
             case "USER_ACTIVATE": return "계정 활성화";
             case "USER_DEACTIVATE": return "계정 비활성화";
+            case "SUPPLIER_ACTIVATE": return "공급업체 계약 재활성화";
 
             case "ORDER_REQUEST": return "발주 요청";
             case "APPROVE": return "발주 승인";
