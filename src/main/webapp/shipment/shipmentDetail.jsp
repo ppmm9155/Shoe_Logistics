@@ -102,10 +102,23 @@ ShipmentDetailBean d = lists.get(0);
 		<td><%=d.getStorage_name()%></td>
 	</tr>
 </table>
-<% String st = d.getShipment_status();
-   if ("READY".equals(st) || "SHIPPING".equals(st) || "PROBLEM".equals(st)) { %>
-	<input type="button" value="배송 취소" onclick="location.href='shipmentStatusPro.jsp?check=3&shipment_id=<%=d.getShipment_id()%>'">
-<% } %>
+<%
+String st = d.getShipment_status();
+
+if ("READY".equals(st)) {
+%>
+<input type="button" value="배송 시작"
+	onclick="location.href='shipmentStatusPro.jsp?check=4&shipment_id=<%=d.getShipment_id()%>'">
+<%
+}
+
+if ("READY".equals(st) || "SHIPPING".equals(st) || "PROBLEM".equals(st)) {
+%>
+<input type="button" value="배송 취소"
+	onclick="location.href='shipmentStatusPro.jsp?check=3&shipment_id=<%=d.getShipment_id()%>'">
+<%
+}
+%>
 
 <%
 }
@@ -113,6 +126,7 @@ ShipmentDetailBean d = lists.get(0);
 
 <br>
 
-<input type="button" value="목록으로" onclick="location.href='shipmentList.jsp'">
+<input type="button" value="목록으로"
+	onclick="location.href='shipmentList.jsp'">
 
 <%@ include file="/common/bottom.jsp"%>
