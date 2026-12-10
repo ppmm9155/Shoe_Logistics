@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import common.DBConnection;
 import inventory.bean.InventoryBean;
 import inventory.bean.ReceiptBean;
+import purchase.dao.PurchaseOrderDAO;
 
 public class InventoryDAO {
 
@@ -322,7 +323,77 @@ public class InventoryDAO {
 	
 	
 	// 안전 재고 기준 변경 
+	public int updateSafetyStock(long storage_id, long product_id, 
+			long safety_stock, String user_id) {
+		
+	    PurchaseOrderDAO purchaseDao = PurchaseOrderDAO.getInstance();
+		
+		Connection conn = null;
+		PreparedStatement pstmt = null;
+		
+		String sql = "update inventory "
+	               + "set safety_stock = ? , "
+	               + "updated_at = sysdate "
+	               + "where storage_id = ? "
+	               + "and product_id = ?";
+		
+		int cnt = -1;
+		try {
+			conn = DBConnection.getInstance().getConnection();
+			
+			conn.setAutoCommit(false);
+			
+			// 담당 창고 관리자 권한 재검사
+	        if(!purchaseDao.isValidActor(conn, user_id, 3, storage_id)){
+	            conn.rollback();
+	            return 0;
+	        }
+			
+			pstmt = conn.prepareStatement(sql);
+			
+			pstmt.setLong(1, safety_stock);
+			pstmt.setLong(2, storage_id);
+			pstmt.setLong(3, product_id);
+			
+			cnt = pstmt.executeUpdate();
+			
+			if(cnt == 1) { //update 성공
+				conn.commit();
+			}else { //update 실패
+				conn.rollback();
+			}
+			
+		}catch(Exception e) {
+			e.printStackTrace();
+			// 문제 생기는 경우니까
+			cnt = -1;
+			// 예외 발생 시 트랜잭션 취소 ???
+		    try {
+		    	// null이 아닌경우 finally는 무조건 닫게하는거고 이건 rollback 시키는거고
+		        if(conn != null) {
+		            conn.rollback();
+		        }
 
+		    }catch(SQLException se) {
+
+		        se.printStackTrace();
+
+		    }
+		}finally {
+			try {
+				if(pstmt != null) {
+					pstmt.close();
+				}
+				if(conn != null) {
+					conn.close();
+				}
+			}catch(SQLException e) {
+				e.printStackTrace();
+			}
+		}
+		return cnt;
+	} //updateSafetyStock
+	
 	// 입고에 따른 재고 증가
 	public int increaseQuantity(Connection conn, ReceiptBean rb) throws SQLException {
 
