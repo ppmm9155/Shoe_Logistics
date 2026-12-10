@@ -5,6 +5,7 @@ import java.util.ArrayList;
 
 import common.DBConnection;
 import inventory.bean.InventoryBean;
+import inventory.bean.ReceiptBean;
 
 public class InventoryDAO {
 
@@ -74,13 +75,91 @@ public class InventoryDAO {
 		return lists;
 	}
 
-	// 상품별 재고 상세 조회
+	// 상품별 재고 상세 조회 
 
-	// 부족 재고 조회
+	// 부족 재고 조회 
 
-	// 안전 재고 기준 변경
+	// 안전 재고 기준 변경 
 
 	// 입고에 따른 재고 증가
+	public int increaseQuantity(Connection conn, ReceiptBean rb) throws SQLException {
+
+	    PreparedStatement updatePstmt = null;
+	    PreparedStatement insertPstmt = null;
+
+	    // 재고행 존재 update
+	    String updateSql = "update inventory "
+	            + "set quantity = quantity + ?, "
+	            + "updated_at = sysdate "
+	            + "where storage_id = ? "
+	            + "and product_id = ?";
+
+	    // 재고행 없음 insert
+	    String insertSql = "insert into inventory "
+	            + "(storage_id, product_id, quantity, "
+	            + "safety_stock, updated_at) "
+	            + "values (?, ?, ?, 0, sysdate)";
+
+	    int cnt = -1;
+
+	    try {
+
+	    	updatePstmt = conn.prepareStatement(updateSql);
+
+	    	updatePstmt.setLong(1, rb.getOrder_quantity());
+	    	updatePstmt.setLong(2, rb.getStorage_id());
+	    	updatePstmt.setLong(3, rb.getProduct_id());
+
+	        cnt = updatePstmt.executeUpdate();
+
+	        // 기존 재고가 있는 경우
+	        if(cnt == 1) {
+	            return cnt;
+	        }
+
+	        // 재고행이 없는 경우
+	        insertPstmt = conn.prepareStatement(insertSql);
+
+	        insertPstmt.setLong(1, rb.getStorage_id());
+	        insertPstmt.setLong(2, rb.getProduct_id());
+	        insertPstmt.setLong(3, rb.getOrder_quantity());
+
+	        cnt = insertPstmt.executeUpdate();
+
+	    }catch(SQLException e) {
+
+	        // 동시에 다른 입고 요청에서 재고행을 생성한 경우
+	        // ORA-00001: 기본키 중복
+	        if(e.getErrorCode() == 1 && cnt == 0) {
+
+	            // 기존 UPDATE 재실행
+	            cnt = updatePstmt.executeUpdate();
+
+	        }else{
+
+	            // 상위 트랜잭션 메서드로 예외 전달 
+	            throw e;
+
+	        }
+
+	    }finally {
+	    	try {
+	    		if(insertPstmt != null) {
+	    			insertPstmt.close();
+	    		}
+	    		if(updatePstmt != null) {
+	    			updatePstmt.close();
+	    		}
+	    		
+	    	}catch(SQLException e) {
+	    		e.printStackTrace();
+	    	}
+	    }
+
+	    return cnt;
+
+	}//increaseQuantity
+	
 
 	// 출고에 따른 재고 감소
 
