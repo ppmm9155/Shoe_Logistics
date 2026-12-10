@@ -109,6 +109,7 @@
         <% } %>
         
     </table>
+    
 </form>
 
 <input type = "button" value = "배송 및 재배송" onclick="return goInsertForm()">

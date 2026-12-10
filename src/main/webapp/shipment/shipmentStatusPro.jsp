@@ -1,3 +1,5 @@
+<%@page import="shipment.bean.ShipmentBean"%>
+<%@page import="java.sql.SQLException"%>
 <%@page import="purchase.dao.PurchaseOrderDAO"%>
 <%@page import="shipment.dao.ShipmentDAO"%>
 <%@ page language="java" contentType="text/html; charset=UTF-8"
@@ -33,6 +35,8 @@ request.setCharacterEncoding("UTF-8");
 
 String check = request.getParameter("check");
 
+ShipmentDAO shipdao = ShipmentDAO.getInstance();
+
 if(check.equals("1")) {
 	
 	%>
@@ -43,17 +47,19 @@ if(check.equals("1")) {
 	
 	<%
 	
-	ShipmentDAO shipdao = ShipmentDAO.getInstance();
-	 
-	int cnt = shipdao.insertShipment(shipbean);
+	boolean checkTrans = false;
 	
-	if(cnt == 1) {
+	try {
+		shipdao.registerShipment(shipbean);
+		
+		checkTrans = true;
 		
 		
-		PurchaseOrderDAO purchaseorderdao = PurchaseOrderDAO.getInstance();
-		
-		purchaseorderdao.updateShipment(shipbean.getPo_id());
-		
+	} catch (SQLException e) {
+		e.printStackTrace();
+	}
+	
+	if(checkTrans) {
 		response.sendRedirect("shipmentList.jsp");
 	} else {
 		%>
@@ -64,9 +70,7 @@ if(check.equals("1")) {
 		<%
 	}
 	
-	
-	
-} else {
+} else if(check.equals("2")) {
 	%>
 		<jsp:useBean id="shipbean2" class = "shipment.bean.ShipmentBean"/>
 		
@@ -77,7 +81,7 @@ if(check.equals("1")) {
 	ShipmentDAO shipdao2 = ShipmentDAO.getInstance();
 	 
 	int cnt = shipdao2.resendShipment(shipbean2);
-	
+	//여기도 재 배송을 성공했을 때 상태를 변경하는 코드를 추가해야함
 	if(cnt == 1) {
 		
 		response.sendRedirect("shipmentList.jsp");
@@ -91,5 +95,25 @@ if(check.equals("1")) {
 		response.sendRedirect("shipmentForm.jsp");
 	}
 	
+} else {
+	
+	String shipment_id = request.getParameter("shipment_id");
+	
+	ShipmentDAO shipdao3 = ShipmentDAO.getInstance();
+	
+	int cnt3 = shipdao3.cancelShipment(shipment_id);
+	
+	if (cnt3 == 1 ) {
+		response.sendRedirect("shipmentList.jsp");
+	}else {
+		%>
+		<script type="text/javascript">
+			alert('상품 취소가 되지 않았습니다');
+			location.href = 'shipmentList.jsp';
+		</script>
+		<%
+		response.sendRedirect("shipmentList.jsp");
+	}
 }
+
 %>

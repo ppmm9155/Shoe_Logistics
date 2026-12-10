@@ -922,32 +922,15 @@ public class PurchaseOrderDAO {
 		return lists;
 	}
 
-	public void updateShipment(long po_id) {
-
-		Connection conn = null;
-		PreparedStatement pstmt = null;
+	public int updateShipment(Connection conn, long po_id) throws SQLException {
 
 		String sql = "update purchase_orders set order_status = 'PREPARING' where po_id = ?";
 
-		try {
-			conn = DBConnection.getInstance().getConnection();
 
-			pstmt = conn.prepareStatement(sql);
-			pstmt.setLong(1, po_id);
-
-			pstmt.executeUpdate();
-		} catch (SQLException e) {
-			e.printStackTrace();
-		} finally {
-			try {
-				if(pstmt!=null)
-					pstmt.close();
-				if(conn!=null)
-					conn.close();
-			} catch (SQLException e) {
-				e.printStackTrace();
-			}
-		}
-
+	    try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
+	        pstmt.setLong(1, po_id);
+	        return pstmt.executeUpdate();
+	    }
 	}
+
 }
