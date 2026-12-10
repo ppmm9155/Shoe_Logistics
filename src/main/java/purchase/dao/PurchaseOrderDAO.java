@@ -151,17 +151,47 @@ public class PurchaseOrderDAO {
 		return cnt;
 	}
 
-	// 2-1. 발주 목록 조회 (기존 시그니처 호환용)
+	// 기존 5개 매개변수 호출 방식 유지
 	public ArrayList<PurchaseOrderBean> getOrderList(
 			String user_id, String keyword, String status,
 			String startDate, String endDate) {
-		return getOrderList(user_id, keyword, status, startDate, endDate, null, null, false, false);
+
+		return getOrderList(
+			user_id, keyword, status, startDate, endDate,
+			null, null, null, false, false
+		);
 	}
 
-	// 2-2. 발주 목록 및 납품 일정 통합 조회 (납품 예정일 기준 조회·지연 필터·정렬 지원)
+	// 공급업체별 거래 이력 조회용
+	public ArrayList<PurchaseOrderBean> getOrderList(
+			String user_id, String keyword, String status,
+			String startDate, String endDate, Long filterSupplyId) {
+
+		return getOrderList(
+			user_id, keyword, status, startDate, endDate,
+			filterSupplyId, null, null, false, false
+		);
+	}
+
+	// 납품 일정 조회용 (develop 기능 유지)
 	public ArrayList<PurchaseOrderBean> getOrderList(
 			String user_id, String keyword, String status,
 			String startDate, String endDate,
+			String expectedStartDate, String expectedEndDate,
+			boolean delayedOnly, boolean scheduleSort) {
+
+		return getOrderList(
+			user_id, keyword, status, startDate, endDate,
+			null, expectedStartDate, expectedEndDate,
+			delayedOnly, scheduleSort
+		);
+	}
+
+	// 통합 발주 목록 조회
+	public ArrayList<PurchaseOrderBean> getOrderList(
+			String user_id, String keyword, String status,
+			String startDate, String endDate,
+			Long filterSupplyId,
 			String expectedStartDate, String expectedEndDate,
 			boolean delayedOnly, boolean scheduleSort) {
 
@@ -169,12 +199,12 @@ public class PurchaseOrderDAO {
 		PreparedStatement pstmt = null;
 		ResultSet rs = null;
 
-		ArrayList<PurchaseOrderBean> lists = new ArrayList<PurchaseOrderBean>();
+		ArrayList<PurchaseOrderBean> lists =
+			new ArrayList<PurchaseOrderBean>();
 
 		if (user_id == null || user_id.trim().equals("")) {
 			return lists;
 		}
-
 		try {
 			conn = DBConnection.getInstance().getConnection();
 
@@ -186,6 +216,7 @@ public class PurchaseOrderDAO {
 			sql.append("po.approved_at, po.expected_at, po.decision_reason ");
 			sql.append("from purchase_orders po ");
 
+			// 로그인 사용자 권한 및 소속에 따른 조회 범위 제한
 			sql.append("where exists (select 1 from users u ");
 			sql.append("where u.user_id=? and u.status='Y' and (");
 			sql.append("u.permission=1 ");
@@ -196,6 +227,7 @@ public class PurchaseOrderDAO {
 			sql.append("(select 1 from storage_manager stm ");
 			sql.append("where stm.user_id=u.user_id and stm.storage_id=po.storage_id)))) ");
 
+			// 발주번호, 상품명, SKU, 공급업체, 창고 검색
 			if (keyword != null && !keyword.trim().equals("")) {
 				sql.append("and (to_char(po.po_id) like ? ");
 				sql.append("or exists (select 1 from products p ");
@@ -209,40 +241,40 @@ public class PurchaseOrderDAO {
 				sql.append("where st.storage_id=po.storage_id ");
 				sql.append("and upper(st.storage_name) like upper(?))) ");
 			}
-
 			if (status != null && !status.trim().equals("")) {
 				sql.append("and po.order_status=? ");
 			}
-
+			// 요청일 검색
 			if (isDateFormat(startDate)) {
 				sql.append("and po.requested_at >= to_date(?, 'YYYY-MM-DD') ");
 			}
-
 			if (isDateFormat(endDate)) {
 				sql.append("and po.requested_at < to_date(?, 'YYYY-MM-DD') + 1 ");
 			}
-
+			// 관리자의 특정 공급업체 거래 이력 조회
+			if (filterSupplyId != null && filterSupplyId.longValue() > 0) {
+				sql.append("and po.supply_id=? ");
+			}
+			// 납품 예정일 검색
 			if (isDateFormat(expectedStartDate)) {
 				sql.append("and po.expected_at >= to_date(?, 'YYYY-MM-DD') ");
 			}
-
 			if (isDateFormat(expectedEndDate)) {
 				sql.append("and po.expected_at < to_date(?, 'YYYY-MM-DD') + 1 ");
 			}
-
+			// 납품 예정일이 지난 발주만 조회
 			if (delayedOnly) {
 				sql.append("and po.expected_at is not null ");
 				sql.append("and trunc(po.expected_at) < trunc(sysdate) ");
 				sql.append("and po.order_status in ('APPROVED', 'PREPARING', 'SHIPPED') ");
 			}
-
+			// 정렬 조건
 			if (scheduleSort) {
 				sql.append("order by case when po.expected_at is null then 1 else 0 end, ");
 				sql.append("po.expected_at asc, po.po_id desc");
 			} else {
 				sql.append("order by po.requested_at desc, po.po_id desc");
 			}
-
 			pstmt = conn.prepareStatement(sql.toString());
 
 			int idx = 1;
@@ -250,39 +282,35 @@ public class PurchaseOrderDAO {
 
 			if (keyword != null && !keyword.trim().equals("")) {
 				String kw = "%" + keyword.trim() + "%";
+
 				pstmt.setString(idx++, kw);
 				pstmt.setString(idx++, kw);
 				pstmt.setString(idx++, kw);
 				pstmt.setString(idx++, kw);
 				pstmt.setString(idx++, kw);
 			}
-
 			if (status != null && !status.trim().equals("")) {
 				pstmt.setString(idx++, status.trim());
 			}
-
 			if (isDateFormat(startDate)) {
 				pstmt.setString(idx++, startDate);
 			}
-
 			if (isDateFormat(endDate)) {
 				pstmt.setString(idx++, endDate);
 			}
-
+			if (filterSupplyId != null && filterSupplyId.longValue() > 0) {
+				pstmt.setLong(idx++, filterSupplyId.longValue());
+			}
 			if (isDateFormat(expectedStartDate)) {
 				pstmt.setString(idx++, expectedStartDate);
 			}
-
 			if (isDateFormat(expectedEndDate)) {
 				pstmt.setString(idx++, expectedEndDate);
 			}
-
 			rs = pstmt.executeQuery();
-
 			while (rs.next()) {
 				lists.add(makeOrderBean(rs));
 			}
-
 		} catch (SQLException e) {
 			e.printStackTrace();
 			lists.clear();
@@ -291,10 +319,19 @@ public class PurchaseOrderDAO {
 		}
 		return lists;
 	}
-
-	// 2-3. 상태별 발주 건수 집계 (권한별 범위 적용: 관리자 전체 / 공급업체 소속 / 창고 관리자 담당)
+	// 상태별 발주 건수 조회
+	// 관리자 전체 / 공급업체 소속 / 창고 관리자 담당 창고
 	public Map<String, Integer> getOrderStatusCounts(String user_id) {
-		Map<String, Integer> counts = new LinkedHashMap<String, Integer>();
+		return getOrderStatusCounts(user_id, null);
+	}
+
+	// 특정 공급업체 거래 이력 화면에서는 해당 업체의 상태별 건수만 집계
+	public Map<String, Integer> getOrderStatusCounts(
+			String user_id, Long filterSupplyId) {
+
+		Map<String, Integer> counts =
+			new LinkedHashMap<String, Integer>();
+
 		counts.put("ALL", 0);
 		counts.put("REQUESTED", 0);
 		counts.put("APPROVED", 0);
@@ -307,42 +344,53 @@ public class PurchaseOrderDAO {
 		if (user_id == null || user_id.trim().equals("")) {
 			return counts;
 		}
-
 		Connection conn = null;
 		PreparedStatement pstmt = null;
 		ResultSet rs = null;
-
 		try {
 			conn = DBConnection.getInstance().getConnection();
 
-			String sql = "select po.order_status, count(*) as cnt "
-					+ "from purchase_orders po "
-					+ "where exists (select 1 from users u "
-					+ "where u.user_id=? and u.status='Y' and ("
-					+ "u.permission=1 "
-					+ "or (u.permission=2 and exists "
-					+ "(select 1 from supply_manager sm "
-					+ "where sm.user_id=u.user_id and sm.supply_id=po.supply_id)) "
-					+ "or (u.permission=3 and exists "
-					+ "(select 1 from storage_manager stm "
-					+ "where stm.user_id=u.user_id and stm.storage_id=po.storage_id)))) "
-					+ "group by po.order_status";
+			StringBuilder sql = new StringBuilder();
 
-			pstmt = conn.prepareStatement(sql);
-			pstmt.setString(1, user_id);
+			sql.append("select po.order_status, count(*) as cnt ");
+			sql.append("from purchase_orders po ");
+			sql.append("where exists (select 1 from users u ");
+			sql.append("where u.user_id=? and u.status='Y' and (");
+			sql.append("u.permission=1 ");
+			sql.append("or (u.permission=2 and exists ");
+			sql.append("(select 1 from supply_manager sm ");
+			sql.append("where sm.user_id=u.user_id and sm.supply_id=po.supply_id)) ");
+			sql.append("or (u.permission=3 and exists ");
+			sql.append("(select 1 from storage_manager stm ");
+			sql.append("where stm.user_id=u.user_id and stm.storage_id=po.storage_id)))) ");
+
+			if (filterSupplyId != null && filterSupplyId.longValue() > 0) {
+				sql.append("and po.supply_id=? ");
+			}
+			sql.append("group by po.order_status");
+			pstmt = conn.prepareStatement(sql.toString());
+
+			int idx = 1;
+			pstmt.setString(idx++, user_id);
+
+			if (filterSupplyId != null && filterSupplyId.longValue() > 0) {
+				pstmt.setLong(idx++, filterSupplyId.longValue());
+			}
+
 			rs = pstmt.executeQuery();
 
 			int total = 0;
+
 			while (rs.next()) {
 				String st = rs.getString("order_status");
 				int c = rs.getInt("cnt");
+
 				if (st != null && counts.containsKey(st)) {
 					counts.put(st, c);
 				}
 				total += c;
 			}
 			counts.put("ALL", total);
-
 		} catch (SQLException e) {
 			e.printStackTrace();
 		} finally {
@@ -350,6 +398,7 @@ public class PurchaseOrderDAO {
 		}
 		return counts;
 	}
+
 
 	// 3. 발주 상세 조회
 	public PurchaseOrderBean getOrderDetail(long po_id, String user_id) {

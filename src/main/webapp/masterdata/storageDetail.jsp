@@ -136,23 +136,21 @@
 	<%
 		} else {
 			for (InventoryBean invenbean : lists) {
-				boolean lowStock = invenbean.getQuantity() < invenbean.getSafety_stock();
-	%>
-		<tr>
-			<td><%=invenbean.getProduct_id()%></td>
-			<td><%=HtmlUtil.escape(invenbean.getProduct_name())%></td>
-			<td <%= lowStock ? "style='color:red; font-weight:bold;'" : "" %>>
-				<%=invenbean.getQuantity()%>
-				<% if (lowStock) {  //나중에 발주 만들면 수정하는 걸로...rip%>
-					<input type="button" value="발주하기">
-						<% } %>
-			</td>
-			<td><%=invenbean.getSafety_stock()%></td>
-			<td>
-				<%=invenbean.getUpdated_at() != null ?
-				sdf.format(invenbean.getUpdated_at()) : "-"%>
-			</td>
-		</tr>
+			    boolean lowStock =
+			        invenbean.getQuantity() < invenbean.getSafety_stock();
+			%>
+			<tr>
+			    <td><%=invenbean.getProduct_id()%></td>
+			    <td><%=HtmlUtil.escape(invenbean.getProduct_name())%></td>
+			    <td <%= lowStock ? "style='color:red; font-weight:bold;'" : "" %>>
+			        <%=invenbean.getQuantity()%>
+			    </td>
+		<td><%=invenbean.getSafety_stock()%></td>
+		<td>
+			<%=invenbean.getUpdated_at() != null ?
+			sdf.format(invenbean.getUpdated_at()) : "-"%>
+		</td>
+	</tr>
 	<%
 			}
 		}
