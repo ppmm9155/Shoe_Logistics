@@ -38,16 +38,24 @@
     }
 
     // 검사에 통과한 요청만 계약 상태 변경
-    if (msg == null) {
-        SupplierDAO dao = SupplierDAO.getInstance();
-        int cnt = dao.terminateSupplier(supply_id);
-        if (cnt > 0) {
-            msg = "공급업체 계약 종료 성공";
-        } else {
-            msg = "공급업체 계약 종료 실패";
-        }
-        url = "supplierDetail.jsp?supply_id=" + supply_id;
+    // 검사에 통과한 요청만 계약 상태 변경
+if (msg == null) {
+    SupplierDAO dao = SupplierDAO.getInstance();
+
+    int cnt = dao.terminateSupplier(supply_id, loginUserId);
+
+    if (cnt == 1) {
+        msg = "공급업체 계약 종료 성공";
+    } else if (cnt == -2) {
+        msg = "미완료된 발주가 있어 계약을 종료할 수 없습니다. 발주 내역을 먼저 처리해 주세요.";
+    } else if (cnt == 0) {
+        msg = "이미 종료되었거나 종료할 수 없는 공급업체입니다.";
+    } else {
+        msg = "공급업체 계약 종료 중 오류가 발생했습니다.";
     }
+
+    url = "supplierDetail.jsp?supply_id=" + supply_id;
+}
 %>
 
 <script type="text/javascript">

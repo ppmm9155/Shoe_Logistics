@@ -22,6 +22,9 @@
             case "USER_ACTIVATE": return "계정 활성화";
             case "USER_DEACTIVATE": return "계정 비활성화";
             case "SUPPLIER_ACTIVATE": return "공급업체 계약 재활성화";
+            case "SUPPLIER_TERMINATE": return "공급업체 계약 종료";
+            case "SUPPLIER_AUTO_TERMINATE": return "공급업체 계약 자동 종료";
+            case "SUPPLIER_CONTRACT_UPDATE": return "공급업체 계약 기간 변경";
 
             case "ORDER_REQUEST": return "발주 요청";
             case "APPROVE": return "발주 승인";

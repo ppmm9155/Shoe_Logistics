@@ -42,6 +42,16 @@
         msg = "관리자만 이용할 수 있습니다.";
         url = "../common/dashboard.jsp";
     }
+    // 계약 만료 업체 자동 종료 처리
+    if (msg == null) {
+        int syncCnt = SupplierDAO.getInstance()
+                                 .syncExpiredSuppliers(loginUserId);
+
+        if (syncCnt < 0) {
+            msg = "공급업체 계약 상태 자동 갱신에 실패했습니다.";
+            url = "../common/dashboard.jsp";
+        }
+    }
 
     if (msg == null) {
 
