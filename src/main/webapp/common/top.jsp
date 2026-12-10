@@ -133,9 +133,13 @@
                     사용자 활동 기록
                 </a>
 
-                <span class="menu-disabled" role="link" aria-disabled="true">
+                <a href="<%= HtmlUtil.escape(layoutContextPath + "/inventory/stockHistory.jsp") %>">
                     물류 이력관리
-                </span>
+                </a>
+
+                <a href="<%= HtmlUtil.escape(layoutContextPath + "/inventory/statistics.jsp") %>">
+                    물류 통계
+                </a>
 
                 <a href="<%= HtmlUtil.escape(layoutContextPath + "/user/roleList.jsp") %>">
                     권한 변경
@@ -214,6 +218,14 @@
                     출고관리
                 </a>
 
+                <a href="<%= HtmlUtil.escape(layoutContextPath + "/inventory/stockHistory.jsp") %>">
+                    물류 이력
+                </a>
+
+                <a href="<%= HtmlUtil.escape(layoutContextPath + "/inventory/statistics.jsp") %>">
+                    물류 통계
+                </a>
+
             <% } %>
 
             <a href="<%= HtmlUtil.escape(layoutContextPath + "/user/inquiryList.jsp") %>">
@@ -226,4 +238,4 @@
 
         </nav>
 
-  		<main id="content" tabindex="-1">
+        <main id="content" tabindex="-1">
