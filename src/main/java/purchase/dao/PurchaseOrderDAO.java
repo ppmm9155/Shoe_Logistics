@@ -148,12 +148,23 @@ public class PurchaseOrderDAO {
 		}
 		return cnt;
 	}
+	
+	// 기존 호출 방식 유지
+	// 다른 화면에서 기존 5개 매개변수로 호출해도 작동
+	public ArrayList<PurchaseOrderBean> getOrderList(
+			String user_id, String keyword, String status,
+			String startDate, String endDate) {
+
+		return getOrderList(
+			user_id, keyword, status, startDate, endDate, null
+		);
+	}
 
 	// 2. 발주 목록 조회 (purchase1 작성)
 	// 관리자: 전체 / 공급업체: 본인 업체 / 창고 관리자: 담당 창고
 	public ArrayList<PurchaseOrderBean> getOrderList(
 			String user_id, String keyword, String status,
-			String startDate, String endDate) {
+			String startDate, String endDate, Long filterSupplyId) {
 
 		Connection conn = null;
 		PreparedStatement pstmt = null;
@@ -211,6 +222,10 @@ public class PurchaseOrderDAO {
 			if (isDateFormat(endDate)) {
 				sql.append("and po.requested_at < to_date(?, 'YYYY-MM-DD') + 1 ");
 			}
+			// 관리자가 특정 공급업체의 거래 이력을 조회하는 경우
+			if (filterSupplyId != null && filterSupplyId.longValue() > 0) {
+			    sql.append("and po.supply_id=? ");
+			}
 
 			sql.append("order by po.requested_at desc, po.po_id desc");
 
@@ -238,6 +253,9 @@ public class PurchaseOrderDAO {
 
 			if (isDateFormat(endDate)) {
 				pstmt.setString(idx++, endDate);
+			}
+			if (filterSupplyId != null && filterSupplyId.longValue() > 0) {
+			    pstmt.setLong(idx++, filterSupplyId.longValue());
 			}
 
 			rs = pstmt.executeQuery();
