@@ -200,8 +200,10 @@ public class PurchaseOrderDAO {
 				sql.append("and upper(st.storage_name) like upper(?))) ");
 			}
 
-			if (status != null && !status.trim().equals("")) {
-				sql.append("and po.order_status=? ");
+			if ("DELIVERY_PENDING".equals(status)) {
+			    sql.append("and po.order_status in ('APPROVED', 'PREPARING') ");
+			}else if (status != null && !status.trim().equals("")) {
+			    sql.append("and po.order_status=? ");
 			}
 
 			if (isDateFormat(startDate)) {
@@ -228,10 +230,11 @@ public class PurchaseOrderDAO {
 				pstmt.setString(idx++, kw);
 			}
 
-			if (status != null && !status.trim().equals("")) {
-				pstmt.setString(idx++, status.trim());
+			if (status != null && !status.trim().equals("")
+			        && !"DELIVERY_PENDING".equals(status)) {
+			    pstmt.setString(idx++, status.trim());
 			}
-
+			
 			if (isDateFormat(startDate)) {
 				pstmt.setString(idx++, startDate);
 			}

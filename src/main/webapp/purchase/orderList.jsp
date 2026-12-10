@@ -58,7 +58,8 @@ if(!status.equals("") && !status.equals("REQUESTED")
         && !status.equals("SHIPPED")
         && !status.equals("RECEIVED")
         && !status.equals("REJECTED")
-        && !status.equals("CANCELLED")) {
+        && !status.equals("CANCELLED")
+		&& !status.equals("DELIVERY_PENDING")){
 
     status = "";
 }
@@ -123,20 +124,21 @@ if(msg == null) {
 
     <input type="text" name="keyword"
            value="<%=HtmlUtil.escape(keyword)%>"
-           placeholder="발주번호 / 상품명 / SKU 검색">
+           placeholder="발주번호 / 상품명 / SKU 검색"> 
+           
+           
+        <select name="status">
+		<option value="">전체 상태</option>
+		<option value="REQUESTED" <%= "REQUESTED".equals(status) ? "selected" : "" %>>발주 요청</option>
+		<option value="APPROVED" <%= "APPROVED".equals(status) ? "selected" : "" %>>승인</option>
+		<option value="PREPARING" <%= "PREPARING".equals(status) ? "selected" : "" %>>상품 준비</option>
+		<option value="DELIVERY_PENDING" <%= "DELIVERY_PENDING".equals(status) ? "selected" : "" %>>배송 처리 대기</option>
+		<option value="SHIPPED" <%= "SHIPPED".equals(status) ? "selected" : "" %>>발송</option>
+		<option value="RECEIVED" <%= "RECEIVED".equals(status) ? "selected" : "" %>>입고 완료</option>
+		<option value="REJECTED" <%= "REJECTED".equals(status) ? "selected" : "" %>>반려 / 공급 불가</option>
+		<option value="CANCELLED" <%= "CANCELLED".equals(status) ? "selected" : "" %>>취소 / 종료 </option>
 
-    <select name="status">
-        <option value="">전체 상태</option>
-        <option value="REQUESTED" <%= "REQUESTED".equals(status) ? "selected" : "" %>>발주 요청</option>
-        <option value="APPROVED" <%= "APPROVED".equals(status) ? "selected" : "" %>>승인</option>
-        <option value="PREPARING" <%= "PREPARING".equals(status) ? "selected" : "" %>>상품 준비</option>
-        <option value="SHIPPED" <%= "SHIPPED".equals(status) ? "selected" : "" %>>발송</option>
-        <option value="RECEIVED" <%= "RECEIVED".equals(status) ? "selected" : "" %>>입고 완료</option>
-        <option value="REJECTED" <%= "REJECTED".equals(status) ? "selected" : "" %>>반려 / 공급 불가</option>
-        <option value="CANCELLED" <%= "CANCELLED".equals(status) ? "selected" : "" %>>취소 / 종료</option>
-    </select>
-
-    <label>요청일</label>
+	</select> <label>요청일</label>
 
     <input type="date" name="startDate" value="<%=HtmlUtil.escape(startDate)%>">
 
