@@ -10,9 +10,20 @@ public class InventoryBean {
     private long safety_stock;
     private Timestamp updated_at;
     
+    //화면 출력용 Bean
     private String product_name;
+    private String storage_name;
+    
 
-    public String getProduct_name() {
+    public String getStorage_name() {
+		return storage_name;
+	}
+
+	public void setStorage_name(String storage_name) {
+		this.storage_name = storage_name;
+	}
+
+	public String getProduct_name() {
         return product_name;
     }
 
