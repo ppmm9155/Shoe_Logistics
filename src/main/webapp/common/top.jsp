@@ -161,6 +161,10 @@
                     발주 관리
                 </a>
 
+                <a href="<%= HtmlUtil.escape(layoutContextPath + "/purchase/orderList.jsp?view=schedule") %>">
+                    납품 일정
+                </a>
+
                 <a href="<%= HtmlUtil.escape(layoutContextPath + "/inventory/receiptList.jsp") %>"
                     data-nav-prefix="<%= HtmlUtil.escape(layoutContextPath + "/inventory/receipt") %>">
                     입고조회
@@ -181,6 +185,10 @@
                     발주관리
                 </a>
 
+                <a href="<%= HtmlUtil.escape(layoutContextPath + "/purchase/orderList.jsp?view=schedule") %>">
+                    납품 일정
+                </a>
+
             <% } else { %>
 
                 <a href="<%= HtmlUtil.escape(layoutContextPath + "/masterdata/productList.jsp") %>"
@@ -190,6 +198,10 @@
 
                 <a href="<%= HtmlUtil.escape(layoutContextPath + "/purchase/orderList.jsp") %>">
                     발주요청
+                </a>
+
+                <a href="<%= HtmlUtil.escape(layoutContextPath + "/purchase/orderList.jsp?view=schedule") %>">
+                    납품 일정
                 </a>
 
                 <a href="<%= HtmlUtil.escape(layoutContextPath + "/inventory/receiptList.jsp") %>"
