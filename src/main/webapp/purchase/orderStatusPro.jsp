@@ -291,10 +291,16 @@
             throw new Exception(errorMsg);
         }
 
+       
         // 상태 변경 성공 여부 확인
         if (updated != 1) {
-
-            errorMsg = "현재 발주 상태 또는 조건에서는 해당 작업을 처리할 수 없습니다.";
+            if ("SUPPLIER_REJECT".equals(action) || "CANCEL".equals(action)) {
+                errorMsg = "발송 전 상태이면서 취소되지 않은 배송이 없는 경우에만 처리할 수 있습니다.";
+            } else if ("CLOSE".equals(action)) {
+                errorMsg = "취소된 배송 기록이 있고 유효 배송 및 미해결 업무 문제가 없는 발송 건만 종료할 수 있습니다.";
+            } else {
+                errorMsg = "현재 발주 상태 또는 조건에서는 해당 작업을 처리할 수 없습니다.";
+            }
             throw new Exception(errorMsg);
         }
 

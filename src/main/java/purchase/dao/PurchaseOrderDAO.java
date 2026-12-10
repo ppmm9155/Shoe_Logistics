@@ -7,6 +7,8 @@ import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.sql.Types;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 import common.DBConnection;
 import purchase.bean.PurchaseOrderBean;
@@ -22,7 +24,7 @@ public class PurchaseOrderDAO {
 		return instance;
 	}
 
-	// 1. 발주 요청 (팀원 코드 채택)
+	// 1. 발주 요청
 	// 성공 1, 권한 없음 -2, 상품 없음 또는 비활성 -3, 공급업체 비활성 -4, 실패 -1
 	public int insertOrder(PurchaseOrderBean ob, String user_id) {
 
@@ -148,34 +150,61 @@ public class PurchaseOrderDAO {
 		}
 		return cnt;
 	}
-	
-	// 기존 호출 방식 유지
-	// 다른 화면에서 기존 5개 매개변수로 호출해도 작동
+
+	// 기존 5개 매개변수 호출 방식 유지
 	public ArrayList<PurchaseOrderBean> getOrderList(
 			String user_id, String keyword, String status,
 			String startDate, String endDate) {
 
 		return getOrderList(
-			user_id, keyword, status, startDate, endDate, null
+			user_id, keyword, status, startDate, endDate,
+			null, null, null, false, false
 		);
 	}
 
-	// 2. 발주 목록 조회 (purchase1 작성)
-	// 관리자: 전체 / 공급업체: 본인 업체 / 창고 관리자: 담당 창고
+	// 공급업체별 거래 이력 조회용
 	public ArrayList<PurchaseOrderBean> getOrderList(
 			String user_id, String keyword, String status,
 			String startDate, String endDate, Long filterSupplyId) {
+
+		return getOrderList(
+			user_id, keyword, status, startDate, endDate,
+			filterSupplyId, null, null, false, false
+		);
+	}
+
+	// 납품 일정 조회용 (develop 기능 유지)
+	public ArrayList<PurchaseOrderBean> getOrderList(
+			String user_id, String keyword, String status,
+			String startDate, String endDate,
+			String expectedStartDate, String expectedEndDate,
+			boolean delayedOnly, boolean scheduleSort) {
+
+		return getOrderList(
+			user_id, keyword, status, startDate, endDate,
+			null, expectedStartDate, expectedEndDate,
+			delayedOnly, scheduleSort
+		);
+	}
+
+	// 통합 발주 목록 조회
+	public ArrayList<PurchaseOrderBean> getOrderList(
+			String user_id, String keyword, String status,
+			String startDate, String endDate,
+			Long filterSupplyId,
+			String expectedStartDate, String expectedEndDate,
+			boolean delayedOnly, boolean scheduleSort) {
 
 		Connection conn = null;
 		PreparedStatement pstmt = null;
 		ResultSet rs = null;
 
-		ArrayList<PurchaseOrderBean> lists = new ArrayList<PurchaseOrderBean>();
+		ArrayList<PurchaseOrderBean> lists =
+			new ArrayList<PurchaseOrderBean>();
 
 		if (user_id == null || user_id.trim().equals("")) {
 			return lists;
 		}
-
 		try {
 			conn = DBConnection.getInstance().getConnection();
 
@@ -187,6 +216,7 @@ public class PurchaseOrderDAO {
 			sql.append("po.approved_at, po.expected_at, po.decision_reason ");
 			sql.append("from purchase_orders po ");
 
+			// 로그인 사용자 권한 및 소속에 따른 조회 범위 제한
 			sql.append("where exists (select 1 from users u ");
 			sql.append("where u.user_id=? and u.status='Y' and (");
 			sql.append("u.permission=1 ");
@@ -197,6 +227,7 @@ public class PurchaseOrderDAO {
 			sql.append("(select 1 from storage_manager stm ");
 			sql.append("where stm.user_id=u.user_id and stm.storage_id=po.storage_id)))) ");
 
+			// 발주번호, 상품명, SKU, 공급업체, 창고 검색
 			if (keyword != null && !keyword.trim().equals("")) {
 				sql.append("and (to_char(po.po_id) like ? ");
 				sql.append("or exists (select 1 from products p ");
@@ -210,25 +241,40 @@ public class PurchaseOrderDAO {
 				sql.append("where st.storage_id=po.storage_id ");
 				sql.append("and upper(st.storage_name) like upper(?))) ");
 			}
-
 			if (status != null && !status.trim().equals("")) {
 				sql.append("and po.order_status=? ");
 			}
-
+			// 요청일 검색
 			if (isDateFormat(startDate)) {
 				sql.append("and po.requested_at >= to_date(?, 'YYYY-MM-DD') ");
 			}
-
 			if (isDateFormat(endDate)) {
 				sql.append("and po.requested_at < to_date(?, 'YYYY-MM-DD') + 1 ");
 			}
-			// 관리자가 특정 공급업체의 거래 이력을 조회하는 경우
+			// 관리자의 특정 공급업체 거래 이력 조회
 			if (filterSupplyId != null && filterSupplyId.longValue() > 0) {
-			    sql.append("and po.supply_id=? ");
+				sql.append("and po.supply_id=? ");
 			}
-
-			sql.append("order by po.requested_at desc, po.po_id desc");
-
+			// 납품 예정일 검색
+			if (isDateFormat(expectedStartDate)) {
+				sql.append("and po.expected_at >= to_date(?, 'YYYY-MM-DD') ");
+			}
+			if (isDateFormat(expectedEndDate)) {
+				sql.append("and po.expected_at < to_date(?, 'YYYY-MM-DD') + 1 ");
+			}
+			// 납품 예정일이 지난 발주만 조회
+			if (delayedOnly) {
+				sql.append("and po.expected_at is not null ");
+				sql.append("and trunc(po.expected_at) < trunc(sysdate) ");
+				sql.append("and po.order_status in ('APPROVED', 'PREPARING', 'SHIPPED') ");
+			}
+			// 정렬 조건
+			if (scheduleSort) {
+				sql.append("order by case when po.expected_at is null then 1 else 0 end, ");
+				sql.append("po.expected_at asc, po.po_id desc");
+			} else {
+				sql.append("order by po.requested_at desc, po.po_id desc");
+			}
 			pstmt = conn.prepareStatement(sql.toString());
 
 			int idx = 1;
@@ -236,34 +282,35 @@ public class PurchaseOrderDAO {
 
 			if (keyword != null && !keyword.trim().equals("")) {
 				String kw = "%" + keyword.trim() + "%";
+
 				pstmt.setString(idx++, kw);
 				pstmt.setString(idx++, kw);
 				pstmt.setString(idx++, kw);
 				pstmt.setString(idx++, kw);
 				pstmt.setString(idx++, kw);
 			}
-
 			if (status != null && !status.trim().equals("")) {
 				pstmt.setString(idx++, status.trim());
 			}
-
 			if (isDateFormat(startDate)) {
 				pstmt.setString(idx++, startDate);
 			}
-
 			if (isDateFormat(endDate)) {
 				pstmt.setString(idx++, endDate);
 			}
 			if (filterSupplyId != null && filterSupplyId.longValue() > 0) {
-			    pstmt.setLong(idx++, filterSupplyId.longValue());
+				pstmt.setLong(idx++, filterSupplyId.longValue());
 			}
-
+			if (isDateFormat(expectedStartDate)) {
+				pstmt.setString(idx++, expectedStartDate);
+			}
+			if (isDateFormat(expectedEndDate)) {
+				pstmt.setString(idx++, expectedEndDate);
+			}
 			rs = pstmt.executeQuery();
-
 			while (rs.next()) {
 				lists.add(makeOrderBean(rs));
 			}
-
 		} catch (SQLException e) {
 			e.printStackTrace();
 			lists.clear();
@@ -272,8 +319,88 @@ public class PurchaseOrderDAO {
 		}
 		return lists;
 	}
+	// 상태별 발주 건수 조회
+	// 관리자 전체 / 공급업체 소속 / 창고 관리자 담당 창고
+	public Map<String, Integer> getOrderStatusCounts(String user_id) {
+		return getOrderStatusCounts(user_id, null);
+	}
 
-	// 3. 발주 상세 조회 (팀원 코드)
+	// 특정 공급업체 거래 이력 화면에서는 해당 업체의 상태별 건수만 집계
+	public Map<String, Integer> getOrderStatusCounts(
+			String user_id, Long filterSupplyId) {
+
+		Map<String, Integer> counts =
+			new LinkedHashMap<String, Integer>();
+
+		counts.put("ALL", 0);
+		counts.put("REQUESTED", 0);
+		counts.put("APPROVED", 0);
+		counts.put("PREPARING", 0);
+		counts.put("SHIPPED", 0);
+		counts.put("RECEIVED", 0);
+		counts.put("REJECTED", 0);
+		counts.put("CANCELLED", 0);
+
+		if (user_id == null || user_id.trim().equals("")) {
+			return counts;
+		}
+		Connection conn = null;
+		PreparedStatement pstmt = null;
+		ResultSet rs = null;
+		try {
+			conn = DBConnection.getInstance().getConnection();
+
+			StringBuilder sql = new StringBuilder();
+
+			sql.append("select po.order_status, count(*) as cnt ");
+			sql.append("from purchase_orders po ");
+			sql.append("where exists (select 1 from users u ");
+			sql.append("where u.user_id=? and u.status='Y' and (");
+			sql.append("u.permission=1 ");
+			sql.append("or (u.permission=2 and exists ");
+			sql.append("(select 1 from supply_manager sm ");
+			sql.append("where sm.user_id=u.user_id and sm.supply_id=po.supply_id)) ");
+			sql.append("or (u.permission=3 and exists ");
+			sql.append("(select 1 from storage_manager stm ");
+			sql.append("where stm.user_id=u.user_id and stm.storage_id=po.storage_id)))) ");
+
+			if (filterSupplyId != null && filterSupplyId.longValue() > 0) {
+				sql.append("and po.supply_id=? ");
+			}
+			sql.append("group by po.order_status");
+			pstmt = conn.prepareStatement(sql.toString());
+
+			int idx = 1;
+			pstmt.setString(idx++, user_id);
+
+			if (filterSupplyId != null && filterSupplyId.longValue() > 0) {
+				pstmt.setLong(idx++, filterSupplyId.longValue());
+			}
+
+			rs = pstmt.executeQuery();
+
+			int total = 0;
+
+			while (rs.next()) {
+				String st = rs.getString("order_status");
+				int c = rs.getInt("cnt");
+
+				if (st != null && counts.containsKey(st)) {
+					counts.put(st, c);
+				}
+				total += c;
+			}
+			counts.put("ALL", total);
+		} catch (SQLException e) {
+			e.printStackTrace();
+		} finally {
+			close(rs, pstmt, conn);
+		}
+		return counts;
+	}
+
+
+	// 3. 발주 상세 조회
 	public PurchaseOrderBean getOrderDetail(long po_id, String user_id) {
 
 		Connection conn = null;
@@ -322,7 +449,67 @@ public class PurchaseOrderDAO {
 		return ob;
 	}
 
-	// 4. 발주 수량 수정 (팀원 코드 채택)
+	// [화면·조건 통일 보조] 취소되지 않은 유효 배송 존재 여부 (READY, SHIPPING, DELIVERED, PROBLEM)
+	public boolean hasActiveShipment(long po_id) {
+		Connection conn = null;
+		PreparedStatement pstmt = null;
+		ResultSet rs = null;
+		try {
+			conn = DBConnection.getInstance().getConnection();
+			String sql = "select 1 from shipments where po_id=? and shipment_status <> 'CANCELLED'";
+			pstmt = conn.prepareStatement(sql);
+			pstmt.setLong(1, po_id);
+			rs = pstmt.executeQuery();
+			return rs.next();
+		} catch (SQLException e) {
+			e.printStackTrace();
+			return true; // 오류 시 안전하게 차단
+		} finally {
+			close(rs, pstmt, conn);
+		}
+	}
+
+	// [화면·조건 통일 보조] 취소된 배송 이력(CANCELLED)이 실제로 존재하는지 여부
+	public boolean hasCancelledShipment(long po_id) {
+		Connection conn = null;
+		PreparedStatement pstmt = null;
+		ResultSet rs = null;
+		try {
+			conn = DBConnection.getInstance().getConnection();
+			String sql = "select 1 from shipments where po_id=? and shipment_status = 'CANCELLED'";
+			pstmt = conn.prepareStatement(sql);
+			pstmt.setLong(1, po_id);
+			rs = pstmt.executeQuery();
+			return rs.next();
+		} catch (SQLException e) {
+			e.printStackTrace();
+			return false;
+		} finally {
+			close(rs, pstmt, conn);
+		}
+	}
+
+	// [화면·조건 통일 보조] 미해결 업무 문제(OPEN, IN_PROGRESS) 존재 여부
+	public boolean hasOpenIssue(long po_id) {
+		Connection conn = null;
+		PreparedStatement pstmt = null;
+		ResultSet rs = null;
+		try {
+			conn = DBConnection.getInstance().getConnection();
+			String sql = "select 1 from order_issues where po_id=? and issue_status in ('OPEN', 'IN_PROGRESS')";
+			pstmt = conn.prepareStatement(sql);
+			pstmt.setLong(1, po_id);
+			rs = pstmt.executeQuery();
+			return rs.next();
+		} catch (SQLException e) {
+			e.printStackTrace();
+			return true; // 오류 시 안전하게 차단
+		} finally {
+			close(rs, pstmt, conn);
+		}
+	}
+
+	// 4. 발주 수량 수정
 	// 성공 1, 대상 없음 또는 수정 불가 0, 권한 없음 -2, 실패 -1
 	public int updateOrderQuantity(long po_id, long order_quantity, String user_id) {
 
@@ -428,7 +615,7 @@ public class PurchaseOrderDAO {
 		return cnt;
 	}
 
-	// 5. 발주 승인 (추가: 관리자 전용, 트랜잭션 conn 공유)
+	// 5. 발주 승인 (관리자 전용, 트랜잭션 conn 공유)
 	public int approveOrder(Connection conn, long po_id, String approve_user_id, Timestamp expected_at) throws SQLException {
 		PreparedStatement pstmt = null;
 		String sql = "update purchase_orders "
@@ -448,7 +635,7 @@ public class PurchaseOrderDAO {
 		}
 	}
 
-	// 6. 발주 반려 (추가: 관리자 전용, 트랜잭션 conn 공유)
+	// 6. 발주 반려 (관리자 전용, 트랜잭션 conn 공유)
 	public int rejectOrder(Connection conn, long po_id, String approve_user_id, String decision_reason) throws SQLException {
 		PreparedStatement pstmt = null;
 		String sql = "update purchase_orders "
@@ -467,7 +654,7 @@ public class PurchaseOrderDAO {
 		}
 	}
 
-	// 7. 상품 준비 상태 변경 (추가: 공급업체 전용, APPROVED -> PREPARING)
+	// 7. 상품 준비 상태 변경 (공급업체 전용, APPROVED -> PREPARING)
 	// 성공 1, 대상 없음 또는 불가 0, 권한 없음 -2, 실패 -1
 	public int prepareOrder(long po_id, String user_id) {
 		Connection conn = null;
@@ -523,14 +710,19 @@ public class PurchaseOrderDAO {
 		return cnt;
 	}
 
-	// 8. 공급 불가 거절 (추가: 공급업체 전용, 트랜잭션 conn 공유)
+	// 8. 공급 불가 거절 (공급업체 전용, 발송 전 취소와 조건 통일: 취소되지 않은 유효 배송이 없어야 함)
 	public int supplierRejectOrder(Connection conn, long po_id, long supply_id, String decision_reason) throws SQLException {
 		PreparedStatement pstmt = null;
 		String sql = "update purchase_orders "
 				+ "set order_status='REJECTED', "
 				+ "    decision_reason=? "
 				+ "where po_id=? and supply_id=? "
-				+ "and order_status in ('APPROVED', 'PREPARING')";
+				+ "and order_status in ('APPROVED', 'PREPARING') "
+				+ "and not exists ("
+				+ "    select 1 from shipments s "
+				+ "    where s.po_id = purchase_orders.po_id "
+				+ "    and s.shipment_status <> 'CANCELLED'"
+				+ ")";
 		try {
 			pstmt = conn.prepareStatement(sql);
 			pstmt.setString(1, decision_reason);
@@ -542,7 +734,7 @@ public class PurchaseOrderDAO {
 		}
 	}
 
-	// 9. 발주 취소 - 발송 전 (추가: 관리자 전용, 트랜잭션 conn 공유)
+	// 9. 발주 취소 - 발송 전 (관리자 전용: 취소되지 않은 유효 배송이 없어야 함)
 	public int cancelOrderBeforeShip(Connection conn, long po_id, String decision_reason) throws SQLException {
 		PreparedStatement pstmt = null;
 		String sql = "update purchase_orders "
@@ -565,7 +757,7 @@ public class PurchaseOrderDAO {
 		}
 	}
 
-	// 10. 발주 종료 - 발송 후 (추가: 관리자 전용, 트랜잭션 conn 공유)
+	// 10. 발주 종료 - 발송 후 (관리자 전용: 취소된 배송 기록이 실제 존재하고, 유효 배송 및 미해결 문제가 없어야 함)
 	public int closeOrderAfterShip(Connection conn, long po_id, String decision_reason) throws SQLException {
 		PreparedStatement pstmt = null;
 		String sql = "update purchase_orders "
@@ -573,6 +765,11 @@ public class PurchaseOrderDAO {
 				+ "    decision_reason=? "
 				+ "where po_id=? "
 				+ "and order_status='SHIPPED' "
+				+ "and exists ("
+				+ "    select 1 from shipments s "
+				+ "    where s.po_id = purchase_orders.po_id "
+				+ "    and s.shipment_status = 'CANCELLED'"
+				+ ") "
 				+ "and not exists ("
 				+ "    select 1 from shipments s "
 				+ "    where s.po_id = purchase_orders.po_id "
@@ -593,43 +790,40 @@ public class PurchaseOrderDAO {
 		}
 	}
 
-	// 11. 납품 일정 조회 (목록·상세 조회 getOrderList / getOrderDetail 공통 사용)
-	
-	// 변경 전 납품 예정일 조회 및 발주 행 잠금
+	// 11. 변경 전 납품 예정일 조회 및 발주 행 잠금
 	public Timestamp getExpectedDate(Connection conn, long po_id)
-	        throws SQLException {
+			throws SQLException {
 
-	    PreparedStatement pstmt = null;
-	    ResultSet rs = null;
+		PreparedStatement pstmt = null;
+		ResultSet rs = null;
 
-	    Timestamp expectedAt = null;
+		Timestamp expectedAt = null;
 
-	    String sql = "select expected_at from purchase_orders "
-	               + "where po_id=? for update";
+		String sql = "select expected_at from purchase_orders "
+				+ "where po_id=? for update";
 
-	    try {
-	        pstmt = conn.prepareStatement(sql);
-	        pstmt.setLong(1, po_id);
+		try {
+			pstmt = conn.prepareStatement(sql);
+			pstmt.setLong(1, po_id);
 
-	        rs = pstmt.executeQuery();
+			rs = pstmt.executeQuery();
 
-	        if (rs.next()) {
-	            expectedAt = rs.getTimestamp("expected_at");
-	        }
+			if (rs.next()) {
+				expectedAt = rs.getTimestamp("expected_at");
+			}
 
-	    } finally {
-	        try {
-	            if (rs != null) rs.close();
-	        } finally {
-	            if (pstmt != null) pstmt.close();
-	        }
-	    }
+		} finally {
+			try {
+				if (rs != null) rs.close();
+			} finally {
+				if (pstmt != null) pstmt.close();
+			}
+		}
 
-	    return expectedAt;
+		return expectedAt;
 	}
-	
-	
-	// 12. 납품 일정 변경 (추가: 관리자 전용, 트랜잭션 conn 공유)
+
+	// 12. 납품 일정 변경 (관리자 전용, 트랜잭션 conn 공유)
 	public int updateExpectedDate(Connection conn, long po_id, Timestamp new_expected_at) throws SQLException {
 		PreparedStatement pstmt = null;
 		String sql = "update purchase_orders "
@@ -644,65 +838,69 @@ public class PurchaseOrderDAO {
 		} finally {
 			if (pstmt != null) pstmt.close();
 		}
-	}//updateExpectedDate
-	
+	}
+
 	// 13. 발송 완료 상태 변경 (역할 4 배송 모듈 연동: PREPARING -> SHIPPED)
-	// 호출자가 전달한 트랜잭션 Connection에서 실행 (commit/rollback은 호출자가 처리)
-		public int shipOrder(Connection conn, long po_id) throws SQLException {
-			if (conn == null || po_id <= 0) {
-				return 0;
-			}
-			PreparedStatement pstmt = null;
-			String sql = "update purchase_orders "
-					+ "set order_status='SHIPPED' "
-					+ "where po_id=? and order_status='PREPARING'";
-			try {
-				pstmt = conn.prepareStatement(sql);
-				pstmt.setLong(1, po_id);
-				return pstmt.executeUpdate();
-			} finally {
-				if (pstmt != null) pstmt.close();
-			}
+	// 호출 조건: conn != null, po_id > 0, 현재 order_status = 'PREPARING'
+	// 반환값: 1(변경 성공), 0(상태 불일치 또는 대상 없음)
+	public int shipOrder(Connection conn, long po_id) throws SQLException {
+		if (conn == null || po_id <= 0) {
+			return 0;
 		}
-
-		// 14. 재배송 상태 복원 (역할 4 재배송 모듈 연동: shipped -> preparing)
-		public int restorePreparingForRedelivery(Connection conn, long po_id) throws SQLException {
-			if (conn == null || po_id <= 0) {
-				return 0;
-			}
-			PreparedStatement pstmt = null;
-			String sql = "update purchase_orders "
-					+ "set order_status='PREPARING' "
-					+ "where po_id=? and order_status='SHIPPED'";
-			try {
-				pstmt = conn.prepareStatement(sql);
-				pstmt.setLong(1, po_id);
-				return pstmt.executeUpdate();
-			} finally {
-				if (pstmt != null) pstmt.close();
-			}
+		PreparedStatement pstmt = null;
+		String sql = "update purchase_orders "
+				+ "set order_status='SHIPPED' "
+				+ "where po_id=? and order_status='PREPARING'";
+		try {
+			pstmt = conn.prepareStatement(sql);
+			pstmt.setLong(1, po_id);
+			return pstmt.executeUpdate();
+		} finally {
+			if (pstmt != null) pstmt.close();
 		}
+	}
 
-		// 15. 입고 완료 상태 변경 (역할 5 입고 모듈 연동: shipped -> received)
-		// 호출자가 전달한 트랜잭션 Connection에서 실행 (commit/rollback은 호출자가 처리)
-		public int receiveOrder(Connection conn, long po_id) throws SQLException {
-			if (conn == null || po_id <= 0) {
-				return 0;
-			}
-			PreparedStatement pstmt = null;
-			String sql = "update purchase_orders "
-					+ "set order_status='RECEIVED' "
-					+ "where po_id=? and order_status='SHIPPED'";
-			try {
-				pstmt = conn.prepareStatement(sql);
-				pstmt.setLong(1, po_id);
-				return pstmt.executeUpdate();
-			} finally {
-				if (pstmt != null) pstmt.close();
-			}
+	// 14. 재배송 상태 복원 (역할 4 재배송 모듈 연동: SHIPPED -> PREPARING)
+	// 호출 조건: conn != null, po_id > 0, 현재 order_status = 'SHIPPED'
+	// 반환값: 1(복원 성공), 0(상태 불일치 또는 대상 없음)
+	public int restorePreparingForRedelivery(Connection conn, long po_id) throws SQLException {
+		if (conn == null || po_id <= 0) {
+			return 0;
 		}
+		PreparedStatement pstmt = null;
+		String sql = "update purchase_orders "
+				+ "set order_status='PREPARING' "
+				+ "where po_id=? and order_status='SHIPPED'";
+		try {
+			pstmt = conn.prepareStatement(sql);
+			pstmt.setLong(1, po_id);
+			return pstmt.executeUpdate();
+		} finally {
+			if (pstmt != null) pstmt.close();
+		}
+	}
 
-	// 활동 로그 저장 (추가: 승인·반려·거절·취소·종료·일정 변경 트랜잭션 공용)
+	// 15. 입고 완료 상태 변경 (역할 5 입고 모듈 연동: SHIPPED -> RECEIVED)
+	// 호출 조건: conn != null, po_id > 0, 현재 order_status = 'SHIPPED'
+	// 반환값: 1(입고 완료 성공), 0(상태 불일치 또는 대상 없음)
+	public int receiveOrder(Connection conn, long po_id) throws SQLException {
+		if (conn == null || po_id <= 0) {
+			return 0;
+		}
+		PreparedStatement pstmt = null;
+		String sql = "update purchase_orders "
+				+ "set order_status='RECEIVED' "
+				+ "where po_id=? and order_status='SHIPPED'";
+		try {
+			pstmt = conn.prepareStatement(sql);
+			pstmt.setLong(1, po_id);
+			return pstmt.executeUpdate();
+		} finally {
+			if (pstmt != null) pstmt.close();
+		}
+	}
+
+	// 활동 로그 저장
 	public int insertActivityLog(Connection conn, String user_id, String action, String target_type, String target_id, String description) throws SQLException {
 		PreparedStatement pstmt = null;
 		String sql = "insert into activity_logs (log_id, user_id, action, target_type, target_id, description, created_at) "
@@ -720,7 +918,7 @@ public class PurchaseOrderDAO {
 		}
 	}
 
-	// [보안 공통] DB 기준 현재 계정 활성(Y)·권한·소속 검증 (orderStatusPro.jsp 공용)
+	// [보안 공통] DB 기준 현재 계정 활성(Y)·권한·소속 검증
 	public boolean isValidActor(Connection conn, String user_id, int expectedPermission, Long expectedOrgId) throws SQLException {
 		int permission = getActivePermission(conn, user_id);
 		if (permission != expectedPermission) return false;
@@ -737,7 +935,6 @@ public class PurchaseOrderDAO {
 		return false;
 	}
 
-	// 발주 조회 결과를 Bean에 저장 (purchase1 작성)
 	private PurchaseOrderBean makeOrderBean(ResultSet rs) throws SQLException {
 		PurchaseOrderBean ob = new PurchaseOrderBean();
 
@@ -761,7 +958,6 @@ public class PurchaseOrderDAO {
 		return ob;
 	}
 
-	// 활성 사용자 권한 조회 (purchase1 작성)
 	private int getActivePermission(Connection conn, String user_id) throws SQLException {
 		PreparedStatement pstmt = null;
 		ResultSet rs = null;
@@ -782,7 +978,6 @@ public class PurchaseOrderDAO {
 		return permission;
 	}
 
-	// 공급업체 담당자의 소속 업체 번호 조회 (추가)
 	public long getManagerSupplyId(Connection conn, String user_id) throws SQLException {
 		PreparedStatement pstmt = null;
 		ResultSet rs = null;
@@ -803,7 +998,6 @@ public class PurchaseOrderDAO {
 		return supply_id;
 	}
 
-	// 창고 관리자의 담당 창고 번호 조회 (purchase1 작성)
 	private long getManagerStorageId(Connection conn, String user_id) throws SQLException {
 		PreparedStatement pstmt = null;
 		ResultSet rs = null;
@@ -824,7 +1018,6 @@ public class PurchaseOrderDAO {
 		return storage_id;
 	}
 
-	// 창고 활성 상태 확인 (purchase1 작성)
 	private boolean isActiveStorage(Connection conn, long storage_id) throws SQLException {
 		PreparedStatement pstmt = null;
 		ResultSet rs = null;
@@ -845,7 +1038,6 @@ public class PurchaseOrderDAO {
 		return result;
 	}
 
-	// 공급업체 활성 상태 확인 (purchase1 작성)
 	private boolean isActiveSupplier(Connection conn, long supply_id) throws SQLException {
 		PreparedStatement pstmt = null;
 		ResultSet rs = null;
@@ -866,12 +1058,10 @@ public class PurchaseOrderDAO {
 		return result;
 	}
 
-	// 날짜 형식 확인 (purchase1 작성)
 	private boolean isDateFormat(String date) {
 		return date != null && date.matches("\\d{4}-\\d{2}-\\d{2}");
 	}
 
-	// 공통 자원 해제 (조회용)
 	private void close(ResultSet rs, PreparedStatement pstmt, Connection conn) {
 		try {
 			if (rs != null) rs.close();
@@ -882,7 +1072,6 @@ public class PurchaseOrderDAO {
 		}
 	}
 
-	// 한번에 자원 해제
 	private void close(ResultSet rs, PreparedStatement pstmt, Connection conn, boolean oldAutoCommit) {
 		try {
 			if (rs != null) rs.close();
