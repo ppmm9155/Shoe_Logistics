@@ -370,6 +370,7 @@ public class InventoryDAO {
 			// 예외 발생 시 트랜잭션 취소 ???
 		    try {
 		    	// null이 아닌경우 finally는 무조건 닫게하는거고 이건 rollback 시키는거고
+		    	// SQl인셉션 발생하고나서 계정접속이 끊어질경우에도 rollback
 		        if(conn != null) {
 		            conn.rollback();
 		        }
