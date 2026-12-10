@@ -173,6 +173,10 @@
                     data-nav-prefix="<%= HtmlUtil.escape(layoutContextPath + "/inventory/receipt") %>">
                     입고조회
                 </a>
+                <a href="<%= HtmlUtil.escape(layoutContextPath + "/inventory/inventoryList.jsp") %>"
+    				data-nav-prefix="<%= HtmlUtil.escape(layoutContextPath + "/inventory/inventory") %>">
+    				재고관리
+				</a>
 
             <% } else if (layoutPermission == 2) { %>
 
@@ -217,6 +221,10 @@
                     data-nav-prefix="<%= HtmlUtil.escape(layoutContextPath + "/inventory/outbound") %>">
                     출고관리
                 </a>
+                <a href="<%= HtmlUtil.escape(layoutContextPath + "/inventory/inventoryList.jsp") %>"
+    				data-nav-prefix="<%= HtmlUtil.escape(layoutContextPath + "/inventory/inventory") %>">
+    				재고관리
+				</a>
 
                 <a href="<%= HtmlUtil.escape(layoutContextPath + "/inventory/stockHistory.jsp") %>">
                     물류 이력
