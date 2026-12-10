@@ -114,7 +114,6 @@
                 <a href="<%= HtmlUtil.escape(layoutContextPath + "/common/dashboard.jsp") %>">
                     홈
                 </a>
-
             <% } %>
             <% if (layoutPermission == 1) { %>
                 <a href="<%= HtmlUtil.escape(layoutContextPath + "/user/userList.jsp") %>"
@@ -181,9 +180,10 @@
     				입고관리
 				</a>
 
-                <span class="menu-disabled" role="link" aria-disabled="true">
+                <a href="<%= HtmlUtil.escape(layoutContextPath + "/inventory/outboundForm.jsp") %>"
+                    data-nav-prefix="<%= HtmlUtil.escape(layoutContextPath + "/inventory/outbound") %>">
                     출고관리
-                </span>
+                </a>
             <% } %>
             <a href="<%= HtmlUtil.escape(layoutContextPath + "/user/inquiryList.jsp") %>">
                 문의사항
