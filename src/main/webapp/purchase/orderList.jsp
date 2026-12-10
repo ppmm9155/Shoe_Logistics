@@ -78,39 +78,48 @@ if (!status.equals("") &&
     status = "";
 }
 
-// 요청일 및 납품 예정일 검색 조건 확인
+//날짜 오류 발생 시 이동할 주소
+String dateErrorUrl = request.getContextPath() + "/purchase/orderList.jsp";
+
+if (isScheduleView) {
+ dateErrorUrl += "?view=schedule";
+}
+
+//요청일 및 납품 예정일 검색 조건 확인
 if (msg == null) {
-    try {
-        if (!startDate.equals("")) {
-            LocalDate.parse(startDate);
-        }
-        if (!endDate.equals("")) {
-            LocalDate.parse(endDate);
-        }
-        if (!startDate.equals("") && !endDate.equals("")) {
-            if (LocalDate.parse(startDate).isAfter(LocalDate.parse(endDate))) {
-                msg = "요청일 검색 시작일은 종료일보다 늦을 수 없습니다.";
-            }
-        }
+ try {
+     if (!startDate.equals("")) {
+         LocalDate.parse(startDate);
+     }
+     if (!endDate.equals("")) {
+         LocalDate.parse(endDate);
+     }
+     if (!startDate.equals("") && !endDate.equals("")) {
+         if (LocalDate.parse(startDate).isAfter(LocalDate.parse(endDate))) {
+             msg = "요청일 검색 시작일은 종료일보다 늦을 수 없습니다.";
+             url = dateErrorUrl;
+         }
+     }
+     if (msg == null) {
+         if (!expectedStartDate.equals("")) {
+             LocalDate.parse(expectedStartDate);
+         }
+         if (!expectedEndDate.equals("")) {
+             LocalDate.parse(expectedEndDate);
+         }
+         if (!expectedStartDate.equals("") && !expectedEndDate.equals("")) {
+             if (LocalDate.parse(expectedStartDate)
+                     .isAfter(LocalDate.parse(expectedEndDate))) {
 
-        if (msg == null) {
-            if (!expectedStartDate.equals("")) {
-                LocalDate.parse(expectedStartDate);
-            }
-            if (!expectedEndDate.equals("")) {
-                LocalDate.parse(expectedEndDate);
-            }
-            if (!expectedStartDate.equals("") && !expectedEndDate.equals("")) {
-                if (LocalDate.parse(expectedStartDate)
-                        .isAfter(LocalDate.parse(expectedEndDate))) {
-
-                    msg = "납품 예정일 검색 시작일은 종료일보다 늦을 수 없습니다.";
-                }
-            }
-        }
-    } catch (DateTimeParseException e) {
-        msg = "올바른 검색 날짜를 입력하세요.";
-    }
+                 msg = "납품 예정일 검색 시작일은 종료일보다 늦을 수 없습니다.";
+                 url = dateErrorUrl;
+             }
+         }
+     }
+ } catch (DateTimeParseException e) {
+     msg = "올바른 검색 날짜를 입력하세요.";
+     url = dateErrorUrl;
+ }
 }
 
 // 관리자 공급업체별 거래 이력 조회 조건
@@ -143,13 +152,6 @@ if (msg == null && permission == 1
         msg = "올바르지 않은 공급업체 번호입니다.";
         url = request.getContextPath() + "/masterdata/supplierList.jsp";
     }
-}
-
-// 오류 발생 시 이동할 주소
-if (msg != null && !url.contains("supplierList.jsp")) {
-    url = isScheduleView
-        ? "orderList.jsp?view=schedule"
-        : "orderList.jsp";
 }
 
 if (msg == null) {
