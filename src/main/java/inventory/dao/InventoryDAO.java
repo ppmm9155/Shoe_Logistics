@@ -251,20 +251,53 @@ public class InventoryDAO {
 	} //getInventoryDetail
 
 	// 부족 재고 조회 
-	public ArrayList<InventoryBean>  getLowStockList(){
+	public ArrayList<InventoryBean> getLowStockList(long storage_id){
 		Connection conn = null;
 		PreparedStatement pstmt = null;
 		ResultSet rs = null;
 		
-		String sql = "";
+		String sql = "select i.storage_id , i.product_id , "
+	               + "i.quantity , i.safety_stock , i.updated_at , "
+	               + "p.product_name , st.storage_name "
+	               + "from inventory i "
+	               + "join products p on i.product_id = p.product_id "
+	               + "join storage st on i.storage_id = st.storage_id "
+	               + "where i.quantity < i.safety_stock ";
 		
 		ArrayList<InventoryBean> lists = new ArrayList<InventoryBean>();
 		
+		// 잘못된 창고 번호 검사
+		if(storage_id < 0){
+		    return lists;
+		}
+
+		// 담당 창고의 부족 재고 조회
+		if(storage_id > 0){
+		    sql += "and i.storage_id = ? ";
+		}
+
+		sql += "order by i.storage_id , i.product_id";
+		
 		try {
 			conn = DBConnection.getInstance().getConnection();
-			
 			pstmt = conn.prepareStatement(sql);
+
+			// 담당 창고 조회인 경우에만 해당됨
+			if(storage_id > 0){
+
+			    pstmt.setLong(1, storage_id);
+
+			}
+
+			rs = pstmt.executeQuery();
 			
+			while(rs.next()) {
+				InventoryBean ib = new InventoryBean();
+				
+				ib = makeInventoryBean(rs);
+				
+				lists.add(ib);
+			}
 			
 		}catch(Exception e) {
 			e.printStackTrace();
@@ -284,8 +317,8 @@ public class InventoryDAO {
 			}
 		}
 		
-		return null;
-	}
+		return lists;
+	} //getLowStockList
 	
 	
 	// 안전 재고 기준 변경 
