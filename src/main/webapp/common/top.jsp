@@ -149,6 +149,10 @@
                     data-nav-prefix="<%= HtmlUtil.escape(layoutContextPath + "/purchase/order") %>">
                     발주 관리
                 </a>
+                <a href="<%= HtmlUtil.escape(layoutContextPath + "/inventory/receiptList.jsp") %>"
+   					data-nav-prefix="<%= HtmlUtil.escape(layoutContextPath + "/inventory/receipt") %>">
+    				입고조회
+				</a>
             <% } else if (layoutPermission == 2) { %>
                 <a href="<%= HtmlUtil.escape(layoutContextPath + "/masterdata/productList.jsp") %>"
                     data-nav-prefix="<%= HtmlUtil.escape(layoutContextPath + "/masterdata/product") %>">
@@ -172,9 +176,10 @@
                     발주요청
                 </a>
 
-                <span class="menu-disabled" role="link" aria-disabled="true">
-                    입고관리
-                </span>
+                <a href="<%= HtmlUtil.escape(layoutContextPath + "/inventory/receiptList.jsp") %>"
+                	data-nav-prefix="<%= HtmlUtil.escape(layoutContextPath + "/inventory/receipt") %>">
+    				입고관리
+				</a>
 
                 <span class="menu-disabled" role="link" aria-disabled="true">
                     출고관리

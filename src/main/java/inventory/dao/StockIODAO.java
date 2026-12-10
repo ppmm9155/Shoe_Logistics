@@ -311,6 +311,45 @@ public class StockIODAO {
     
     // 중복 입고 검사
     
+	// 담당 창고 활성 상태 검사
+	public boolean isActiveStorage(Connection conn, long storage_id)
+	        throws SQLException {
+
+	    PreparedStatement pstmt = null;
+	    ResultSet rs = null;
+
+	    boolean flag = false;
+
+	    String sql = "select storage_id from storage "
+	            + "where storage_id = ? "
+	            + "and status = 'Y' for update";
+
+	    try{
+
+	        pstmt = conn.prepareStatement(sql);
+
+	        pstmt.setLong(1, storage_id);
+
+	        rs = pstmt.executeQuery();
+
+	        if(rs.next()) {
+	            flag = true;
+	        }
+
+	    }finally {
+	        if(rs != null) {
+	            rs.close();
+	        }
+	        if(pstmt != null) {
+	            pstmt.close();
+	        }
+
+	    }
+
+	    return flag;
+
+	}//isActiveStorage
+	
 	// 입고 확정 전 발주 행 잠금
 	public boolean lockPurchaseOrder(Connection conn, long po_id, long storage_id) throws SQLException {
 
@@ -399,21 +438,28 @@ public class StockIODAO {
 				// 해당 isValidActor 를 가져와서 검사시키고 문제생기면 sql인셉션시키는거네 다른것들 전부다
 				// 그래서 throw 로 SQLException 으로 던지는거고
 				
-				// 1. 현재 사용자 권한 및 담당 창고 재검사
+				// 현재 사용자 권한 및 담당 창고 재검사
 				if (!purchaseDao.isValidActor(conn, user_id, 3, storage_id)) {
-					// throw new로 새로 SQLException() 발생시킴
-					throw new SQLException("입고 처리 권한이 없습니다");
+
+				    throw new SQLException("입고 처리 권한이 없습니다");
 
 				}
 
-				// 2. 발주 행 잠금
+				// 담당 창고 활성 상태 검사
+				if (!isActiveStorage(conn, storage_id)) {
+
+				    throw new SQLException("운영 중인 창고가 아닙니다");
+
+				}
+
+				// 발주 행 잠금
 				if (!lockPurchaseOrder(conn, po_id, storage_id)) {
 
-					throw new SQLException("발주 행 잠금 실패");
+				    throw new SQLException("발주 행 잠금 실패");
 
 				}
 
-				// 3. 입고 대상 재조회 및 중복 입고 검사 (동시에처리할때도 고려)
+				// 입고 대상 재조회 및 중복 입고 검사 (동시에처리할때도 고려)
 				rb = getReceiptDetailByStorage(conn, po_id, storage_id);
 
 				if (rb == null) {
@@ -422,7 +468,7 @@ public class StockIODAO {
 
 				}
 
-				// 4. 상품, 창고, 수량 재검수
+				// 상품, 창고, 수량 재검수
 				String reason = getReceiptMismatchReason(rb,
 				        actual_product_id, actual_storage_id, actual_quantity);
 
@@ -468,28 +514,28 @@ public class StockIODAO {
 
 				}
 
-				// 5. 미해결 업무 문제 검사
+				// 미해결 업무 문제 검사
 				if (issueDao.hasUnresolvedIssue(conn, po_id)) {
 
 					throw new SQLException("미해결 업무 문제가 있습니다");
 
 				}
 
-				// 6. 입고 기록 등록
+				// 입고 기록 등록
 				if (insertReceipt(conn, rb, user_id) != 1) {
 
 					throw new SQLException("입고 기록 등록 실패");
 
 				}
 
-				// 7. 재고 수량 증가
+				// 재고 수량 증가
 				if (inventoryDao.increaseQuantity(conn, rb) != 1) {
 
 					throw new SQLException("재고 수량 증가 실패");
 
 				}
 
-				// 8. 발주 상태 변경
+				// 발주 상태 변경
 				// SQL 인셉션 발생안해도 처리건수가 1이아니면 강제로 예외 발생시킴
 				if (purchaseDao.receiveOrder(conn, po_id) != 1) {
 					
