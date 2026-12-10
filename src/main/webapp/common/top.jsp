@@ -81,6 +81,7 @@
             <% if (layoutPermission == 1) { %>
             <a href="<%= HtmlUtil.escape(layoutContextPath + "/user/userList.jsp") %>"
                 data-nav-prefix="<%= HtmlUtil.escape(layoutContextPath + "/user/user") %>">사용자 관리</a>
+            <a href="<%= HtmlUtil.escape(layoutContextPath + "/user/logList.jsp") %>">사용자 활동 기록</a>
             <span class="menu-disabled" role="link" aria-disabled="true">물류 이력관리</span>
 
             <a href="<%= HtmlUtil.escape(layoutContextPath + "/user/roleList.jsp") %>">권한 변경</a>
