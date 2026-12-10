@@ -78,21 +78,27 @@ if(check.equals("1")) {
 		
 		
 	<%
-	ShipmentDAO shipdao2 = ShipmentDAO.getInstance();
-	 
-	int cnt = shipdao2.resendShipment(shipbean2);
-	//여기도 재 배송을 성공했을 때 상태를 변경하는 코드를 추가해야함
-	if(cnt == 1) {
+boolean checkTrans = false;
+	
+	try {
+		shipdao.registerShipment(shipbean2);
 		
+		checkTrans = true;
+		
+		
+	} catch (SQLException e) {
+		e.printStackTrace();
+	}
+	
+	if(checkTrans) {
 		response.sendRedirect("shipmentList.jsp");
 	} else {
 		%>
-		<script type="text/javascript">
-			alert('재배송 등록되지 않았습니다');
-			location.href = 'shipmentForm.jsp';
+		<script type = "text/javascript">
+		alert('배송 등록되지 않았습니다');
+		location.href = 'shipmentForm.jsp';
 		</script>
 		<%
-		response.sendRedirect("shipmentForm.jsp");
 	}
 	
 } else {

@@ -312,9 +312,28 @@ public class ShipmentDAO {
 		}
 		return cnt;
 	}
+	
+	//재배송(트랜직션 기능)
+	public int resendShipment(Connection conn, ShipmentBean bean) throws SQLException {
+	    String sql = "update shipments set "
+	               + "carrier_id = ?, tracking_number = ?, registered_by = ?, "
+	               + "shipment_status = 'READY', "
+	               + "shipped_at = null, delivered_at = null, "
+	               + "last_checked_at = null, api_status = null, cancelled_at = null "
+	               + "where shipment_id = ? and shipment_status = 'PROBLEM'";
+
+	    try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
+	        pstmt.setString(1, bean.getCarrier_id());
+	        pstmt.setString(2, bean.getTracking_number());
+	        pstmt.setString(3, bean.getRegistered_by());
+	        pstmt.setLong(4, bean.getShipment_id());
+	        return pstmt.executeUpdate();
+	    }
+	}
 
 	// 재배송 이력 조회
 	
+	//트랜직션을 사용한 배송 보내기 및 상태 변경
 	public void registerShipment(ShipmentBean bean) throws SQLException {
 		try (Connection conn = DBConnection.getInstance().getConnection()) {
 			
@@ -344,7 +363,29 @@ public class ShipmentDAO {
 		}
 	}
 	
-	
+	public void resendShipmentTrans(ShipmentBean bean) throws SQLException {
+		try (Connection conn = DBConnection.getInstance().getConnection()) {
+			
+			conn.setAutoCommit(false);
+			try {
+				int cnt1 = resendShipment(conn,bean);
+				
+				if(cnt1 != 1)
+					throw new SQLException();
+				
+				PurchaseOrderDAO purchasedao = PurchaseOrderDAO.getInstance();
+				
+				int cnt2 = purchasedao.updateShipment(conn, bean.getPo_id());
+				if(cnt2 != 1)
+					throw new SQLException("발주 변경 실패");
+				
+				conn.commit();
+			} catch (SQLException | RuntimeException e) {
+				conn.rollback();
+				throw e;
+			}
+		} 
+	}
 	
 	
 	
