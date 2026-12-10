@@ -115,6 +115,9 @@
                     홈
                 </a>
             <% } %>
+			<a href="<%= HtmlUtil.escape(layoutContextPath + "/shipment/notificationList.jsp") %>">
+    			알림
+			</a>
             <% if (layoutPermission == 1) { %>
                 <a href="<%= HtmlUtil.escape(layoutContextPath + "/user/userList.jsp") %>"
                     data-nav-prefix="<%= HtmlUtil.escape(layoutContextPath + "/user/user") %>">
