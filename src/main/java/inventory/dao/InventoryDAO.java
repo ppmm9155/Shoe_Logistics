@@ -5,6 +5,7 @@ import java.util.ArrayList;
 
 import common.DBConnection;
 import inventory.bean.InventoryBean;
+import inventory.bean.ReceiptBean;
 
 public class InventoryDAO {
 
@@ -74,69 +75,149 @@ public class InventoryDAO {
 		return lists;
 	}
 
-	// 4.상품별 재고 상세 조회
+	// 상품별 재고 상세 조회 
 
-	// 5.부족 재고 조회
+	// 부족 재고 조회 
 
-	// 6.안전 재고 기준 변경
+	// 안전 재고 기준 변경 
 
-	// 7.입고에 따른 재고 증가
+	// 입고에 따른 재고 증가
+	public int increaseQuantity(Connection conn, ReceiptBean rb) throws SQLException {
 
+	    PreparedStatement updatePstmt = null;
+	    PreparedStatement insertPstmt = null;
+
+	    // 재고행 존재 update
+	    String updateSql = "update inventory "
+	            + "set quantity = quantity + ?, "
+	            + "updated_at = sysdate "
+	            + "where storage_id = ? "
+	            + "and product_id = ?";
+
+	    // 재고행 없음 insert
+	    String insertSql = "insert into inventory "
+	            + "(storage_id, product_id, quantity, "
+	            + "safety_stock, updated_at) "
+	            + "values (?, ?, ?, 0, sysdate)";
+
+	    int cnt = -1;
+
+	    try {
+
+	    	updatePstmt = conn.prepareStatement(updateSql);
+
+	    	updatePstmt.setLong(1, rb.getOrder_quantity());
+	    	updatePstmt.setLong(2, rb.getStorage_id());
+	    	updatePstmt.setLong(3, rb.getProduct_id());
+
+	        cnt = updatePstmt.executeUpdate();
+
+	        // 기존 재고가 있는 경우
+	        if(cnt == 1) {
+	            return cnt;
+	        }
+
+	        // 재고행이 없는 경우
+	        insertPstmt = conn.prepareStatement(insertSql);
+
+	        insertPstmt.setLong(1, rb.getStorage_id());
+	        insertPstmt.setLong(2, rb.getProduct_id());
+	        insertPstmt.setLong(3, rb.getOrder_quantity());
+
+	        cnt = insertPstmt.executeUpdate();
+
+	    }catch(SQLException e) {
+
+	        // 동시에 다른 입고 요청에서 재고행을 생성한 경우
+	        // ORA-00001: 기본키 중복
+	        if(e.getErrorCode() == 1 && cnt == 0) {
+
+	            // 기존 UPDATE 재실행
+	            cnt = updatePstmt.executeUpdate();
+
+	        }else{
+
+	            // 상위 트랜잭션 메서드로 예외 전달 
+	            throw e;
+
+	        }
+
+	    }finally {
+	    	try {
+	    		if(insertPstmt != null) {
+	    			insertPstmt.close();
+	    		}
+	    		if(updatePstmt != null) {
+	    			updatePstmt.close();
+	    		}
+	    		
+	    	}catch(SQLException e) {
+	    		e.printStackTrace();
+	    	}
+	    }
+
+	    return cnt;
+
+	}//increaseQuantity
 	
-	// 8.출고에 따른 재고 감소
-		public int decreaseInventoryForOutbound(Connection conn, long storage_id, long product_id, long outbound_quantity) throws SQLException {
-			PreparedStatement pstmt = null;
-			String sql = "update inventory "
-					   + "set quantity = quantity - ?, updated_at = sysdate "
-					   + "where storage_id = ? and product_id = ? and quantity >= ?";
+	//출고에 따른 재고 감소
+	public int decreaseInventoryForOutbound(Connection conn, long storage_id, long product_id, long outbound_quantity) throws SQLException {
+		PreparedStatement pstmt = null;
+		String sql = "update inventory "
+					  + "set quantity = quantity - ?, updated_at = sysdate "
+					  + "where storage_id = ? and product_id = ? and quantity >= ?";
 
-			try {
-				pstmt = conn.prepareStatement(sql);
+		try {
+			pstmt = conn.prepareStatement(sql);
 
-				pstmt.setLong(1, outbound_quantity);
-				pstmt.setLong(2, storage_id);
-				pstmt.setLong(3, product_id);
-				pstmt.setLong(4, outbound_quantity);
+			pstmt.setLong(1, outbound_quantity);
+			pstmt.setLong(2, storage_id);
+			pstmt.setLong(3, product_id);
+			pstmt.setLong(4, outbound_quantity);
 
-				return pstmt.executeUpdate();
-			} finally {
-				if (pstmt != null) {
-					pstmt.close();
-				}
+			return pstmt.executeUpdate();
+		} finally {
+			if (pstmt != null) {
+				pstmt.close();
 			}
-		}//decreaseInventoryForOutbound
+		}
+	}//decreaseInventoryForOutbound
 
-		// 9.출고 가능 수량 검사
-		public long getAvailableQuantity(long storage_id, long product_id) {
-			Connection conn = null;
-			PreparedStatement pstmt = null;
-			ResultSet rs = null;
+	// 출고 가능 수량 검사
+	public long getAvailableQuantity(long storage_id, long product_id) {
+		Connection conn = null;
+		PreparedStatement pstmt = null;
+		ResultSet rs = null;
 
-			long quantity = -1;
+		long quantity = -1;
 
-			String sql = "select quantity from inventory where storage_id = ? and product_id = ?";
+		String sql = "select quantity from inventory where storage_id = ? and product_id = ?";
 
+		try {
+			conn = DBConnection.getInstance().getConnection();
+			pstmt = conn.prepareStatement(sql);
+			pstmt.setLong(1, storage_id);
+			pstmt.setLong(2, product_id);
+
+			rs = pstmt.executeQuery();
+			if (rs.next()) {
+				quantity = rs.getLong("quantity");
+			}
+		} catch (SQLException e) {
+			e.printStackTrace();
+		} finally {
 			try {
-				conn = DBConnection.getInstance().getConnection();
-				pstmt = conn.prepareStatement(sql);
-				pstmt.setLong(1, storage_id);
-				pstmt.setLong(2, product_id);
-
-				rs = pstmt.executeQuery();
-				if (rs.next()) {
-					quantity = rs.getLong("quantity");
-				}
+				if (rs != null)
+					rs.close();
+				if (pstmt != null)
+					pstmt.close();
+				if (conn != null)
+					conn.close();
 			} catch (SQLException e) {
 				e.printStackTrace();
-			} finally {
-				try {
-					if (rs != null) rs.close();
-					if (pstmt != null) pstmt.close();
-					if (conn != null) conn.close();
-				} catch (SQLException e) {
-					e.printStackTrace();
-				}
 			}
-			return quantity;
-		}//getAvailableQuantity
+		}
+		return quantity;
+	}// getAvailableQuantity	
+	
 }
