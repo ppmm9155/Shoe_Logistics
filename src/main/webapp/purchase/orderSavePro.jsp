@@ -58,7 +58,7 @@
         } else if (result == -3) {
             out.println("<script>alert('존재하지 않거나 비활성화된 상품입니다.'); history.back();</script>");
         } else if (result == -4) {
-            out.println("<script>alert('계약이 종료된 공급업체의 상품은 발주할 수 없습니다.'); history.back();</script>");
+            out.println("<script>alert('공급업체의 계약 기간이 유효하지 않아 발주할 수 없습니다.'); history.back();</script>");
         } else {
             out.println("<script>alert('발주 등록에 실패했습니다.'); history.back();</script>");
         }

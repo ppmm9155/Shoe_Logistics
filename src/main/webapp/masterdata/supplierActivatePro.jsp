@@ -36,18 +36,23 @@
             url = "supplierList.jsp";
         }
     }
-
     // 검사에 통과한 요청만 계약 상태 변경
-    if (msg == null) {
-        SupplierDAO dao = SupplierDAO.getInstance();
-        int cnt = dao.activeSupplier(supply_id);
-        if (cnt > 0) {
-            msg = "공급업체 계약 활성화 성공";
-        } else {
-            msg = "공급업체 계약 활성화 실패";
-        }
-        url = "supplierDetail.jsp?supply_id=" + supply_id;
+	if (msg == null) {
+    SupplierDAO dao = SupplierDAO.getInstance();
+
+    int cnt = dao.activeSupplier(supply_id, loginUserId);
+
+    if (cnt == 1) {
+        msg = "공급업체 계약 재활성화 성공";
+    } else if (cnt == -2) {
+        msg = "현재 계약 기간이 유효하지 않아 재활성화할 수 없습니다.";
+    } else if (cnt == 0) {
+        msg = "이미 활성화되어 있거나 재활성화할 수 없는 공급업체입니다.";
+    } else {
+        msg = "공급업체 계약 재활성화 중 오류가 발생했습니다.";
     }
+    url = "supplierDetail.jsp?supply_id=" + supply_id;
+}
 %>
 
 <script type="text/javascript">

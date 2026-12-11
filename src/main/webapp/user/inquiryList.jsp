@@ -28,9 +28,49 @@
     }
 
     if (msg == null) {
-%>
+
+        // 문의사항 상태 검색
+        String filterStatus = request.getParameter("status");
+
+        if(ilists == null){
+            ilists = new ArrayList<InquiryBean>();
+        }
+
+        // 관리자 미답변 문의사항 필터링
+        if(isAdmin && "PENDING".equals(filterStatus)){
+
+            ArrayList<InquiryBean> pendingLists = new ArrayList<>();
+
+            for(InquiryBean ibean : ilists){
+
+                if("PENDING".equals(ibean.getStatus())){
+                    pendingLists.add(ibean);
+                }
+            }
+
+            ilists = pendingLists;
+        }
+
+    %>
+
 <%@ include file="/common/top.jsp" %>
-<h2>문의사항 목록 (전체글: <%=ilists.size()%>)</h2>
+<h2>문의사항 목록 (조회 건수: <%=ilists.size()%>)</h2>
+
+<% if(isAdmin){ %>
+
+    <div class="toolbar">
+
+        <a href="inquiryList.jsp" class="btn line">
+            전체 문의
+        </a>
+
+        <a href="inquiryList.jsp?status=PENDING" class="btn line">
+            미답변 문의
+        </a>
+
+    </div>
+
+<% } %>
 
 <%
     // 공급업체와 창고 관리자만 문의사항 등록 가능

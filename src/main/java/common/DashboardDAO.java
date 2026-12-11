@@ -1,0 +1,284 @@
+package common;
+
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.util.ArrayList;
+
+import purchase.bean.PurchaseOrderBean;
+
+public class DashboardDAO {
+	private static final DashboardDAO instance = new DashboardDAO();
+
+    private DashboardDAO() {
+    }
+
+    public static DashboardDAO getInstance() {
+        return instance;
+    }
+
+    // 공통 건수 조회 메서드
+    private int getCount(String sql, String user_id) {
+        Connection conn = null;
+        PreparedStatement pstmt = null;
+        ResultSet rs = null;
+        int count = 0;
+        try {
+            conn = DBConnection.getInstance().getConnection();
+            pstmt = conn.prepareStatement(sql);
+            if(user_id != null){
+                pstmt.setString(1, user_id);
+            }
+            rs = pstmt.executeQuery();
+            if(rs.next()){
+                count = rs.getInt(1);
+            }
+        } catch(SQLException e){
+            e.printStackTrace();
+            return -1;
+        } finally {
+            try {
+                if(rs != null) rs.close();
+            } catch(SQLException e){
+                e.printStackTrace();
+            }
+            try {
+                if(pstmt != null) pstmt.close();
+            } catch(SQLException e){
+                e.printStackTrace();
+            }
+            try {
+                if(conn != null) conn.close();
+            } catch(SQLException e){
+                e.printStackTrace();
+            }
+        }
+        return count;
+    }
+
+    
+    // 발주 관련 권한별 조회 조건
+    private String getOrderCondition(int permission) {
+        if(permission == 1){
+            return " and 1 = 1";
+        }else if(permission == 3){
+            return " and p.storage_id in (select storage_id from storage_manager where user_id = ?)";
+        }else if(permission == 2){
+            return " and p.supply_id in (select supply_id from supply_manager where user_id = ?)";
+        }
+        return " and 1 = 0";
+    }
+
+
+    // 권한 및 소속 조회를 위한 공통 메서드
+    private int getOrderRelatedCount(String sql, int permission, String user_id) {
+        if(user_id == null || user_id.isBlank()){
+            return -1;
+        }
+
+        // DB에 저장된 실제 권한 확인
+        if(permission < 1 || permission > 3 || !AuthCheck.hasPermission(user_id, permission)){
+            return -1;
+        }
+        sql += getOrderCondition(permission);
+        if(permission == 1){
+            return getCount(sql, null);
+        }
+        return getCount(sql, user_id);
+    }
+
+
+
+    // 1. 발주 요청 건수
+    public int getOrderCount(int permission, String user_id) {
+
+        String sql = "select count(*) from purchase_orders p where p.order_status = 'REQUESTED'";
+
+        return getOrderRelatedCount(sql, permission, user_id);
+    }
+
+
+
+    // 2. 승인 및 준비 중인 발주 건수
+    public int getApproveCount(int permission, String user_id) {
+        String sql = "select count(*) from purchase_orders p where p.order_status in ('APPROVED', 'PREPARING')";
+        return getOrderRelatedCount(sql, permission, user_id);
+    }
+
+    // 3. 배송 중인 건수
+    public int getShipmentCount(int permission, String user_id) {
+        String sql = "select count(*) from shipments s join purchase_orders p on s.po_id = p.po_id\r\n"
+                   + " where s.shipment_status = 'SHIPPING'";
+        return getOrderRelatedCount(sql, permission, user_id);
+    }
+
+    // 4. 입고 건수
+    public int getStockInCount(int permission, String user_id) {
+        String sql = "select count(*) from stock_io s join purchase_orders p on s.po_id = p.po_id\r\n"
+                   + " where s.io_type = 'IN'";
+        return getOrderRelatedCount(sql, permission, user_id);
+    }
+    
+    // 5. 출고 건수
+    public int getStockOutCount(int permission, String user_id) {
+        if(user_id == null || user_id.isBlank()){
+            return -1;
+        }
+
+        if(permission < 1 || permission > 3 || !AuthCheck.hasPermission(user_id, permission)){
+            return -1;
+        }
+        String sql = "select count(*) from stock_io where io_type = 'OUT'";
+
+        // 관리자 : 전체 출고 건수
+        if(permission == 1){
+            return getCount(sql, null);
+
+        // 창고 관리자 : 소속 창고 출고 건수
+        }else if(permission == 3){
+            sql += " and storage_id in (select storage_id from storage_manager where user_id = ?)";
+            return getCount(sql, user_id);
+        }
+        // 공급업체는 출고 조회 불가
+        return -1;
+    }
+
+    
+    // 6. 발주 승인 대기 건수
+    public int getPendingOrderCount(int permission, String user_id) {
+        return getOrderCount(permission, user_id);
+    }
+    
+    
+    // 7. 미답변 문의사항 건수 (관리자 전용)
+    public int getUnansweredInquiryCount(String user_id) {
+        if(user_id == null || user_id.isBlank() || !AuthCheck.hasPermission(user_id, 1)){
+            return -1;
+        }
+
+        String sql = "select count(*) from inquiries where status = 'PENDING'";
+        return getCount(sql, null);
+    }
+
+    
+    // 8. 미해결 업무 문제 건수
+    public int getUnresolvedIssueCount(int permission, String user_id) {
+        String sql = "select count(*) from order_issues i join purchase_orders p on i.po_id = p.po_id\r\n"
+                   + " where i.issue_status in ('OPEN', 'IN_PROGRESS')";
+        return getOrderRelatedCount(sql, permission, user_id);
+    }
+    
+    
+    // 9. 배송 처리 대기 건수
+    public int getPendingShipmentCount(int permission, String user_id) {
+        return getApproveCount(permission, user_id);
+    }
+    
+    
+    // 10. 입고 확인 대기 건수
+    public int getPendingReceiptCount(int permission, String user_id) {
+        String sql = "select count(*) from purchase_orders p where p.order_status = 'SHIPPED'\r\n"
+                   + "and exists (select 1 from shipments s where s.po_id = p.po_id and s.shipment_status = 'DELIVERED')";
+        return getOrderRelatedCount(sql, permission, user_id);
+    }
+
+
+    // 11. 읽지 않은 알림 건수
+    public int getUnreadNotificationCount(String user_id) {
+        if(user_id == null || user_id.isBlank()){
+            return -1;
+        }
+
+        String sql = "select count(*) from notifications where user_id = ? and is_read = 'N'";
+        return getCount(sql, user_id);
+    }
+    
+    // 12. 최근 발주 내역 5건 조회
+    public ArrayList<PurchaseOrderBean> getRecentOrders(int permission, String user_id) {
+    	Connection conn = null;
+    	PreparedStatement pstmt = null;
+    	ResultSet rs = null;
+    	
+        if(user_id == null || user_id.isBlank()){
+            return null;
+        }
+
+        // 공급업체 및 창고 관리자만 조회
+        if((permission != 2 && permission != 3)
+            || !AuthCheck.hasPermission(user_id, permission)){
+            return null;
+        }
+
+        ArrayList<PurchaseOrderBean> lists = new ArrayList<>();
+
+        String sql = "select p.po_id, p.order_status, p.requested_at from purchase_orders p where 1 = 1";
+
+        // 소속별 조회 조건
+        sql += getOrderCondition(permission);
+
+        // 최신 발주 5건
+        sql += " order by p.requested_at desc, p.po_id desc fetch first 5 rows only";
+
+        try {
+            conn = DBConnection.getInstance().getConnection();
+            pstmt = conn.prepareStatement(sql);
+            pstmt.setString(1, user_id);
+            rs = pstmt.executeQuery();
+            while(rs.next()){
+                PurchaseOrderBean bean = new PurchaseOrderBean();
+                bean.setPo_id(rs.getLong("po_id"));
+                bean.setOrder_status(rs.getString("order_status"));
+                bean.setRequested_at(rs.getTimestamp("requested_at"));
+
+                lists.add(bean);
+            }
+        } catch(SQLException e){
+            e.printStackTrace();
+            return null;
+        } finally {
+            try {
+                if(rs != null) rs.close();
+            } catch(SQLException e){
+                e.printStackTrace();
+            }
+            try {
+                if(pstmt != null) pstmt.close();
+            } catch(SQLException e){
+                e.printStackTrace();
+            }
+            try {
+                if(conn != null) conn.close();
+            } catch(SQLException e){
+                e.printStackTrace();
+            }
+        }
+        return lists;
+    }
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+
+}
+

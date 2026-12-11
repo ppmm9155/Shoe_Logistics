@@ -44,25 +44,80 @@
     }
 
     if (msg == null) {
-        String keyword = request.getParameter("keyword");
-        String status = request.getParameter("status");
-        if (keyword == null) keyword = "";
-        if (status == null) status = "";
+    	String keyword = request.getParameter("keyword");
+    	String status = request.getParameter("status");
+    	String shoeSizeParam = request.getParameter("shoeSize");
+    	String color = request.getParameter("color");
 
+    	if (keyword == null) keyword = "";
+    	if (status == null) status = "";
+    	if (shoeSizeParam == null) shoeSizeParam = "";
+    	if (color == null) color = "";
+
+    	Double shoeSize = null;
+    	String searchError = null;
+
+    	// 사이즈 숫자 확인
+    	if (!shoeSizeParam.trim().equals("")) {
+    	    try {
+    	        shoeSize = Double.valueOf(shoeSizeParam.trim());
+    	        if (Double.isNaN(shoeSize) || Double.isInfinite(shoeSize)
+    	                || shoeSize <= 0 || shoeSize > 9999.9) {
+    	            searchError = "올바른 사이즈를 입력해 주세요.";
+    	            shoeSize = null;
+    	        }
+    	    } catch (NumberFormatException e) {
+    	        searchError = "사이즈는 숫자로 입력해 주세요.";
+    	    }
+    	}
         // 창고 관리자는 발주 가능한 상품만 조회
         boolean onlyOrderable = permission == 3;
         if (onlyOrderable) {
             status = "Y";
         }
-
+        
         SupplierDAO sDao = SupplierDAO.getInstance();
-        ArrayList<ProductBean> list = ProductDAO.getInstance().getProductList(keyword, status, supplyId, onlyOrderable);
+        ArrayList<ProductBean> list = new ArrayList<ProductBean>();
+
+        if (searchError == null) {
+            list = ProductDAO.getInstance().getProductList(
+                keyword, status, shoeSize, color,
+                supplyId, onlyOrderable
+            );
+        }
 %>
 <%@ include file="/common/top.jsp" %>
     <h2><%= (permission == 3) ? "발주 가능 상품 조회" : "신발 상품 관리" %></h2>
+    <% if (searchError != null) { %>
+    <script>
+        alert("<%=searchError%>");
+    </script>
+	<% } %>
 
-    <form method="get" action="productList.jsp" class="toolbar">
-        <input type="text" name="keyword" value="<%= HtmlUtil.escape(keyword) %>" placeholder="상품명 / 브랜드 / 모델코드 / SKU 검색" style="width: 260px;">
+<form method="get" action="productList.jsp" class="toolbar">
+
+    <input type="text"
+        name="keyword"
+        value="<%= HtmlUtil.escape(keyword) %>"
+        placeholder="상품명 / 브랜드 / 모델코드 / SKU 검색"
+        style="width: 260px;">
+
+    <input type="number"
+        name="shoeSize"
+        value="<%= HtmlUtil.escape(shoeSizeParam) %>"
+        placeholder="사이즈(mm)"
+        min="0.1"
+        max="9999.9"
+        step="0.1"
+        style="width: 110px;">
+
+    <input type="text"
+        name="color"
+        value="<%= HtmlUtil.escape(color) %>"
+        placeholder="색상 검색"
+        maxlength="150"
+        style="width: 120px;">
+        
         <% if (permission != 3) { %>
             <select name="status">
                 <option value="" <%= "".equals(status) ? "selected" : "" %>>전체 상태</option>
