@@ -14,6 +14,23 @@ public class StockIOBean {
     private String destination;
     private String reason;
     private Timestamp created_at;
+    
+    //물류이력에 쓰일 조회용 Bean
+    private String storage_name;
+    private String product_name;
+    
+	public String getStorage_name() {
+		return storage_name;
+	}
+	public void setStorage_name(String storage_name) {
+		this.storage_name = storage_name;
+	}
+	public String getProduct_name() {
+		return product_name;
+	}
+	public void setProduct_name(String product_name) {
+		this.product_name = product_name;
+	}
 	public long getIo_id() {
 		return io_id;
 	}

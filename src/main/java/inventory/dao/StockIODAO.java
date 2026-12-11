@@ -53,6 +53,42 @@ public class StockIODAO {
 
 		return rb;
 	}
+	
+	// 입출고 이력 조회용으로 
+	public StockIOBean makeStockIOBean(ResultSet rs) throws SQLException {
+
+	    StockIOBean sb = new StockIOBean();
+
+	    sb.setIo_id(rs.getLong("io_id"));
+	    sb.setStorage_id(rs.getLong("storage_id"));
+	    sb.setProduct_id(rs.getLong("product_id"));
+
+	    // 출고 기록은 발주 번호가 null 이므로 별도 처리
+	    long po_id = rs.getLong("po_id");
+
+	    // 발주 번호가 null 인지 확인
+	    // null 인지 확인하는건 wasNull() null 인지 확인하는게 여러가지있는데
+	    // 이게 제일 편함
+	    if(rs.wasNull()){
+	        sb.setPo_id(null);
+	    }else{
+	        sb.setPo_id(po_id);
+	    }
+
+	    sb.setUser_id(rs.getString("user_id"));
+	    sb.setIo_type(rs.getString("io_type"));
+	    sb.setQuantity(rs.getLong("quantity"));
+	    sb.setDestination(rs.getString("destination"));
+	    sb.setReason(rs.getString("reason"));
+	    sb.setCreated_at(rs.getTimestamp("created_at"));
+
+	    // JOIN을 통해 조회한 창고명 및 상품명
+	    sb.setStorage_name(rs.getString("storage_name"));
+	    sb.setProduct_name(rs.getString("product_name"));
+
+	    return sb;
+
+	}//makeStockIOBean
 
 
 	// 입고 대상 목록 조회
@@ -549,6 +585,124 @@ public class StockIODAO {
 		}
 
 	}// confirmReceipt
+	
+	// 입출고 이력 조회 및 검색
+	public ArrayList<StockIOBean> getStockHistory(
+	        long storage_id, String keyword, String io_type,
+	        String startDate, String endDate) {
+
+	    Connection conn = null;
+	    PreparedStatement pstmt = null;
+	    ResultSet rs = null;
+
+	    ArrayList<StockIOBean> lists = new ArrayList<StockIOBean>();
+
+	    String sql = "select io.io_id, io.storage_id, io.product_id, "
+	               + "io.po_id, io.user_id, io.io_type, "
+	               + "io.quantity, io.destination, io.reason, "
+	               + "io.created_at, st.storage_name, p.product_name "
+	               + "from stock_io io "
+	               + "join storage st on io.storage_id = st.storage_id "
+	               + "join products p on io.product_id = p.product_id "
+	               + "where 1=1 ";
+
+	    // 잘못된 창고 번호 차단
+	    if(storage_id < 0){
+	        return lists;
+	    }
+
+	    // 창고별 검색
+	    if(storage_id > 0){
+	        sql += "and io.storage_id = ? ";
+	    }
+
+	    // 상품명 검색
+	    if(keyword != null && !keyword.isBlank()){
+	        sql += "and p.product_name like ? ";
+	    }
+
+	    // 입고 또는 출고 유형 검색
+	    if("IN".equals(io_type) || "OUT".equals(io_type)){
+	        sql += "and io.io_type = ? ";
+	    }
+
+	    // 시작일 검색
+	    if(startDate != null && !startDate.isBlank()){
+	        sql += "and io.created_at >= to_date(?, 'YYYY-MM-DD') ";
+	    }
+
+	    // 종료일 검색
+	    if(endDate != null && !endDate.isBlank()){
+	        sql += "and io.created_at < to_date(?, 'YYYY-MM-DD') + 1 ";
+	    }
+
+	    // 최근 입출고 기록부터 조회
+	    sql += "order by io.created_at desc, io.io_id desc";
+
+	    try{
+	        conn = DBConnection.getInstance().getConnection();
+
+	        pstmt = conn.prepareStatement(sql);
+	        
+	        // 조건에따라 idx 즉 번호가 변경됨
+	        int idx = 1;
+	        
+	        // 창고 번호 
+	        if(storage_id > 0){
+	            pstmt.setLong(idx++, storage_id);
+	        }
+
+	        // 상품명 
+	        if(keyword != null && !keyword.isBlank()){
+	            pstmt.setString(idx++, "%" + keyword.trim() + "%");
+	        }
+
+	        // 입출고 유형 
+	        if("IN".equals(io_type) || "OUT".equals(io_type)){
+	            pstmt.setString(idx++, io_type);
+	        }
+
+	        // 시작일 
+	        if(startDate != null && !startDate.isBlank()){
+	            pstmt.setString(idx++, startDate);
+	        }
+
+	        // 종료일 
+	        if(endDate != null && !endDate.isBlank()){
+	            pstmt.setString(idx++, endDate);
+	        }
+
+	        rs = pstmt.executeQuery();
+
+	        while(rs.next()){
+	            StockIOBean sb = makeStockIOBean(rs);
+	            lists.add(sb);
+
+	        }
+
+	    }catch(SQLException e){
+	        e.printStackTrace();
+	        lists.clear();
+	    }finally{
+	        try {
+	        	if(rs != null) {
+	        		rs.close();
+	        	}
+	        	if(pstmt != null) {
+	        		pstmt.close();
+	        	}
+	        	if(conn != null) {
+	        		conn.close();
+	        	}
+	        }catch(SQLException e) {
+	        	e.printStackTrace();
+	        }
+
+	    }
+
+	    return lists;
+
+	}//getStockHistory
 
 
 	// 출고 등록 및 확정
