@@ -297,7 +297,7 @@ public class ShipmentDAO {
 		try {
 			conn = DBConnection.getInstance().getConnection();
 
-			String sql = "select * from shipments where shipment_status = 'CANCELLED' ";
+			String sql = "select * from shipments where shipment_status = 'PROBLEM'";
 
 			pstmt = conn.prepareStatement(sql);
 
