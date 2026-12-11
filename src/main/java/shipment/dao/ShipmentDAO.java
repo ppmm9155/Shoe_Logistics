@@ -181,7 +181,7 @@ public class ShipmentDAO {
 	}
 	// 발송 처리
 
-	public int shipmentDeliver(String shipment_id) {
+	public int shipmentShipping(String shipment_id) {
 		int cnt = -1;
 		Connection conn = null;
 		PreparedStatement pstmt = null;
@@ -214,6 +214,39 @@ public class ShipmentDAO {
 	}
 
 	// 수동 배송 상태 변경
+
+	public int shipmentDeliver(String shipment_id) {
+
+		int cnt = -1;
+		Connection conn = null;
+		PreparedStatement pstmt = null;
+
+		try {
+			conn = DBConnection.getInstance().getConnection();
+
+			String sql = "update shipments set delivered_at = sysdate , shipment_status = 'DELIVERED'  where shipment_id = ?";
+
+			pstmt = conn.prepareStatement(sql);
+
+			pstmt.setString(1, shipment_id);
+
+			cnt = pstmt.executeUpdate();
+
+		} catch (SQLException e) {
+			e.printStackTrace();
+		} finally {
+			try {
+				if (pstmt != null)
+					pstmt.close();
+				if (conn != null) 
+					conn.close();
+			} catch (SQLException e) {
+				e.printStackTrace();
+			}
+		}
+
+		return cnt;
+	}
 
 	// 배송 취소
 

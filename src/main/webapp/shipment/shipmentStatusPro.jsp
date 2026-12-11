@@ -120,11 +120,11 @@ boolean checkTrans = false;
 		<%
 		response.sendRedirect("shipmentList.jsp");
 	}
-} else {
+} else if(check.equals("4")){
 	
 	String shipment_id = request.getParameter("shipment_id");
 	
-	int cnt4 = shipdao.shipmentDeliver(shipment_id);//이거 트랜직션을 써야하나? 그냥 업데이트 쓰면 되는데? 아 도착일....흠 일단 나중에 해야하나?
+	int cnt4 = shipdao.shipmentShipping(shipment_id);//이거 트랜직션을 써야하나? 그냥 업데이트 쓰면 되는데? 아 도착일....흠 일단 나중에 해야하나?
 	
 	if(cnt4 ==1) {
 		response.sendRedirect("shipmentList.jsp");
@@ -136,6 +136,24 @@ boolean checkTrans = false;
 		</script>
 	<%
 	}
-} 
+}
+
+else if(check.equals("5")) {
+	
+	String shipment_id = request.getParameter("shipment_id");
+	
+	int cnt5 = shipdao.shipmentDeliver(shipment_id);
+	
+	if(cnt5 ==1) {
+		response.sendRedirect("shipmentList.jsp");
+	} else {
+		%>
+		<script type="text/javascript">
+			alert('배송을 시작할 수 없습니다');
+			history.back();
+		</script>
+	<%
+	}
+}
 
 %>

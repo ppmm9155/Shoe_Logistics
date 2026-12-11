@@ -112,6 +112,13 @@ if ("READY".equals(st)) {
 <%
 }
 
+if ("SHIPPING".equals(st)) {
+%>
+<input type="button" value="배송 완료"
+	onclick="location.href='shipmentStatusPro.jsp?check=5&shipment_id=<%=d.getShipment_id()%>'">
+<%
+}
+
 if ("READY".equals(st) || "SHIPPING".equals(st) || "PROBLEM".equals(st)) {
 %>
 <input type="button" value="배송 취소"
