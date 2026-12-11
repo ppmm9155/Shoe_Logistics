@@ -149,7 +149,7 @@
                     창고업체 관리
                 </a>
 
-                <a href="<%= HtmlUtil.escape(layoutContextPath + "/masterdata/productList.jsp") %>"
+    <a href="<%= HtmlUtil.escape(layoutContextPath + "/masterdata/productList.jsp") %>"
                     data-nav-prefix="<%= HtmlUtil.escape(layoutContextPath + "/masterdata/product") %>">
                     신발 상품 관리
                 </a>
@@ -167,10 +167,16 @@
                     data-nav-prefix="<%= HtmlUtil.escape(layoutContextPath + "/inventory/receipt") %>">
                     입고조회
                 </a>
+
                 <a href="<%= HtmlUtil.escape(layoutContextPath + "/inventory/inventoryList.jsp") %>"
-    				data-nav-prefix="<%= HtmlUtil.escape(layoutContextPath + "/inventory/inventory") %>">
-    				재고관리
-				</a>
+                    data-nav-prefix="<%= HtmlUtil.escape(layoutContextPath + "/inventory/inventory") %>">
+                    재고관리
+                </a>
+
+                <a href="<%= HtmlUtil.escape(layoutContextPath + "/shipment/shipmentList.jsp") %>"
+                    data-nav-prefix="<%= HtmlUtil.escape(layoutContextPath + "/shipment/shipment") %>">
+                    배송 관리
+                </a>
 
             <% } else if (layoutPermission == 2) { %>
 
@@ -190,7 +196,12 @@
                 <a href="<%= HtmlUtil.escape(layoutContextPath + "/purchase/orderList.jsp?view=schedule") %>">
                     납품 일정
                 </a>
-
+				
+				<a href="<%= HtmlUtil.escape(layoutContextPath + "/shipment/shipmentList.jsp") %>"
+                    data-nav-prefix="<%= HtmlUtil.escape(layoutContextPath + "/shipment/shipment") %>">
+                    배송 관리
+                </a>
+				
             <% } else { %>
 
                 <a href="<%= HtmlUtil.escape(layoutContextPath + "/masterdata/productList.jsp") %>"
