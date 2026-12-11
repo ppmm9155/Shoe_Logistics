@@ -77,7 +77,7 @@
         // 입력값을 모두 확인한 뒤에만 저장
         if (msg == null) {
             SupplierDAO dao = SupplierDAO.getInstance();
-            int cnt = dao.updateSupplier(sb);
+            int cnt = dao.updateSupplier(sb, loginUserId);
             if (cnt > 0) {
                 msg = "공급업체 정보 수정 성공";
                 url = "supplierDetail.jsp?supply_id=" + supply_id;

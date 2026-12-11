@@ -1,5 +1,7 @@
-<%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
+<%@ page language="java" contentType="text/html; charset=UTF-8"
+    pageEncoding="UTF-8"%>
 <%@ page import="java.util.ArrayList" %>
+<%@ page import="java.util.Map" %>
 <%@ page import="java.text.SimpleDateFormat" %>
 <%@ page import="common.AuthCheck" %>
 <%@ page import="common.HtmlUtil" %>
@@ -17,86 +19,148 @@
 <%
 request.setCharacterEncoding("UTF-8");
 
-String loginUserId = (String)session.getAttribute("user_id");
+String loginUserId = (String) session.getAttribute("user_id");
 
 int permission = 0;
 String msg = null;
-String url = request.getContextPath() + "/common/dashboard.jsp"; 
+String url = request.getContextPath() + "/common/dashboard.jsp";
 
 // 로그인 및 권한 확인
-if(loginUserId == null || loginUserId.trim().equals("")) {
+if (loginUserId == null || loginUserId.trim().equals("")) {
+
     msg = "로그인이 필요합니다.";
     url = request.getContextPath() + "/user/login.jsp";
 
-} else if(AuthCheck.hasPermission(loginUserId, 1)) {
+} else if (AuthCheck.hasPermission(loginUserId, 1)) {
     permission = 1;
 
-} else if(AuthCheck.hasPermission(loginUserId, 2)) {
+} else if (AuthCheck.hasPermission(loginUserId, 2)) {
     permission = 2;
 
-} else if(AuthCheck.hasPermission(loginUserId, 3)) {
+} else if (AuthCheck.hasPermission(loginUserId, 3)) {
     permission = 3;
 
 } else {
     msg = "발주를 조회할 권한이 없습니다.";
 }
-// 검색 조건
+
+// 화면 모드 및 검색 조건
+String view = request.getParameter("view");
+boolean isScheduleView = "schedule".equals(view);
+
 String keyword = request.getParameter("keyword");
 String status = request.getParameter("status");
 String startDate = request.getParameter("startDate");
 String endDate = request.getParameter("endDate");
 
-if(keyword == null) keyword = "";
-if(status == null) status = "";
-if(startDate == null) startDate = "";
-if(endDate == null) endDate = "";
+String expectedStartDate = request.getParameter("expectedStartDate");
+String expectedEndDate = request.getParameter("expectedEndDate");
+
+boolean delayedOnly = "Y".equals(request.getParameter("delayedOnly"));
+
+if (keyword == null) keyword = "";
+if (status == null) status = "";
+if (startDate == null) startDate = "";
+if (endDate == null) endDate = "";
+if (expectedStartDate == null) expectedStartDate = "";
+if (expectedEndDate == null) expectedEndDate = "";
 
 // 상태값 확인
-if(!status.equals("") && !status.equals("REQUESTED")
-        && !status.equals("APPROVED")
-        && !status.equals("PREPARING")
-        && !status.equals("SHIPPED")
-        && !status.equals("RECEIVED")
-        && !status.equals("REJECTED")
-        && !status.equals("CANCELLED")) {
+if (!status.equals("") &&
+    !status.equals("REQUESTED") &&
+    !status.equals("APPROVED") &&
+    !status.equals("PREPARING") &&
+    !status.equals("SHIPPED") &&
+    !status.equals("RECEIVED") &&
+    !status.equals("REJECTED") &&
+    !status.equals("CANCELLED") &&
+    !status.equals("DELIVERY_PENDING")) {
 
     status = "";
 }
-//날짜 유효성 검사
-LocalDate start = null;
-LocalDate end = null;
 
-if(msg == null) {
+//날짜 오류 발생 시 이동할 주소
+String dateErrorUrl = request.getContextPath() + "/purchase/orderList.jsp";
 
- try {
-
-     if(!startDate.equals("")) {
-         start = LocalDate.parse(startDate);
-     }
-
-     if(!endDate.equals("")) {
-         end = LocalDate.parse(endDate);
-     }
-
-     // 시작일과 종료일 비교
-     if(start != null && end != null && start.isAfter(end)) {
-         msg = "검색 시작일은 종료일보다 늦을 수 없습니다.";
-     }
-
- } catch(DateTimeParseException e) {
-
-     msg = "올바른 검색 날짜를 입력하세요.";
-
- }
-
- if(msg != null) {
-     url = "orderList.jsp";
- }
- 
- 
+if (isScheduleView) {
+ dateErrorUrl += "?view=schedule";
 }
 
-if(msg == null) {
+//요청일 및 납품 예정일 검색 조건 확인
+if (msg == null) {
+ try {
+     if (!startDate.equals("")) {
+         LocalDate.parse(startDate);
+     }
+     if (!endDate.equals("")) {
+         LocalDate.parse(endDate);
+     }
+     if (!startDate.equals("") && !endDate.equals("")) {
+         if (LocalDate.parse(startDate).isAfter(LocalDate.parse(endDate))) {
+             msg = "요청일 검색 시작일은 종료일보다 늦을 수 없습니다.";
+             url = dateErrorUrl;
+         }
+     }
+     if (msg == null) {
+         if (!expectedStartDate.equals("")) {
+             LocalDate.parse(expectedStartDate);
+         }
+         if (!expectedEndDate.equals("")) {
+             LocalDate.parse(expectedEndDate);
+         }
+         if (!expectedStartDate.equals("") && !expectedEndDate.equals("")) {
+             if (LocalDate.parse(expectedStartDate)
+                     .isAfter(LocalDate.parse(expectedEndDate))) {
+
+                 msg = "납품 예정일 검색 시작일은 종료일보다 늦을 수 없습니다.";
+                 url = dateErrorUrl;
+             }
+         }
+     }
+ } catch (DateTimeParseException e) {
+     msg = "올바른 검색 날짜를 입력하세요.";
+     url = dateErrorUrl;
+ }
+}
+
+// 관리자 공급업체별 거래 이력 조회 조건
+Long filterSupplyId = null;
+SupplierBean filterSupplier = null;
+
+String supplyIdParam = request.getParameter("supply_id");
+
+// 관리자에게만 업체별 검색 조건 적용
+if (msg == null && permission == 1
+        && supplyIdParam != null
+        && !supplyIdParam.trim().equals("")) {
+    try {
+        long parsedSupplyId = Long.parseLong(supplyIdParam.trim());
+
+        if (parsedSupplyId <= 0) {
+            msg = "공급업체 번호를 확인해 주세요.";
+            url = request.getContextPath() + "/masterdata/supplierList.jsp";
+        } else {
+            filterSupplier =
+                SupplierDAO.getInstance().getSupplier(parsedSupplyId);
+            if (filterSupplier == null) {
+                msg = "공급업체 정보를 찾을 수 없습니다.";
+                url = request.getContextPath() + "/masterdata/supplierList.jsp";
+            } else {
+                filterSupplyId = Long.valueOf(parsedSupplyId);
+            }
+        }
+    } catch (NumberFormatException e) {
+        msg = "올바르지 않은 공급업체 번호입니다.";
+        url = request.getContextPath() + "/masterdata/supplierList.jsp";
+    }
+}
+
+if (msg == null) {
+
+    request.setAttribute("pageTitle",
+        filterSupplier != null
+            ? filterSupplier.getSupply_name() + " 거래 이력"
+            : (isScheduleView ? "납품 일정" : "발주 목록"));
 
     PurchaseOrderDAO orderDAO = PurchaseOrderDAO.getInstance();
 
@@ -106,55 +170,222 @@ if(msg == null) {
 
     StorageDAO storageDAO = StorageDAO.getInstance();
 
-    // 발주 목록 조회
-    // DAO에서 로그인 사용자의 조회 범위를 검사해야 한다.
-    ArrayList<PurchaseOrderBean> orderList =
-        orderDAO.getOrderList(loginUserId, keyword, status, startDate, endDate);
+    // 권한별 조회 범위가 적용된 상태별 발주 건수
+    Map<String, Integer> statusCounts =
+        orderDAO.getOrderStatusCounts(loginUserId, filterSupplyId);
 
-    if(orderList == null) {
+    // 발주 목록 조회
+    // 거래 이력, 납품 예정일 검색 및 지연 필터 통합
+    ArrayList<PurchaseOrderBean> orderList =
+        orderDAO.getOrderList(
+            loginUserId,
+            keyword,
+            status,
+            startDate,
+            endDate,
+            filterSupplyId,
+            expectedStartDate,
+            expectedEndDate,
+            delayedOnly,
+            isScheduleView
+        );
+
+    if (orderList == null) {
         orderList = new ArrayList<PurchaseOrderBean>();
     }
+
+    // 초기화 주소 구성
+    String baseListUrl = "orderList.jsp";
+
+    if (isScheduleView) {
+        baseListUrl += "?view=schedule";
+    }
+
+    if (permission == 1 && filterSupplyId != null) {
+
+        baseListUrl += (baseListUrl.contains("?") ? "&amp;" : "?")
+                     + "supply_id=" + filterSupplyId;
+    }
+
+    // 상태별 건수 링크 주소 구성
+    String statusLinkPrefix = "orderList.jsp?";
+
+    if (isScheduleView) {
+        statusLinkPrefix += "view=schedule&amp;";
+    }
+
+    if (permission == 1 && filterSupplyId != null) {
+        statusLinkPrefix += "supply_id=" + filterSupplyId + "&amp;";
+    }
+
+    statusLinkPrefix += "status=";
+
+    LocalDate today = LocalDate.now();
 %>
+
 <%@ include file="/common/top.jsp" %>
 
-<h2>발주 목록</h2>
+<% if (permission == 1 && filterSupplier != null) { %>
 
+    <h2>
+        <%= HtmlUtil.escape(filterSupplier.getSupply_name()) %>
+        거래 이력
+    </h2>
+
+<% } else if (permission == 2) { %>
+
+    <h2>내 업체 발주 및 거래 이력</h2>
+
+<% } else if (isScheduleView) { %>
+
+    <h2>납품 일정 조회</h2>
+
+<% } else { %>
+
+    <h2>발주 목록</h2>
+
+<% } %>
+
+<!-- 상태별 발주 건수 -->
+<div class="form-box" style="margin-bottom: 12px;">
+
+    <strong>상태별 현황:</strong>
+
+    <a href="<%=baseListUrl%>" class="btn line">
+        전체 (<%=statusCounts.get("ALL")%>)
+    </a>
+
+    <a href="<%=statusLinkPrefix%>REQUESTED" class="btn line">
+        요청 (<%=statusCounts.get("REQUESTED")%>)
+    </a>
+
+    <a href="<%=statusLinkPrefix%>APPROVED" class="btn line">
+        승인 (<%=statusCounts.get("APPROVED")%>)
+    </a>
+
+    <a href="<%=statusLinkPrefix%>PREPARING" class="btn line">
+        준비 (<%=statusCounts.get("PREPARING")%>)
+    </a>
+
+    <a href="<%=statusLinkPrefix%>SHIPPED" class="btn line">
+        발송 (<%=statusCounts.get("SHIPPED")%>)
+    </a>
+
+    <a href="<%=statusLinkPrefix%>RECEIVED" class="btn line">
+        입고완료 (<%=statusCounts.get("RECEIVED")%>)
+    </a>
+
+    <a href="<%=statusLinkPrefix%>REJECTED" class="btn line">
+        반려/거절 (<%=statusCounts.get("REJECTED")%>)
+    </a>
+
+    <a href="<%=statusLinkPrefix%>CANCELLED" class="btn line">
+        취소/종료 (<%=statusCounts.get("CANCELLED")%>)
+    </a>
+
+</div>
+
+<!-- 발주 검색 -->
 <form method="get" action="orderList.jsp" class="toolbar">
 
+    <% if (isScheduleView) { %>
+        <input type="hidden" name="view" value="schedule">
+    <% } %>
+
+    <% if (permission == 1 && filterSupplyId != null) { %>
+        <input type="hidden" name="supply_id"
+            value="<%=filterSupplyId%>">
+    <% } %>
+
     <input type="text" name="keyword"
-           value="<%=HtmlUtil.escape(keyword)%>"
-           placeholder="발주번호 / 상품명 / SKU 검색">
+        value="<%=HtmlUtil.escape(keyword)%>"
+        placeholder="발주번호 / 상품명 / SKU / 업체 / 창고">
 
     <select name="status">
+
         <option value="">전체 상태</option>
-        <option value="REQUESTED" <%= "REQUESTED".equals(status) ? "selected" : "" %>>발주 요청</option>
-        <option value="APPROVED" <%= "APPROVED".equals(status) ? "selected" : "" %>>승인</option>
-        <option value="PREPARING" <%= "PREPARING".equals(status) ? "selected" : "" %>>상품 준비</option>
-        <option value="SHIPPED" <%= "SHIPPED".equals(status) ? "selected" : "" %>>발송</option>
-        <option value="RECEIVED" <%= "RECEIVED".equals(status) ? "selected" : "" %>>입고 완료</option>
-        <option value="REJECTED" <%= "REJECTED".equals(status) ? "selected" : "" %>>반려 / 공급 불가</option>
-        <option value="CANCELLED" <%= "CANCELLED".equals(status) ? "selected" : "" %>>취소 / 종료</option>
+
+        <option value="REQUESTED"
+            <%="REQUESTED".equals(status) ? "selected" : ""%>>
+            발주 요청
+        </option>
+
+        <option value="APPROVED"
+            <%="APPROVED".equals(status) ? "selected" : ""%>>
+            승인
+        </option>
+
+        <option value="PREPARING"
+            <%="PREPARING".equals(status) ? "selected" : ""%>>
+            상품 준비
+        </option>
+
+        <option value="DELIVERY_PENDING"
+            <%="DELIVERY_PENDING".equals(status) ? "selected" : ""%>>
+            배송 처리 대기
+        </option>
+
+        <option value="SHIPPED"
+            <%="SHIPPED".equals(status) ? "selected" : ""%>>
+            발송
+        </option>
+
+        <option value="RECEIVED"
+            <%="RECEIVED".equals(status) ? "selected" : ""%>>
+            입고 완료
+        </option>
+
+        <option value="REJECTED"
+            <%="REJECTED".equals(status) ? "selected" : ""%>>
+            반려 / 공급 불가
+        </option>
+
+        <option value="CANCELLED"
+            <%="CANCELLED".equals(status) ? "selected" : ""%>>
+            취소 / 종료
+        </option>
+
     </select>
 
     <label>요청일</label>
 
-    <input type="date" name="startDate" value="<%=HtmlUtil.escape(startDate)%>">
+    <input type="date" name="startDate"
+        value="<%=HtmlUtil.escape(startDate)%>">
 
     <span>~</span>
 
-    <input type="date" name="endDate" value="<%=HtmlUtil.escape(endDate)%>">
+    <input type="date" name="endDate"
+        value="<%=HtmlUtil.escape(endDate)%>">
+
+    <label>납품 예정일</label>
+
+    <input type="date" name="expectedStartDate"
+        value="<%=HtmlUtil.escape(expectedStartDate)%>">
+
+    <span>~</span>
+
+    <input type="date" name="expectedEndDate"
+        value="<%=HtmlUtil.escape(expectedEndDate)%>">
+
+    <label>
+        <input type="checkbox" name="delayedOnly" value="Y"
+            <%= delayedOnly ? "checked" : "" %>>
+        예정일 경과(지연)만
+    </label>
 
     <button type="submit" class="btn line">검색</button>
 
-    <a href="orderList.jsp" class="btn line">초기화</a>
+    <a href="<%=baseListUrl%>" class="btn line">초기화</a>
 
-    <% if(permission == 3) { %>
+    <% if (permission == 3) { %>
         <a href="orderForm.jsp?mode=insert" class="btn">
             + 발주 요청
         </a>
     <% } %>
 
 </form>
+
+<br>
 
 <p>
     조회된 발주 <strong><%=orderList.size()%></strong>건
@@ -177,18 +408,16 @@ if(msg == null) {
     </thead>
 
     <tbody>
-
-    <% if(orderList.isEmpty()) { %>
+    <% if (orderList.isEmpty()) { %>
 
         <tr>
             <td colspan="9" align="center">
                 조회된 발주 내역이 없습니다.
             </td>
         </tr>
-
     <% } else {
 
-        for(PurchaseOrderBean order : orderList) {
+        for (PurchaseOrderBean order : orderList) {
 
             ProductBean product =
                 productDAO.getProduct(order.getProduct_id());
@@ -200,29 +429,54 @@ if(msg == null) {
                 storageDAO.getStorage(order.getStorage_id());
 
             String productName =
-                product != null ? product.getProduct_name()
-                : "상품#" + order.getProduct_id();
+                product != null
+                    ? product.getProduct_name()
+                    : "상품#" + order.getProduct_id();
 
             String skuCode =
-                product != null ? product.getSku_code() : "-";
+                product != null
+                    ? product.getSku_code()
+                    : "-";
 
             String supplierName =
-                supplier != null ? supplier.getSupply_name()
-                : "업체#" + order.getSupply_id();
+                supplier != null
+                    ? supplier.getSupply_name()
+                    : "업체#" + order.getSupply_id();
 
             String storageName =
-                storage != null ? storage.getStorage_name()
-                : "창고#" + order.getStorage_id();
+                storage != null
+                    ? storage.getStorage_name()
+                    : "창고#" + order.getStorage_id();
 
             String requestedAt =
                 order.getRequested_at() != null
-                ? new SimpleDateFormat("yyyy-MM-dd HH:mm").format(order.getRequested_at())
-                : "-";
+                    ? new SimpleDateFormat("yyyy-MM-dd HH:mm")
+                        .format(order.getRequested_at())
+                    : "-";
 
-            String expectedAt =
-                order.getExpected_at() != null
-                ? new SimpleDateFormat("yyyy-MM-dd").format(order.getExpected_at())
-                : "미정";
+            String expectedAt = "미정";
+
+            boolean isDelayed = false;
+
+            if (order.getExpected_at() != null) {
+
+                LocalDate expDate =
+                    order.getExpected_at()
+                        .toLocalDateTime()
+                        .toLocalDate();
+
+                expectedAt = expDate.toString();
+
+                String st = order.getOrder_status();
+
+                if (expDate.isBefore(today) &&
+                    ("APPROVED".equals(st) ||
+                     "PREPARING".equals(st) ||
+                     "SHIPPED".equals(st))) {
+
+                    isDelayed = true;
+                }
+            }
     %>
         <tr>
 
@@ -261,23 +515,27 @@ if(msg == null) {
 
             <td>
                 <%=expectedAt%>
+
+                <% if (isDelayed) { %>
+                    <strong style="color: #c62828;">(지연)</strong>
+                <% } %>
             </td>
 
             <td>
                 <%=HtmlUtil.escape(order.getOrder_status())%>
             </td>
-
         </tr>
-    <%  }
-       } %>
+    <%
+        }
+    }
+    %>
     </tbody>
 </table>
-
 <%@ include file="/common/bottom.jsp" %>
 <%
 } else {
 %>
-<script>
+<script type="text/javascript">
     alert("<%=msg%>");
     location.href="<%=url%>";
 </script>
