@@ -5,6 +5,8 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Map;
 
 import purchase.bean.PurchaseOrderBean;
 
@@ -257,7 +259,67 @@ public class DashboardDAO {
     }
     
     
-    
+ // 13. 공급업체 발주 및 배송 통계
+    public Map<String, Long> getSupplierStats(String user_id) {
+
+        if(user_id == null || user_id.isBlank() || !AuthCheck.hasPermission(user_id, 2)){
+            return null;
+        }
+
+        Connection conn = null;
+        PreparedStatement pstmt = null;
+        ResultSet rs = null;
+
+        Map<String, Long> stats = new HashMap<>();
+
+        String sql = "select "
+            + "nvl(sum(p.order_quantity), 0) as total_qty, "
+            + "nvl(sum(case when p.order_status in ('APPROVED', 'PREPARING') "
+            + "then p.order_quantity else 0 end), 0) as preparing_qty, "
+            + "nvl(sum(case when p.order_status = 'SHIPPED' "
+            + "then p.order_quantity else 0 end), 0) as shipped_qty, "
+            + "nvl(sum(case when p.order_status = 'RECEIVED' "
+            + "then p.order_quantity else 0 end), 0) as received_qty "
+            + "from purchase_orders p "
+            + "where p.requested_at >= trunc(sysdate) - 29 "
+            + "and p.requested_at < trunc(sysdate) + 1 ";
+
+        sql += getOrderCondition(2);
+
+        try {
+            conn = DBConnection.getInstance().getConnection();
+            pstmt = conn.prepareStatement(sql);
+            pstmt.setString(1, user_id);
+            rs = pstmt.executeQuery();
+            if(rs.next()){
+                stats.put("total_qty", rs.getLong("total_qty"));
+                stats.put("preparing_qty", rs.getLong("preparing_qty"));
+                stats.put("shipped_qty", rs.getLong("shipped_qty"));
+                stats.put("received_qty", rs.getLong("received_qty"));
+            }
+
+        } catch(SQLException e){
+            e.printStackTrace();
+            return null;
+        } finally {
+            try {
+                if(rs != null) rs.close();
+            } catch(SQLException e){
+                e.printStackTrace();
+            }
+            try {
+                if(pstmt != null) pstmt.close();
+            } catch(SQLException e){
+                e.printStackTrace();
+            }
+            try {
+                if(conn != null) conn.close();
+            } catch(SQLException e){
+                e.printStackTrace();
+            }
+        }
+        return stats;
+    }
     
     
     
