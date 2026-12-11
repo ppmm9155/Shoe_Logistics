@@ -81,7 +81,7 @@ if(check.equals("1")) {//배송 준비
 boolean checkTrans = false;
 	
 	try {
-		shipdao.registerShipment(shipbean2);
+		shipdao.resendShipmentTrans(shipbean2);
 		
 		checkTrans = true;
 		
