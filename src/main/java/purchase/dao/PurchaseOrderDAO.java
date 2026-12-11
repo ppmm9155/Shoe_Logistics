@@ -102,10 +102,10 @@ public class PurchaseOrderDAO {
 				return -3;
 			}
 
-			// 공급업체 활성 상태 확인
-			if (!isActiveSupplier(conn, supply_id)) {
-				conn.rollback();
-				return -4;
+			// 신규 발주 시 공급업체 상태 및 계약 기간 확인
+			if (!isSupplierContractValidForNewOrder(conn, supply_id)) {
+			    conn.rollback();
+			    return -4;
 			}
 
 			// 발주 요청 저장
@@ -677,11 +677,10 @@ public class PurchaseOrderDAO {
 			}
 
 			long supply_id = getManagerSupplyId(conn, user_id);
-			if (supply_id <= 0 || !isActiveSupplier(conn, supply_id)) {
-				conn.rollback();
-				return -2;
+			if (supply_id <= 0) {
+			    conn.rollback();
+			    return -2;
 			}
-
 			String sql = "update purchase_orders set order_status='PREPARING' "
 					+ "where po_id=? and supply_id=? and order_status='APPROVED'";
 
@@ -1056,6 +1055,38 @@ public class PurchaseOrderDAO {
 			if (pstmt != null) pstmt.close();
 		}
 		return result;
+	}
+	
+	// 신규 발주 시 공급업체 계약 기간 확인
+	private boolean isSupplierContractValidForNewOrder(
+	        Connection conn, long supply_id) throws SQLException {
+
+	    PreparedStatement pstmt = null;
+	    ResultSet rs = null;
+
+	    boolean result = false;
+
+	    try {
+	        String sql = "select supply_id from suppliers "
+	                   + "where supply_id=? "
+	                   + "and status='ACTIVE' "
+	                   + "and trunc(contract_start_at) <= trunc(sysdate) "
+	                   + "and (contract_end_at is null "
+	                   + "or trunc(contract_end_at) >= trunc(sysdate)) "
+	                   + "for update";
+
+	        pstmt = conn.prepareStatement(sql);
+	        pstmt.setLong(1, supply_id);
+
+	        rs = pstmt.executeQuery();
+	        if (rs.next()) {
+	            result = true;
+	        }
+	    } finally {
+	        if (rs != null) rs.close();
+	        if (pstmt != null) pstmt.close();
+	    }
+	    return result;
 	}
 
 	private boolean isDateFormat(String date) {

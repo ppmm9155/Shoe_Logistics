@@ -29,6 +29,35 @@ public class ActivityLogDAO {
     	return bean;
     }
     // 활동 로그 등록
+    public int insertActivityLog(Connection conn,
+            String user_id,
+            String action,
+            String target_type,
+            String target_id,
+            String description) throws SQLException {
+
+        PreparedStatement pstmt = null;
+
+        String sql = "insert into activity_logs "
+                   + "(log_id, user_id, action, target_type, "
+                   + "target_id, description, created_at) "
+                   + "values (activity_logs_seq.nextval, ?, ?, ?, ?, ?, sysdate)";
+        try {
+            pstmt = conn.prepareStatement(sql);
+
+            pstmt.setString(1, user_id);
+            pstmt.setString(2, action);
+            pstmt.setString(3, target_type);
+            pstmt.setString(4, target_id);
+            pstmt.setString(5, description);
+
+            return pstmt.executeUpdate();
+        } finally {
+            if (pstmt != null) {
+                pstmt.close();
+            }
+        }
+    }
 
     // 권한별 활동 로그 조회 및 사용자 아이디 검색
     public ArrayList<ActivityLogBean> searchActivityLog(String permission, String keyword) {

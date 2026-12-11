@@ -792,7 +792,12 @@ public class ProductDAO {
             sql.append("and p.supply_id = ? ");
         }
         if (onlyOrderable) {
-            sql.append("and p.status = 'Y' and s.status = 'ACTIVE' ");
+            sql.append("and p.status = 'Y' "
+                     + "and s.status = 'ACTIVE' "
+                     + "and s.contract_start_at is not null "
+                     + "and trunc(sysdate) >= trunc(s.contract_start_at) "
+                     + "and (s.contract_end_at is null "
+                     + "or trunc(sysdate) <= trunc(s.contract_end_at)) ");
         }
 
         sql.append("order by p.product_id desc");
