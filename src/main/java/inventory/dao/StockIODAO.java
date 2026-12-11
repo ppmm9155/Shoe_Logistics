@@ -455,7 +455,7 @@ public class StockIODAO {
 
 	// 입고 확정 (트랜잭션)
 	public int confirmReceipt(long po_id, long storage_id, long actual_product_id, long actual_storage_id,
-			long actual_quantity, String user_id) throws Exception {
+			long actual_quantity, String user_id, boolean confirmMismatch) throws Exception {
 
 		NotificationDAO notificationDao = NotificationDAO.getInstance();
 		PurchaseOrderDAO purchaseDao = PurchaseOrderDAO.getInstance();
@@ -505,45 +505,59 @@ public class StockIODAO {
 						actual_product_id, actual_storage_id, actual_quantity);
 
 				// 검수 불일치 시 입고 보류
-				if(!reason.equals("")) {
+				if (!reason.equals("")) {
 
-					if(issueDao.hasDuplicateIssue(conn, po_id, "RECEIPT_MISMATCH")) {
+				    // 실제 불일치를 확정하지 않은 경우
+				    // 업무 문제를 등록하지 않고 재검수 기회 제공
+				    if (!confirmMismatch) {
+				        conn.rollback();
+				        return -3;
+				    }
 
-						conn.rollback();
+				    // 이미 등록된 미해결 검수 불일치 문제 검사
+				    if (issueDao.hasDuplicateIssue(
+				            conn, po_id, "RECEIPT_MISMATCH")) {
 
-						return -2;
-					}
+				        conn.rollback();
+				        return -2;
+				    }
 
-					long issue_id = issueDao.insertIssue(
-							conn,
-							po_id,
-							"RECEIPT_MISMATCH",
-							"입고 검수 불일치",
-							user_id,
-							reason
-							);
+				    // 실제 검수 불일치 문제 등록
+				    long issue_id = issueDao.insertIssue(
+				            conn,
+				            po_id,
+				            "RECEIPT_MISMATCH",
+				            "입고 검수 불일치",
+				            user_id,
+				            reason
+				    );
 
-					int cnt = notificationDao.insertIssueNotifications(
-							conn,
-							issue_id,
-							"발주 " + po_id + "번의 입고 검수가 불일치합니다."
-							);
+				    // 관련 사용자에게 알림 등록
+				    int cnt = notificationDao.insertIssueNotifications(
+				            conn,
+				            issue_id,
+				            "발주 " + po_id + "번의 입고 검수가 불일치합니다."
+				    );
 
-					if(cnt <= 0) {
-						throw new SQLException("업무 문제 알림 등록 실패");
-					}
+				    if (cnt <= 0) {
+				        throw new SQLException("업무 문제 알림 등록 실패");
+				    }
 
-					conn.commit();
+				    conn.commit();
 
-					return -2;
+				    return -2;
+				}
 
+				// 문제 등록 요청이지만 재검수 결과가 일치하는 경우
+				if (confirmMismatch) {
+				    conn.rollback();
+				    return -5;
 				}
 
 				// 미해결 업무 문제 검사
 				if (issueDao.hasUnresolvedIssue(conn, po_id)) {
-
-					throw new SQLException("미해결 업무 문제가 있습니다");
-
+				    conn.rollback();
+				    return -4;
 				}
 
 				// 입고 기록 등록
