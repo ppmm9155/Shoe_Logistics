@@ -18,12 +18,8 @@ login.jsp => loginPro.jsp<br>
 		//로그인 성공 시 세션 ID 갱신 
 		request.changeSessionId();
 	
-		if(ub.getPermission()==1){
-			viewPage=contextPath + "/common/adminMenu.jsp";
-		}else if(ub.getPermission()==2){
-			viewPage=contextPath + "/common/dashboard.jsp";
-		}else if(ub.getPermission()==3){
-			viewPage=contextPath + "/common/dashboard.jsp";
+		if(ub.getPermission()==1 || ub.getPermission()==2 || ub.getPermission()==3){
+		    viewPage=contextPath + "/common/dashboard.jsp";
 		}
 		session.setAttribute("user_id",ub.getUser_id());
 		session.setAttribute("permission",ub.getPermission());

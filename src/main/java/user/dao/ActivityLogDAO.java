@@ -3,6 +3,7 @@ package user.dao;
 import java.sql.*;
 import java.util.ArrayList;
 
+import common.AuthCheck;
 import common.DBConnection;
 import user.bean.ActivityLogBean;
 
@@ -105,10 +106,54 @@ public class ActivityLogDAO {
     }
     
     
-    // 활동 로그 전체 조회
+    // 최근 활동 기록 5건 조회 (관리자 전용)
+    public ArrayList<ActivityLogBean> getRecentActivityLogs(String user_id) {
+        if(!AuthCheck.hasPermission(user_id, 1)){
+            return null;
+        }
+        Connection conn = null;
+        PreparedStatement pstmt = null;
+        ResultSet rs = null;
+        ArrayList<ActivityLogBean> lists = new ArrayList<>();
+        String sql = "select * from activity_logs order by created_at desc, log_id desc fetch first 5 rows only";
 
-    // 사용자별 활동 로그 조회
+        try {
+            conn = DBConnection.getInstance().getConnection();
+            pstmt = conn.prepareStatement(sql);
+            rs = pstmt.executeQuery();
+            while(rs.next()){
+                lists.add(makeActivityLogBean(rs));
+            }
+        } catch(SQLException e){
+            e.printStackTrace();
+            return null;
+        } finally {
+            try {
+                if(rs != null) rs.close();
+            } catch(SQLException e){
+                e.printStackTrace();
+            }
+            try {
+                if(pstmt != null) pstmt.close();
+            } catch(SQLException e){
+                e.printStackTrace();
+            }
+            try {
+                if(conn != null) conn.close();
+            } catch(SQLException e){
+                e.printStackTrace();
+            }
+        }
+        return lists;
+    }
 
-    // 기간별 활동 로그 검색
-
+    
+    
+    
+    
+    
+    
+    
+    
+    
 }

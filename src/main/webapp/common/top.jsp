@@ -108,15 +108,9 @@
                 <%= layoutRoleName %> 메뉴
             </div>
 
-            <% if (layoutPermission == 1) { %>
-                <a href="<%= HtmlUtil.escape(layoutContextPath + "/common/adminMenu.jsp") %>">
-                    홈
-                </a>
-            <% } else { %>
-                <a href="<%= HtmlUtil.escape(layoutContextPath + "/common/dashboard.jsp") %>">
-                    홈
-                </a>
-            <% } %>
+            <a href="<%= HtmlUtil.escape(layoutContextPath + "/common/dashboard.jsp") %>">
+    			홈
+			</a>
 
             <a href="<%= HtmlUtil.escape(layoutContextPath + "/shipment/notificationList.jsp") %>">
                 알림

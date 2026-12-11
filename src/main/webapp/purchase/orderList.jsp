@@ -73,7 +73,8 @@ if (!status.equals("") &&
     !status.equals("SHIPPED") &&
     !status.equals("RECEIVED") &&
     !status.equals("REJECTED") &&
-    !status.equals("CANCELLED")) {
+    !status.equals("CANCELLED") &&
+    !status.equals("DELIVERY_PENDING")) {
 
     status = "";
 }
@@ -319,6 +320,11 @@ if (msg == null) {
             상품 준비
         </option>
 
+        <option value="DELIVERY_PENDING"
+            <%="DELIVERY_PENDING".equals(status) ? "selected" : ""%>>
+            배송 처리 대기
+        </option>
+
         <option value="SHIPPED"
             <%="SHIPPED".equals(status) ? "selected" : ""%>>
             발송
@@ -372,11 +378,9 @@ if (msg == null) {
     <a href="<%=baseListUrl%>" class="btn line">초기화</a>
 
     <% if (permission == 3) { %>
-
         <a href="orderForm.jsp?mode=insert" class="btn">
             + 발주 요청
         </a>
-
     <% } %>
 
 </form>
