@@ -127,9 +127,13 @@
                     사용자 활동 기록
                 </a>
 
-                <span class="menu-disabled" role="link" aria-disabled="true">
+                <a href="<%= HtmlUtil.escape(layoutContextPath + "/inventory/stockHistory.jsp") %>">
                     물류 이력관리
-                </span>
+                </a>
+
+                <a href="<%= HtmlUtil.escape(layoutContextPath + "/inventory/statistics.jsp") %>">
+                    물류 통계
+                </a>
 
                 <a href="<%= HtmlUtil.escape(layoutContextPath + "/user/roleList.jsp") %>">
                     권한 변경
@@ -155,10 +159,18 @@
                     발주 관리
                 </a>
 
+                <a href="<%= HtmlUtil.escape(layoutContextPath + "/purchase/orderList.jsp?view=schedule") %>">
+                    납품 일정
+                </a>
+
                 <a href="<%= HtmlUtil.escape(layoutContextPath + "/inventory/receiptList.jsp") %>"
                     data-nav-prefix="<%= HtmlUtil.escape(layoutContextPath + "/inventory/receipt") %>">
                     입고조회
                 </a>
+                <a href="<%= HtmlUtil.escape(layoutContextPath + "/inventory/inventoryList.jsp") %>"
+    				data-nav-prefix="<%= HtmlUtil.escape(layoutContextPath + "/inventory/inventory") %>">
+    				재고관리
+				</a>
 
             <% } else if (layoutPermission == 2) { %>
 
@@ -175,6 +187,10 @@
                     발주관리
                 </a>
 
+                <a href="<%= HtmlUtil.escape(layoutContextPath + "/purchase/orderList.jsp?view=schedule") %>">
+                    납품 일정
+                </a>
+
             <% } else { %>
 
                 <a href="<%= HtmlUtil.escape(layoutContextPath + "/masterdata/productList.jsp") %>"
@@ -186,6 +202,10 @@
                     발주요청
                 </a>
 
+                <a href="<%= HtmlUtil.escape(layoutContextPath + "/purchase/orderList.jsp?view=schedule") %>">
+                    납품 일정
+                </a>
+
                 <a href="<%= HtmlUtil.escape(layoutContextPath + "/inventory/receiptList.jsp") %>"
                     data-nav-prefix="<%= HtmlUtil.escape(layoutContextPath + "/inventory/receipt") %>">
                     입고관리
@@ -194,6 +214,18 @@
                 <a href="<%= HtmlUtil.escape(layoutContextPath + "/inventory/outboundForm.jsp") %>"
                     data-nav-prefix="<%= HtmlUtil.escape(layoutContextPath + "/inventory/outbound") %>">
                     출고관리
+                </a>
+                <a href="<%= HtmlUtil.escape(layoutContextPath + "/inventory/inventoryList.jsp") %>"
+    				data-nav-prefix="<%= HtmlUtil.escape(layoutContextPath + "/inventory/inventory") %>">
+    				재고관리
+				</a>
+
+                <a href="<%= HtmlUtil.escape(layoutContextPath + "/inventory/stockHistory.jsp") %>">
+                    물류 이력
+                </a>
+
+                <a href="<%= HtmlUtil.escape(layoutContextPath + "/inventory/statistics.jsp") %>">
+                    물류 통계
                 </a>
 
             <% } %>
@@ -208,4 +240,4 @@
 
         </nav>
 
-  		<main id="content" tabindex="-1">
+        <main id="content" tabindex="-1">

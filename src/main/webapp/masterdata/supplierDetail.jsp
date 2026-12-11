@@ -112,6 +112,7 @@
         <tr>
         	<td colspan="2" align="center">
         		<input type="button" value="정보수정" onclick="location.href='supplierUpdate.jsp?supply_id=<%=supply_id%>'">
+        		<input type="button" value="거래 이력" onclick="location.href='../purchase/orderList.jsp?supply_id=<%=sb.getSupply_id()%>'">
         		  <% if(sb.getStatus().equals("ACTIVE")){ %>
                     <input type="button" value="계약 종료" onclick="terminate()">
                 <% }else{ %>
