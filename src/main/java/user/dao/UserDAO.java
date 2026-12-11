@@ -962,9 +962,41 @@ public class UserDAO {
         return cnt;
                 
     }//updateRole
-    
-    
-    
-    
-    
+
+    // 공급업체 담당자 계정 목록
+    public ArrayList<UserBean> showSupplier() {
+        ArrayList<UserBean> lists = new ArrayList<UserBean>();
+        Connection conn = null;
+        PreparedStatement pstmt = null;
+        ResultSet rs = null;
+
+        String sql = "select user_id from users where permission = 2 and status = 'Y' order by user_id";
+
+        try {
+            conn = DBConnection.getInstance().getConnection();
+            pstmt = conn.prepareStatement(sql);
+            rs = pstmt.executeQuery();
+
+            while (rs.next()) {
+                UserBean bean = new UserBean();
+                bean.setUser_id(rs.getString(1));
+                lists.add(bean);
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        } finally {
+            try {
+                if (rs != null)
+                    rs.close();
+                if (pstmt != null)
+                    pstmt.close();
+                if (conn != null)
+                    conn.close();
+            } catch (SQLException e) {
+                e.printStackTrace();
+            }
+        }
+
+        return lists;
+    }
 }

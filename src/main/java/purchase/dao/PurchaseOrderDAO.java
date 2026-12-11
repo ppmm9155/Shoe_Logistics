@@ -1352,4 +1352,52 @@ public class PurchaseOrderDAO {
             e.printStackTrace();
         }
     }
+  
+    public ArrayList<PurchaseOrderBean> selectNotShipment() {
+        ArrayList<PurchaseOrderBean> lists = new ArrayList<PurchaseOrderBean>();
+        Connection conn = null;
+        PreparedStatement pstmt = null;
+        ResultSet rs = null;
+
+        try {
+            conn = DBConnection.getInstance().getConnection();
+            String sql = "select po_id from purchase_orders where order_status = 'APPROVED'";
+            pstmt = conn.prepareStatement(sql);
+            rs = pstmt.executeQuery();
+
+            while (rs.next()) {
+                PurchaseOrderBean bean = new PurchaseOrderBean();
+                bean.setPo_id(rs.getLong(1));
+                lists.add(bean);
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        } finally {
+            close(rs, pstmt, conn);
+        }
+        return lists;
+    }
+
+    // 배송 등록 시 발주 상태 변경 (트랜잭션 conn 공유)
+    public int updateShipment(Connection conn, long po_id) throws SQLException {
+        String sql = "update purchase_orders set order_status = 'PREPARING' where po_id = ?";
+        try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
+            pstmt.setLong(1, po_id);
+            return pstmt.executeUpdate();
+        }
+    }
+
+    // 배송 취소 연동: 발주도 CANCELLED (PREPARING / SHIPPED -> CANCELLED)
+    public int cancelOrderByShipment(Connection conn, long po_id) throws SQLException {
+        String sql = "update purchase_orders "
+                + "set order_status = 'CANCELLED', "
+                + "    decision_reason = '배송 취소' "
+                + "where po_id = ? "
+                + "and order_status in ('PREPARING', 'SHIPPED')";
+
+        try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
+            pstmt.setLong(1, po_id);
+            return pstmt.executeUpdate();
+        }
+    }
 }
