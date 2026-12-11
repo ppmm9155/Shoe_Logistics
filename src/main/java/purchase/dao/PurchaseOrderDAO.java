@@ -932,5 +932,18 @@ public class PurchaseOrderDAO {
 	        return pstmt.executeUpdate();
 	    }
 	}
+	
+	public int cancelOrderByShipment(Connection conn, long po_id) throws SQLException {
+		String sql = " update purchase_orders "
+				+ " set order_status = 'CANCELLED', "
+				+ " decision_reason = '배송 취소' "
+				+ " where po_id = ? "
+				+ " and order_status in ('PREPARING', 'SHIPPED')";
+
+		try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
+			pstmt.setLong(1, po_id);
+			return pstmt.executeUpdate();
+		}
+	}
 
 }

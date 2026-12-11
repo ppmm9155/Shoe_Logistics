@@ -1,3 +1,4 @@
+<%@page import="common.AuthCheck"%>
 <%@page import="java.text.SimpleDateFormat"%>
 <%@page import="java.util.ArrayList"%>
 <%@page import="shipment.bean.ShipmentBean"%>
@@ -30,9 +31,33 @@
 ); -->
 
 <%
-	ShipmentDAO shipdao = ShipmentDAO.getInstance();
-	ArrayList<ShipmentBean> lists = shipdao.selectAll();
+    request.setCharacterEncoding("UTF-8");
+
+    String msg = null;
+    String url = "../common/dashboard.jsp";
+    String userId = (String) session.getAttribute("user_id");
+    int permission = 0;
+
+    // 세션 아이디로 현재 계정의 권한을 확인
+    if (userId == null || userId.isBlank()) {
+        msg = "로그인이 필요합니다.";
+        url = "../user/login.jsp";
+    } else if (AuthCheck.hasPermission(userId, 1)) {
+        permission = 1;
+    } else if (AuthCheck.hasPermission(userId, 2)) {
+        permission = 2;
+    } else if (AuthCheck.hasPermission(userId, 3)) {
+        permission = 3;
+    } else {
+        msg = "배송 조회 권한이 없습니다.";
+    }
+
+    if (msg == null) {
 %>
+	<%
+	ShipmentDAO shipdao = ShipmentDAO.getInstance();
+	ArrayList<ShipmentBean> lists = shipdao.selectAll(userId);
+	%>
 
 <%@ include file="/common/top.jsp"%>
 
@@ -56,6 +81,7 @@
             case "READY":     return "출고 대기";
             case "SHIPPING":   return "배송 중";
             case "DELIVERED": return "배송 완료";
+            case "PROBLEM":   return "배송 문제";
             case "CANCELLED": return "취소";
             default:          return HtmlUtil.escape(s);
         }
@@ -112,10 +138,16 @@
     
 </form>
 
+<% if (permission == 2) { %>
 <input type = "button" value = "배송 및 재배송" onclick="return goInsertForm()">
-
-
+<% } %>
 
 
 
 <%@ include file="/common/bottom.jsp"%>
+<% } else { %>
+<script type="text/javascript">
+    alert("<%=msg%>");
+    location.href="<%=url%>";
+</script>
+<% } %>

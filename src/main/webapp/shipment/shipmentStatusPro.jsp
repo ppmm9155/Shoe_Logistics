@@ -1,6 +1,7 @@
+<%@page import="java.sql.Connection"%>
+<%@page import="common.DBConnection"%>
 <%@page import="shipment.bean.ShipmentBean"%>
 <%@page import="java.sql.SQLException"%>
-<%@page import="purchase.dao.PurchaseOrderDAO"%>
 <%@page import="shipment.dao.ShipmentDAO"%>
 <%@ page language="java" contentType="text/html; charset=UTF-8"
     pageEncoding="UTF-8"%>
@@ -37,28 +38,25 @@ String check = request.getParameter("check");
 
 ShipmentDAO shipdao = ShipmentDAO.getInstance();
 
-if(check.equals("1")) {//배송 준비
-	
+if("1".equals(check)) {//배송 준비
+
 	%>
-	
+
 	<jsp:useBean id="shipbean" class = "shipment.bean.ShipmentBean"/>
-	
+
 	<jsp:setProperty property="*" name="shipbean"/>
-	
+
 	<%
-	
+
 	boolean checkTrans = false;
-	
+
 	try {
 		shipdao.registerShipment(shipbean);
-		
 		checkTrans = true;
-		
-		
 	} catch (SQLException e) {
 		e.printStackTrace();
 	}
-	
+
 	if(checkTrans) {
 		response.sendRedirect("shipmentList.jsp");
 	} else {
@@ -69,111 +67,130 @@ if(check.equals("1")) {//배송 준비
 		</script>
 		<%
 	}
-	
-} else if(check.equals("2")) {//재배송
+
+} else if("2".equals(check)) {//재배송
 	%>
 		<jsp:useBean id="shipbean2" class = "shipment.bean.ShipmentBean"/>
-		
+
 		<jsp:setProperty property="*" name="shipbean2"/>
-		
-		
+
 	<%
-boolean checkTrans = false;
-	
+	boolean checkTrans = false;
+
 	try {
 		shipdao.resendShipmentTrans(shipbean2);
-		
 		checkTrans = true;
-		
-		
 	} catch (SQLException e) {
 		e.printStackTrace();
 	}
-	
+
 	if(checkTrans) {
 		response.sendRedirect("shipmentList.jsp");
 	} else {
 		%>
 		<script type = "text/javascript">
-		alert('배송 등록되지 않았습니다');
+		alert('재배송 등록되지 않았습니다');
 		location.href = 'shipmentForm.jsp';
 		</script>
 		<%
 	}
-	
-} else if(check.equals("3")){//배송 취소 Canceled
-	
+
+} else if("3".equals(check)){//배송 취소 (+ 발주 CANCELLED)
+
 	String shipment_id = request.getParameter("shipment_id");
-	
-	ShipmentDAO shipdao3 = ShipmentDAO.getInstance();
-	
-	int cnt3 = shipdao3.cancelShipment(shipment_id);
-	
-	if (cnt3 == 1 ) {
+
+	boolean checkTrans = false;
+
+	try {
+		shipdao.cancelShipmentTrans(shipment_id);
+		checkTrans = true;
+	} catch (SQLException e) {
+		e.printStackTrace();
+	}
+
+	if (checkTrans) {
 		response.sendRedirect("shipmentList.jsp");
-	}else {
+	} else {
 		%>
 		<script type="text/javascript">
-			alert('상품 취소가 되지 않았습니다');
+			alert('배송 취소가 되지 않았습니다. 배송·발주 상태를 확인하세요.');
 			location.href = 'shipmentList.jsp';
 		</script>
 		<%
-		response.sendRedirect("shipmentList.jsp");
 	}
-} else if(check.equals("4")){ //배송 시작
-	
-	String shipment_id = request.getParameter("shipment_id");
-	
-	int cnt4 = shipdao.shipmentShipping(shipment_id);//이거 트랜직션을 써야하나? 그냥 업데이트 쓰면 되는데? 아 도착일....흠 일단 나중에 해야하나?
-	
-	if(cnt4 ==1) {
-		response.sendRedirect("shipmentList.jsp");
-	} else {
-		%>
-		<script type="text/javascript">
-			alert('배송을 시작할 수 없습니다. 출고 대기 상태인지 확인하세요.');
-			history.back();
-		</script>
-	<%
-	}
-}
 
-else if(check.equals("5")) { //배송 완료
-	
-	String shipment_id = request.getParameter("shipment_id");
-	
-	int cnt5 = shipdao.shipmentDeliver(shipment_id);
-	
-	if(cnt5 ==1) {
-		response.sendRedirect("shipmentList.jsp");
-	} else {
-		%>
-		<script type="text/javascript">
-			alert('배송을 시작할 수 없습니다');
-			history.back();
-		</script>
-	<%
-	}
-}
+} else if("4".equals(check)){ //배송 시작 (+ 발주 SHIPPED)
 
-else if(check.equals("6")) { // 배송 문제 (deliver -> problem) 
-	
 	String shipment_id = request.getParameter("shipment_id");
-	
-	int cnt6 = shipdao.shipmentProblem(shipment_id);
-	
-	if(cnt6 ==1) {
+
+	boolean checkTrans = false;
+
+	try {
+		shipdao.shipmentShippingTrans(shipment_id);
+		checkTrans = true;
+	} catch (SQLException e) {
+		e.printStackTrace();
+	}
+
+	if(checkTrans) {
 		response.sendRedirect("shipmentList.jsp");
 	} else {
 		%>
 		<script type="text/javascript">
-			alert('배송을 시작할 수 없습니다');
+			alert('배송을 시작할 수 없습니다. 배송·발주 상태를 확인하세요.');
 			history.back();
 		</script>
 	<%
 	}
-	
+
+} else if("5".equals(check)) { //배송 완료
+
+	String shipment_id = request.getParameter("shipment_id");
+
+	int cnt5 = 0;
+
+	try (Connection conn = DBConnection.getInstance().getConnection()) {
+		cnt5 = shipdao.shipmentDeliver(conn, shipment_id);
+	} catch (SQLException e) {
+		e.printStackTrace();
+	}
+
+	if(cnt5 == 1) {
+		response.sendRedirect("shipmentList.jsp");
+	} else {
+		%>
+		<script type="text/javascript">
+			alert('배송 완료 처리할 수 없습니다. 배송 중 상태인지 확인하세요.');
+			history.back();
+		</script>
+	<%
+	}
+
+} else if("6".equals(check)) { // 배송 문제 (shipping / delivered -> problem)
+
+	String shipment_id = request.getParameter("shipment_id");
+
+	int cnt6 = 0;
+
+	try (Connection conn = DBConnection.getInstance().getConnection()) {
+		cnt6 = shipdao.shipmentProblem(conn, shipment_id);
+	} catch (SQLException e) {
+		e.printStackTrace();
+	}
+
+	if(cnt6 == 1) {
+		response.sendRedirect("shipmentList.jsp");
+	} else {
+		%>
+		<script type="text/javascript">
+			alert('배송 문제로 변경할 수 없습니다. 배송 중 또는 배송 완료 상태인지 확인하세요.');
+			history.back();
+		</script>
+	<%
+	}
+
+} else {
+	response.sendRedirect("shipmentList.jsp");
 }
-	
 
 %>

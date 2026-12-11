@@ -96,6 +96,9 @@
                 <a href="<%= HtmlUtil.escape(layoutContextPath + "/masterdata/productList.jsp") %>"
                 data-nav-prefix="<%= HtmlUtil.escape(layoutContextPath + "/masterdata/product") %>">신발 상품 관리</a>
                 
+                <a href="<%= HtmlUtil.escape(layoutContextPath + "/shipment/shipmentList.jsp") %>"
+                data-nav-prefix="<%= HtmlUtil.escape(layoutContextPath + "/shipment/shipment") %>">배송 관리</a>
+                
             <a href="<%= HtmlUtil.escape(layoutContextPath + "/purchase/orderList.jsp") %>">발주관리</a>
 
             <% } else if (layoutPermission == 2) { %>
