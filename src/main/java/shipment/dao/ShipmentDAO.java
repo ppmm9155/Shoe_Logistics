@@ -341,7 +341,41 @@ public class ShipmentDAO {
 		return lists;
 	}
 
-	public int resendShipment(ShipmentBean bean) {
+	public int shipmentProblem(String shipment_id) { // deliver -> problem
+		int cnt = -1;
+
+		Connection conn = null;
+		PreparedStatement pstmt = null;
+
+		try {
+			conn = DBConnection.getInstance().getConnection();
+			
+			String sql = "update shipments set shipment_status = 'PROBLEM'  where shipment_id = ?";
+			
+			
+			pstmt = conn.prepareStatement(sql);
+			
+			pstmt.setString(1, shipment_id);
+			
+			cnt = pstmt.executeUpdate();
+			
+		} catch (SQLException e) {
+			e.printStackTrace();
+		} finally {
+			try {
+				if(pstmt!=null)
+					pstmt.close();
+				if(conn!=null)
+					conn.close();
+			} catch (SQLException e) {
+				e.printStackTrace();
+			}
+		}
+
+		return cnt;
+	}
+
+	public int resendShipment(ShipmentBean bean) {//재배송
 		int cnt = -1;
 		Connection conn = null;
 		PreparedStatement pstmt = null;

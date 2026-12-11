@@ -37,7 +37,7 @@ String check = request.getParameter("check");
 
 ShipmentDAO shipdao = ShipmentDAO.getInstance();
 
-if(check.equals("1")) {
+if(check.equals("1")) {//배송 준비
 	
 	%>
 	
@@ -70,7 +70,7 @@ if(check.equals("1")) {
 		<%
 	}
 	
-} else if(check.equals("2")) {
+} else if(check.equals("2")) {//재배송
 	%>
 		<jsp:useBean id="shipbean2" class = "shipment.bean.ShipmentBean"/>
 		
@@ -101,7 +101,7 @@ boolean checkTrans = false;
 		<%
 	}
 	
-} else if(check.equals("3")){
+} else if(check.equals("3")){//배송 취소 Canceled
 	
 	String shipment_id = request.getParameter("shipment_id");
 	
@@ -120,7 +120,7 @@ boolean checkTrans = false;
 		<%
 		response.sendRedirect("shipmentList.jsp");
 	}
-} else if(check.equals("4")){
+} else if(check.equals("4")){ //배송 시작
 	
 	String shipment_id = request.getParameter("shipment_id");
 	
@@ -138,7 +138,7 @@ boolean checkTrans = false;
 	}
 }
 
-else if(check.equals("5")) {
+else if(check.equals("5")) { //배송 완료
 	
 	String shipment_id = request.getParameter("shipment_id");
 	
@@ -155,5 +155,25 @@ else if(check.equals("5")) {
 	<%
 	}
 }
+
+else if(check.equals("6")) { // 배송 문제 (deliver -> problem) 
+	
+	String shipment_id = request.getParameter("shipment_id");
+	
+	int cnt6 = shipdao.shipmentProblem(shipment_id);
+	
+	if(cnt6 ==1) {
+		response.sendRedirect("shipmentList.jsp");
+	} else {
+		%>
+		<script type="text/javascript">
+			alert('배송을 시작할 수 없습니다');
+			history.back();
+		</script>
+	<%
+	}
+	
+}
+	
 
 %>
