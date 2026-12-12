@@ -581,6 +581,12 @@ public class StockIODAO {
 
 				}
 
+				// 입고 활동 로그 등록 (같은 트랜잭션)
+                if(purchaseDao.insertActivityLog(conn, user_id, "RECEIVE", "PURCHASE_ORDER",
+                        String.valueOf(po_id), "입고 확정: " + rb.getOrder_quantity()) != 1) {
+                    throw new SQLException("입고 활동 로그 등록 실패");
+                }
+
 				conn.commit();
 
 				return 1;
@@ -725,7 +731,18 @@ public class StockIODAO {
 				|| bean.getProduct_id() <= 0 || bean.getQuantity() <= 0) {
 			return 0;
 		}
-		PreparedStatement pstmtInven = null;
+		// 현재 사용자 권한 및 담당 창고 활성 상태 검사
+        if(bean.getUser_id() == null || bean.getUser_id().isBlank()
+                || !PurchaseOrderDAO.getInstance().isValidActor(
+                        conn, bean.getUser_id(), 3, bean.getStorage_id())) {
+            throw new SQLException("출고 처리 권한이 없습니다.");
+        }
+
+        if(!isActiveStorage(conn, bean.getStorage_id())) {
+            throw new SQLException("운영 중인 창고가 아닙니다.");
+        }
+
+        PreparedStatement pstmtInven = null;
 		PreparedStatement pstmtIo = null;
 
 		String sqlInven = "update inventory "
@@ -758,7 +775,19 @@ public class StockIODAO {
 			pstmtIo.setString(5, bean.getDestination());
 			pstmtIo.setString(6, bean.getReason());
 
-			return pstmtIo.executeUpdate();
+			int cnt = pstmtIo.executeUpdate();
+            if(cnt != 1) {
+                throw new SQLException("출고 기록 등록 실패");
+            }
+
+            // 출고 활동 로그 등록 (같은 트랜잭션)
+            if(PurchaseOrderDAO.getInstance().insertActivityLog(conn, bean.getUser_id(),
+                    "STOCK_OUT", "PRODUCT", String.valueOf(bean.getProduct_id()),
+                    "창고 " + bean.getStorage_id() + " 출고 수량: " + bean.getQuantity()) != 1) {
+                throw new SQLException("출고 활동 로그 등록 실패");
+            }
+
+            return cnt;
 		} finally {
 			if (pstmtInven != null) pstmtInven.close();
 			if (pstmtIo != null) pstmtIo.close();
