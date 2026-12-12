@@ -29,7 +29,7 @@
 	// yyyy-MM-dd → Timestamp (형식 틀리면 null)
 	Timestamp toDate(String s) {
 		try {
-			return Timestamp.valueOf(s.trim() + " 00:00:00");
+			return Timestamp.valueOf(java.time.LocalDate.parse(s.trim()).atStartOfDay());
 		} catch (Exception e) {
 			return null;
 		}
@@ -60,6 +60,11 @@
     } else {
         msg = "권한이 없습니다.";
         url = "../common/dashboard.jsp";
+    }
+
+    // 등록·처리·해결은 POST만 허용
+    if(msg == null && !"POST".equals(request.getMethod())) {
+        msg = "잘못된 요청 방식입니다.";
     }
 
     String check = request.getParameter("check");
@@ -102,7 +107,10 @@
                 long issueId = toLong(request.getParameter("issue_id"));
                 url = "issueDetail.jsp?issue_id=" + issueId;
 
-                if (permission != 1) {
+                if (issueId <= 0) {
+                    msg = "업무 문제 번호를 확인해 주세요.";
+                    url = "issueList.jsp";
+                } else if (permission != 1) {
                     msg = "관리자만 처리할 수 있습니다.";
                 } else {
                     dao.startIssueTrans(issueId, userId);
@@ -116,7 +124,10 @@
 
                 Timestamp newExpected = blank(newExpectedStr) ? null : toDate(newExpectedStr);
 
-                if (permission != 1) {
+                if (issueId <= 0) {
+                    msg = "업무 문제 번호를 확인해 주세요.";
+                    url = "issueList.jsp";
+                } else if (permission != 1) {
                     msg = "관리자만 해결 처리할 수 있습니다.";
                 } else if (blank(resolution)) {
                     msg = "해결 내용을 입력해 주세요.";
@@ -135,7 +146,7 @@
         } catch (SQLException e) {
             e.printStackTrace();
             // DAO에서 직접 던진 이유는 그대로, DB 오류는 일반 문구로
-            msg = (e.getSQLState() == null && e.getMessage() != null)
+            msg = (e.getErrorCode() == 0 && e.getSQLState() == null && e.getMessage() != null)
                     ? e.getMessage()
                     : "처리하지 못했습니다. 잠시 후 다시 시도해 주세요.";
         }
@@ -147,6 +158,6 @@
     }
 %>
 <script type="text/javascript">
-    alert("<%=js(msg)%>");
+    alert("<%=js(msg).replace("<", "\\u003c").replace(">", "\\u003e")%>");
     location.href = "<%=url%>";
 </script>
