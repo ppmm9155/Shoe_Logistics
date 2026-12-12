@@ -271,6 +271,7 @@ public class ShipmentDAO {
                    + "join shipments s on s.po_id = oi.po_id "
                    + "where oi.po_id = ? and s.shipment_id = ? "
                    + "and oi.issue_type in ('RECEIPT_MISMATCH', 'DELIVERY_PROBLEM') "
+                   + "and oi.issue_status in ('OPEN', 'IN_PROGRESS') "
                    + "and oi.detected_at >= nvl(s.delivered_at, s.created_at)";
         try {
             pstmt = conn.prepareStatement(sql);
@@ -474,7 +475,11 @@ public class ShipmentDAO {
 	                throw new SQLException("배송 등록 실패");
 	            }
 
-	            // 8. 배송 등록 확정
+	            // 기존 업무 문제의 재배송 등록 알림 갱신 (일반 배송은 알림 없음)
+            OrderIssueDAO.getInstance().notifyDeliveryProgress(conn, bean.getPo_id(),
+                    user_id, "관련 배송이 등록되었습니다. 실제 도착 후 조치 내용을 확인하세요.");
+
+            // 8. 배송 등록 확정
 	            conn.commit();
 	            transactionEnded = true;
 
@@ -656,6 +661,12 @@ public class ShipmentDAO {
             if(cnt != 1 || orderdao.insertActivityLog(conn, user_id, action,
                     "SHIPMENT", String.valueOf(Long.parseLong(shipment_id)), description) != 1) {
                 throw new SQLException("배송 변경 또는 활동 로그 저장 실패");
+            }
+
+            // 업무 문제가 있는 경우에만 배송 처리 결과를 알림에 반영
+            if("3".equals(check) || "4".equals(check) || "5".equals(check) || "7".equals(check)) {
+                OrderIssueDAO.getInstance().notifyDeliveryProgress(conn, po_id, user_id,
+                        description + " (업무 문제 해결 여부는 관리자가 확인)");
             }
 
             conn.commit();
