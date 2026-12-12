@@ -1,7 +1,7 @@
 <%@ page import="common.HtmlUtil" %>
 <%@ page import="user.bean.UserBean" %>
 <%@ page import="user.dao.UserDAO" %>
-<%@ page import="shipment.dao.OrderIssueDAO" %>
+<%@ page import="shipment.dao.NotificationDAO" %>
 <%@ page language="java" contentType="text/html; charset=UTF-8"
     pageEncoding="UTF-8" %>
 
@@ -35,7 +35,7 @@
 
     int layoutPermission = layoutUser.getPermission();
     
-    int layoutUnread = OrderIssueDAO.getInstance().countUnread(layoutUserId);
+    int layoutUnread = NotificationDAO.getInstance().countUnread(layoutUserId);
 
     String layoutRoleName;
 
@@ -120,9 +120,7 @@
                 업무 문제 / 알림<% if (layoutUnread > 0) { %> (<%= layoutUnread %>)<% } %>
             </a>
 			
-            <a href="<%= HtmlUtil.escape(layoutContextPath + "/shipment/notificationList.jsp") %>">
-                알림
-            </a>
+            <%-- 개인 알림 목록은 업무 문제 / 알림 화면에서 연결 --%>
 
             <% if (layoutPermission == 1) { %>
 
