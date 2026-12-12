@@ -100,7 +100,7 @@ public class ShipmentDAO {
 	}
 
 	// 배송 상세 조회
-	public ArrayList<ShipmentDetailBean> selectDetail(String shipment_id) {
+	public ArrayList<ShipmentDetailBean> selectDetail(String shipment_id, String user_id) {
 		Connection conn = null;
 		PreparedStatement pstmt = null;
 		ResultSet rs = null;
@@ -122,11 +122,19 @@ public class ShipmentDAO {
 					+ "join suppliers sp on po.supply_id = sp.supply_id "
 					+ "join storage st   on po.storage_id = st.storage_id "
 					+ "left join users_detail ud on po.request_user_id = ud.user_id "
-					+ "where s.shipment_id = ?";
+					+ "where s.shipment_id = ? "
+                    + "and exists (select 1 from users u "
+                    + "where u.user_id = ? and u.status = 'Y' and ("
+                    + "u.permission = 1 "
+                    + "or (u.permission = 2 and exists (select 1 from supply_manager sm "
+                    + "where sm.user_id = u.user_id and sm.supply_id = po.supply_id)) "
+                    + "or (u.permission = 3 and exists (select 1 from storage_manager stm "
+                    + "where stm.user_id = u.user_id and stm.storage_id = po.storage_id))))";
 
 			pstmt = conn.prepareStatement(sql);
 
 			pstmt.setString(1, shipment_id);
+			pstmt.setString(2, user_id);
 
 			rs = pstmt.executeQuery();
 
