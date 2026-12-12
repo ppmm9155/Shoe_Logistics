@@ -196,6 +196,15 @@ if(latest && permission == 1 && shipped
 <%
 }
 
+// 공급업체·창고 관리자는 담당 배송의 업무 문제 신고
+if(latest && (permission == 2 || permission == 3) && shipped
+        && ("SHIPPING".equals(st) || "DELIVERED".equals(st))) {
+%>
+<input type="button" value="배송 문제 신고"
+    onclick="location.href='issueForm.jsp?po_id=<%=d.getPo_id()%>&type=DELIVERY_PROBLEM'">
+<%
+}
+
 // 기존 배송은 보존하고 관리자가 재배송 여부를 결정
 if(latest && permission == 1
         && shipdao.canDecideRedelivery(d.getPo_id(), d.getShipment_id(), user_id)) {
