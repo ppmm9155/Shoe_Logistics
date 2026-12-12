@@ -50,6 +50,12 @@
     ArrayList<PurchaseOrderBean> delayed = new ArrayList<PurchaseOrderBean>();
 
     if (msg == null) {
+        // 권한 있는 목록 진입 시 납품 지연 자동 등록
+        try {
+            OrderIssueDAO.getInstance().detectDelayedIssues(userId);
+        } catch(java.sql.SQLException e) {
+            application.log("납품 지연 자동 등록 실패", e);
+        }
         lists = OrderIssueDAO.getInstance().selectIssueList(userId);
         // 납품 예정일이 지난 발주 (팀원 getOrderList의 delayedOnly 사용)
         delayed = PurchaseOrderDAO.getInstance().getOrderList(
@@ -64,6 +70,7 @@
 <%@ include file="/common/top.jsp"%>
 
 <h3>업무 문제</h3>
+<input type="button" value="내 알림 목록" onclick="location.href='notificationList.jsp'">
 <table border="1" align="center" width="90%">
 	<tr>
 		<th>번호</th>
@@ -116,7 +123,7 @@
 
 	<% if (delayed.isEmpty()) { %>
 	<tr>
-		<td colspan="4" align="center">납품 지연 발주가 없습니다.</td>
+		<td colspan="<%=permission == 1 ? 3 : 4%>" align="center">납품 지연 발주가 없습니다.</td>
 	</tr>
 	<% } %>
 
