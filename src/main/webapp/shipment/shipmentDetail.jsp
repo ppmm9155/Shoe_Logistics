@@ -139,31 +139,91 @@ ShipmentDetailBean d = lists.get(0);
 </table>
 <%
 String st = d.getShipment_status();
+String orderStatus = d.getOrder_status();
+boolean shipped = "SHIPPED".equals(orderStatus);
+boolean preparing = "PREPARING".equals(orderStatus);
+ShipmentDAO shipdao = ShipmentDAO.getInstance();
+ArrayList<shipment.bean.ShipmentBean> history = shipdao.selectShipmentHistory(d.getPo_id(), user_id);
+boolean latest = !history.isEmpty()
+        && history.get(history.size() - 1).getShipment_id() == d.getShipment_id();
 
-if ("READY".equals(st)) {
+// 발송은 소속 공급업체
+if(latest && permission == 2 && preparing && "READY".equals(st)) {
 %>
-<input type="button" value="배송 시작"
-	onclick="location.href='shipmentStatusPro.jsp?check=4&shipment_id=<%=d.getShipment_id()%>'">
+<form method="post" action="shipmentStatusPro.jsp">
+    <input type="hidden" name="check" value="4">
+    <input type="hidden" name="shipment_id" value="<%=d.getShipment_id()%>">
+    <button type="submit">배송 시작</button>
+</form>
 <%
 }
 
-if ("SHIPPING".equals(st)) {
+// 수동 배송 완료·문제 변경 권한은 협의 전까지 관리자만 허용
+if(latest && permission == 1 && shipped && "SHIPPING".equals(st)) {
 %>
-<input type="button" value="배송 완료"
-	onclick="location.href='shipmentStatusPro.jsp?check=5&shipment_id=<%=d.getShipment_id()%>'">
+<form method="post" action="shipmentStatusPro.jsp">
+    <input type="hidden" name="check" value="5">
+    <input type="hidden" name="shipment_id" value="<%=d.getShipment_id()%>">
+    <button type="submit">배송 완료</button>
+</form>
 <%
 }
 
-if ("READY".equals(st) || "SHIPPING".equals(st) || "PROBLEM".equals(st)) {
+if(latest && permission == 1
+        && ((preparing && "READY".equals(st))
+        || (shipped && ("SHIPPING".equals(st) || "PROBLEM".equals(st))))) {
 %>
-<input type="button" value="배송 취소"
-	onclick="location.href='shipmentStatusPro.jsp?check=3&shipment_id=<%=d.getShipment_id()%>'">
+<form method="post" action="shipmentStatusPro.jsp">
+    <input type="hidden" name="check" value="3">
+    <input type="hidden" name="shipment_id" value="<%=d.getShipment_id()%>">
+    <label>배송 취소 사유</label>
+    <textarea name="reason" maxlength="200" required></textarea>
+    <button type="submit">배송 취소</button>
+</form>
+<%
+}
+
+if(latest && permission == 1 && shipped
+        && ("SHIPPING".equals(st) || "DELIVERED".equals(st))) {
+%>
+<form method="post" action="shipmentStatusPro.jsp">
+    <input type="hidden" name="check" value="6">
+    <input type="hidden" name="shipment_id" value="<%=d.getShipment_id()%>">
+    <label>배송 문제 사유</label>
+    <textarea name="reason" maxlength="200" required></textarea>
+    <button type="submit">배송 문제</button>
+</form>
+<%
+}
+
+// 기존 배송은 보존하고 관리자가 재배송 여부를 결정
+if(latest && permission == 1
+        && shipdao.canDecideRedelivery(d.getPo_id(), d.getShipment_id(), user_id)) {
+%>
+<form method="post" action="shipmentStatusPro.jsp">
+    <input type="hidden" name="check" value="7">
+    <input type="hidden" name="shipment_id" value="<%=d.getShipment_id()%>">
+    <label>재배송 결정 사유 및 기존 물품 처리 확인 내용</label>
+    <textarea name="reason" maxlength="200" required></textarea>
+    <button type="submit">재배송 결정</button>
+</form>
 <%
 }
 %>
-<% if ("SHIPPING".equals(st) || "DELIVERED".equals(st)) { %>
-	<input type="button" value="배송 문제" onclick="location.href='shipmentStatusPro.jsp?check=6&shipment_id=<%=d.getShipment_id()%>'">
-<% } %>
+
+<h3>배송 이력</h3>
+<table border="1">
+    <tr><th>배송번호</th><th>택배사</th><th>운송장 번호</th><th>배송 상태</th><th>취소일</th></tr>
+    <% for(shipment.bean.ShipmentBean h : history) { %>
+    <tr>
+        <td><a href="shipmentDetail.jsp?shipment_id=<%=h.getShipment_id()%>"><%=h.getShipment_id()%></a></td>
+        <td><%=nv(h.getCarrier_id())%></td>
+        <td><%=nv(h.getTracking_number())%></td>
+        <td><%=nv(h.getShipment_status())%></td>
+        <td><%=dt(h.getCancelled_at())%></td>
+    </tr>
+    <% } %>
+</table>
 <%
 }
 %>
