@@ -550,6 +550,28 @@ public class PurchaseOrderDAO {
         }
     }
 
+    // 발송 이력이 있는 발주인지 확인 (재배송 발주 포함)
+    public boolean hasShippedHistory(long po_id) {
+        Connection conn = null;
+        PreparedStatement pstmt = null;
+        ResultSet rs = null;
+        boolean flag = false;
+        String sql = "select 1 from shipments where po_id = ? and shipped_at is not null";
+        try {
+            conn = DBConnection.getInstance().getConnection();
+            pstmt = conn.prepareStatement(sql);
+            pstmt.setLong(1, po_id);
+            rs = pstmt.executeQuery();
+            flag = rs.next();
+        } catch(SQLException e) {
+            e.printStackTrace();
+            return true;
+        } finally {
+            close(rs, pstmt, conn);
+        }
+        return flag;
+    }//hasShippedHistory
+
     // [화면·조건 통일 보조] 미해결 업무 문제(OPEN, IN_PROGRESS) 존재 여부
     public boolean hasOpenIssue(long po_id) {
 
@@ -815,6 +837,10 @@ public class PurchaseOrderDAO {
     public int supplierRejectOrder(Connection conn, long po_id,
             long supply_id, String decision_reason) throws SQLException {
 
+        if(!lockPurchaseOrder(conn, po_id)) {
+            return 0;
+        }
+
         PreparedStatement pstmt = null;
 
         String sql = "update purchase_orders "
@@ -826,7 +852,9 @@ public class PurchaseOrderDAO {
                 + "    select 1 from shipments s "
                 + "    where s.po_id = purchase_orders.po_id "
                 + "    and s.shipment_status <> 'CANCELLED'"
-                + ")";
+                + ") "
+                + "and not exists (select 1 from shipments h where h.po_id = purchase_orders.po_id "
+                + "and h.shipped_at is not null)";
 
         try {
             pstmt = conn.prepareStatement(sql);
@@ -847,6 +875,10 @@ public class PurchaseOrderDAO {
     public int cancelOrderBeforeShip(Connection conn, long po_id,
             String decision_reason) throws SQLException {
 
+        if(!lockPurchaseOrder(conn, po_id)) {
+            return 0;
+        }
+
         PreparedStatement pstmt = null;
 
         String sql = "update purchase_orders "
@@ -858,7 +890,9 @@ public class PurchaseOrderDAO {
                 + "    select 1 from shipments s "
                 + "    where s.po_id = purchase_orders.po_id "
                 + "    and s.shipment_status <> 'CANCELLED'"
-                + ")";
+                + ") "
+                + "and not exists (select 1 from shipments h where h.po_id = purchase_orders.po_id "
+                + "and h.shipped_at is not null)";
 
         try {
             pstmt = conn.prepareStatement(sql);
@@ -879,13 +913,19 @@ public class PurchaseOrderDAO {
     public int closeOrderAfterShip(Connection conn, long po_id,
             String decision_reason) throws SQLException {
 
+        if(!lockPurchaseOrder(conn, po_id)) {
+            return 0;
+        }
+
         PreparedStatement pstmt = null;
 
         String sql = "update purchase_orders "
                 + "set order_status='CANCELLED', "
                 + "    decision_reason=? "
                 + "where po_id=? "
-                + "and order_status='SHIPPED' "
+                + "and order_status in ('SHIPPED', 'PREPARING') "
+                + "and exists (select 1 from shipments h where h.po_id = purchase_orders.po_id "
+                + "and h.shipped_at is not null) "
                 + "and exists ("
                 + "    select 1 from shipments s "
                 + "    where s.po_id = purchase_orders.po_id "
@@ -1382,6 +1422,13 @@ public class PurchaseOrderDAO {
                     + "    where s.po_id = po.po_id "
                     + "    and s.shipment_status <> 'CANCELLED' "
                     + ") "
+                    + "and (not exists (select 1 from shipments h where h.po_id = po.po_id) "
+                    + "or exists (select 1 from shipments h join activity_logs a "
+                    + "on a.target_type = 'SHIPMENT' and a.target_id = to_char(h.shipment_id) "
+                    + "and a.action = 'REDELIVERY' where h.po_id = po.po_id "
+                    + "and h.shipment_id = (select max(h2.shipment_id) from shipments h2 where h2.po_id = po.po_id) "
+                    + "and h.shipment_status = 'CANCELLED')) "
+                    + "and not exists (select 1 from stock_io io where io.po_id = po.po_id and io.io_type = 'IN') "
                     + "order by po.po_id desc";
 
             pstmt = conn.prepareStatement(sql);
