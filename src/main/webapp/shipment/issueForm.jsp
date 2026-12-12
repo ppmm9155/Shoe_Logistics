@@ -35,8 +35,12 @@
     if (prePo == null) prePo = "";
     if (preType == null) preType = "";
 
-    String[] typeCodes = {"ORDER_PROBLEM", "DELIVERY_PROBLEM", "DELIVERY_DELAY", "RECEIPT_MISMATCH"};
-    String[] typeNames = {"발주 문제", "배송 문제", "납품 지연", "입고 불일치"};
+    String[] typeCodes = permission == 3
+            ? new String[]{"ORDER_PROBLEM", "DELIVERY_PROBLEM", "DELIVERY_DELAY", "RECEIPT_MISMATCH"}
+            : new String[]{"ORDER_PROBLEM", "DELIVERY_PROBLEM", "DELIVERY_DELAY"};
+    String[] typeNames = permission == 3
+            ? new String[]{"발주 문제", "배송 문제", "납품 지연", "입고 불일치"}
+            : new String[]{"발주 문제", "배송 문제", "납품 지연"};
 
     request.setAttribute("pageTitle", "업무 문제 등록");
 
@@ -82,11 +86,11 @@
 		</tr>
 		<tr>
 			<td>제목</td>
-			<td><input type="text" name="title" size="60"></td>
+			<td><input type="text" name="title" size="60" maxlength="100" required></td>
 		</tr>
 		<tr>
 			<td>내용</td>
-			<td><textarea name="description" rows="8" cols="70"></textarea></td>
+			<td><textarea name="description" rows="8" cols="70" maxlength="1000" required></textarea></td>
 		</tr>
 		<tr>
 			<td colspan="2" align="center">
