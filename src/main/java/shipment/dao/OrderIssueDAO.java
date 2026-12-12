@@ -474,7 +474,9 @@ public class OrderIssueDAO {
               "po.order_status in ('APPROVED', 'PREPARING', 'SHIPPED') "
             + "and trunc(po.expected_at) < trunc(sysdate) "
             + "and not exists (select 1 from shipments s where s.po_id = po.po_id "
-            + "and s.shipment_status = 'DELIVERED' and s.cancelled_at is null)";
+            + "and s.shipment_status = 'DELIVERED' and s.cancelled_at is null) "
+            // 재배송 철회 후 발주 종료를 준비 중인 건은 지연 자동 재등록 제외
+            + "and not exists (select 1 from shipments h join activity_logs w on w.target_type = 'SHIPMENT' and w.target_id = to_char(h.shipment_id) where h.po_id = po.po_id and h.shipment_status = 'CANCELLED' and h.shipment_id = (select max(h2.shipment_id) from shipments h2 where h2.po_id = h.po_id) and w.action = 'REDELIVERY_WITHDRAW' and not exists (select 1 from activity_logs a where a.target_type = 'SHIPMENT' and a.target_id = w.target_id and a.action = 'REDELIVERY' and a.log_id > w.log_id))";
 
     // 권한 있는 업무 문제 목록 진입 시 미도착 발주만 자동 감지
     public void detectDelayedIssues(String user_id) throws SQLException {

@@ -283,6 +283,10 @@ public class PurchaseOrderDAO {
                 sql.append("and po.expected_at is not null ");
                 sql.append("and trunc(po.expected_at) < trunc(sysdate) ");
                 sql.append("and po.order_status in ('APPROVED', 'PREPARING', 'SHIPPED') ");
+                // 업무 문제 자동 감지와 동일한 지연 기준 (도착 및 재배송 철회 건 제외)
+                sql.append("and not exists (select 1 from shipments s where s.po_id = po.po_id ");
+                sql.append("and s.shipment_status = 'DELIVERED' and s.cancelled_at is null) ");
+                sql.append("and not exists (select 1 from shipments h join activity_logs w on w.target_type = 'SHIPMENT' and w.target_id = to_char(h.shipment_id) where h.po_id = po.po_id and h.shipment_status = 'CANCELLED' and h.shipment_id = (select max(h2.shipment_id) from shipments h2 where h2.po_id = h.po_id) and w.action = 'REDELIVERY_WITHDRAW' and not exists (select 1 from activity_logs a where a.target_type = 'SHIPMENT' and a.target_id = w.target_id and a.action = 'REDELIVERY' and a.log_id > w.log_id)) ");
             }
 
             // 정렬 조건
