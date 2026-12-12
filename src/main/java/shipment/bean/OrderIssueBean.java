@@ -3,18 +3,22 @@ package shipment.bean;
 import java.sql.Timestamp;
 
 public class OrderIssueBean {
+	// 업무 문제 (order_issues)
+	private long issue_id, po_id;
+	private String issue_type, title, reported_by, description, issue_status;
+	private Timestamp detected_at;
+	private String resolved_by, resolution;
+	private Timestamp resolved_at;
 
-    private long issue_id;
-    private long po_id;
-    private String issue_type;
-    private String title;
-    private String reported_by;
-    private String description;
-    private String issue_status;
-    private Timestamp detected_at;
-    private String resolved_by;
-    private String resolution;
-    private Timestamp resolved_at;
+	// 알림 읽음 여부 (목록 화면용, 'N' / 'Y' / null)
+	private String is_read;
+
+	// 발주 정보 (상세 화면용)
+	private String order_status, product_name, supply_name, storage_name;
+	private long order_quantity;
+	private Timestamp expected_at;
+	
+	
 	public long getIssue_id() {
 		return issue_id;
 	}
@@ -81,5 +85,47 @@ public class OrderIssueBean {
 	public void setResolved_at(Timestamp resolved_at) {
 		this.resolved_at = resolved_at;
 	}
-
+	public String getIs_read() {
+		return is_read;
+	}
+	public void setIs_read(String is_read) {
+		this.is_read = is_read;
+	}
+	public String getOrder_status() {
+		return order_status;
+	}
+	public void setOrder_status(String order_status) {
+		this.order_status = order_status;
+	}
+	public String getProduct_name() {
+		return product_name;
+	}
+	public void setProduct_name(String product_name) {
+		this.product_name = product_name;
+	}
+	public String getSupply_name() {
+		return supply_name;
+	}
+	public void setSupply_name(String supply_name) {
+		this.supply_name = supply_name;
+	}
+	public String getStorage_name() {
+		return storage_name;
+	}
+	public void setStorage_name(String storage_name) {
+		this.storage_name = storage_name;
+	}
+	public long getOrder_quantity() {
+		return order_quantity;
+	}
+	public void setOrder_quantity(long order_quantity) {
+		this.order_quantity = order_quantity;
+	}
+	public Timestamp getExpected_at() {
+		return expected_at;
+	}
+	public void setExpected_at(Timestamp expected_at) {
+		this.expected_at = expected_at;
+	}
+	
 }

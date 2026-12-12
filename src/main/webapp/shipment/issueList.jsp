@@ -1,0 +1,145 @@
+<%@page import="common.AuthCheck"%>
+<%@page import="common.HtmlUtil"%>
+<%@page import="common.IssueStatusUtil"%>
+<%@page import="java.sql.Timestamp"%>
+<%@page import="java.text.SimpleDateFormat"%>
+<%@page import="java.util.ArrayList"%>
+<%@page import="shipment.bean.OrderIssueBean"%>
+<%@page import="shipment.dao.OrderIssueDAO"%>
+<%@page import="purchase.bean.PurchaseOrderBean"%>
+<%@page import="purchase.dao.PurchaseOrderDAO"%>
+<%@ page language="java" contentType="text/html; charset=UTF-8"
+	pageEncoding="UTF-8"%>
+<!-- 업무 문제 목록(알림 통합) 및 납품 지연 조회: 전체 (권한별 범위 제한) -->
+<%!
+	String nv(String s) {
+		return s == null ? "-" : HtmlUtil.escape(s);
+	}
+
+	String dt(Timestamp t) {
+		return t == null ? "-" : new SimpleDateFormat("yyyy-MM-dd HH:mm").format(t);
+	}
+
+	String day(Timestamp t) {
+		return t == null ? "-" : new SimpleDateFormat("yyyy-MM-dd").format(t);
+	}
+%>
+<%
+    request.setCharacterEncoding("UTF-8");
+
+    String msg = null;
+    String url = "../common/dashboard.jsp";
+    String userId = (String) session.getAttribute("user_id");
+    int permission = 0;
+
+    // 세션 아이디로 현재 계정의 권한을 확인
+    if (userId == null || userId.isBlank()) {
+        msg = "로그인이 필요합니다.";
+        url = "../user/login.jsp";
+    } else if (AuthCheck.hasPermission(userId, 1)) {
+        permission = 1;
+    } else if (AuthCheck.hasPermission(userId, 2)) {
+        permission = 2;
+    } else if (AuthCheck.hasPermission(userId, 3)) {
+        permission = 3;
+    } else {
+        msg = "업무 문제 조회 권한이 없습니다.";
+    }
+
+    ArrayList<OrderIssueBean> lists = new ArrayList<OrderIssueBean>();
+    ArrayList<PurchaseOrderBean> delayed = new ArrayList<PurchaseOrderBean>();
+
+    if (msg == null) {
+        lists = OrderIssueDAO.getInstance().selectIssueList(userId);
+        // 납품 예정일이 지난 발주 (팀원 getOrderList의 delayedOnly 사용)
+        delayed = PurchaseOrderDAO.getInstance().getOrderList(
+                userId, null, null, null, null, null, null, true, true);
+    }
+
+    request.setAttribute("pageTitle", "업무 문제");
+
+    if (msg == null) {
+%>
+
+<%@ include file="/common/top.jsp"%>
+
+<h3>업무 문제</h3>
+<table border="1" align="center" width="90%">
+	<tr>
+		<th>번호</th>
+		<th>발주 번호</th>
+		<th>유형</th>
+		<th>제목</th>
+		<th>상태</th>
+		<th>신고자</th>
+		<th>신고일</th>
+	</tr>
+
+	<% if (lists.isEmpty()) { %>
+	<tr>
+		<td colspan="7" align="center">등록된 업무 문제가 없습니다.</td>
+	</tr>
+	<% } %>
+
+	<% for (OrderIssueBean ib : lists) { %>
+	<tr align="center">
+		<td><%=ib.getIssue_id()%></td>
+		<td><%=ib.getPo_id()%></td>
+		<td><%=IssueStatusUtil.typeName(ib.getIssue_type())%></td>
+		<td align="left">
+			<% if ("N".equals(ib.getIs_read())) { %>
+				<strong style="color: #d33;">● 새 알림</strong>
+			<% } %>
+			<a href="issueDetail.jsp?issue_id=<%=ib.getIssue_id()%>"><%=nv(ib.getTitle())%></a>
+		</td>
+		<td><%=IssueStatusUtil.statusName(ib.getIssue_status())%></td>
+		<td><%=nv(ib.getReported_by())%></td>
+		<td><%=dt(ib.getDetected_at())%></td>
+	</tr>
+	<% } %>
+</table>
+
+<% if (permission == 2 || permission == 3) { %>
+<input type="button" value="업무 문제 등록" onclick="location.href='issueForm.jsp'">
+<% } %>
+
+<h3>납품 지연 발주</h3>
+<table border="1" align="center" width="90%">
+	<tr>
+		<th>발주 번호</th>
+		<th>발주 상태</th>
+		<th>납품 예정일</th>
+		<% if (permission == 2 || permission == 3) { %>
+		<th>신고</th>
+		<% } %>
+	</tr>
+
+	<% if (delayed.isEmpty()) { %>
+	<tr>
+		<td colspan="4" align="center">납품 지연 발주가 없습니다.</td>
+	</tr>
+	<% } %>
+
+	<% for (PurchaseOrderBean pb : delayed) { %>
+	<tr align="center">
+		<td><%=pb.getPo_id()%></td>
+		<td><%=nv(pb.getOrder_status())%></td>
+		<td><%=day(pb.getExpected_at())%></td>
+		<% if (permission == 2 || permission == 3) { %>
+		<td>
+			<input type="button" value="지연 신고"
+				onclick="location.href='issueForm.jsp?po_id=<%=pb.getPo_id()%>&type=DELIVERY_DELAY'">
+		</td>
+		<% } %>
+	</tr>
+	<% } %>
+</table>
+
+<%@ include file="/common/bottom.jsp"%>
+
+<% } else { %>
+<script type="text/javascript">
+    alert("<%=msg%>");
+    location.href = "<%=url%>";
+</script>
+<% } %>
