@@ -614,14 +614,10 @@ public class ShipmentDAO {
                 cnt = shipmentProblem(conn, shipment_id);
                 // 기존 업무 문제 및 알림 메서드 사용 (같은 트랜잭션)
                 OrderIssueDAO issuedao = OrderIssueDAO.getInstance();
-                if(!issuedao.hasDuplicateIssue(conn, po_id, "DELIVERY_PROBLEM")) {
-                    long issue_id = issuedao.insertIssue(conn, po_id, "DELIVERY_PROBLEM",
-                            "배송 문제", user_id, reason);
-                    if(NotificationDAO.getInstance().insertIssueNotifications(
-                            conn, issue_id, "배송 문제가 발생했습니다. 발주번호: " + po_id) <= 0) {
-                        throw new SQLException("업무 문제 알림 등록 실패");
-                    }
+                if(cnt != 1) {
+                    throw new SQLException("배송 문제 상태 변경 실패");
                 }
+                issuedao.reportDeliveryProblem(conn, po_id, user_id, "배송 문제", reason);
                 action = "DELIVERY_PROBLEM";
                 description = "배송 문제: " + reason;
             } else if("3".equals(check)) {

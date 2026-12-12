@@ -191,27 +191,29 @@ public class OrderIssueDAO {
             if(!canReport(conn, po_id, issue_type, permission)) {
                 throw new SQLException("현재 업무 상태에서 해당 문제를 등록할 수 없습니다.");
             }
-            if(hasDuplicateIssue(conn, po_id, issue_type)) {
-                throw new SQLException("같은 발주에 미해결 문제가 이미 있습니다.");
-            }
-
             // 배송 문제 → 최신 유효 배송만 PROBLEM으로 변경
             if("DELIVERY_PROBLEM".equals(issue_type)) {
                 if(markShipmentProblem(conn, po_id) != 1) {
                     throw new SQLException("배송 문제 상태 변경 실패");
                 }
-            }
-
-            issue_id = insertIssue(conn, po_id, issue_type, bean.getTitle().trim(),
-                    user_id, bean.getDescription().trim());
-            String message = "[발주 #" + po_id + "] "
-                    + IssueStatusUtil.typeName(issue_type) + " 신고: " + cut(bean.getTitle(), 100);
-            if(NotificationDAO.getInstance().notifyIssue(conn, issue_id, message, null, user_id) <= 0) {
-                throw new SQLException("업무 문제 알림 등록 실패");
-            }
-            if(pdao.insertActivityLog(conn, user_id, "ISSUE_CREATE", "ORDER_ISSUE",
-                    String.valueOf(issue_id), "업무 문제 등록: " + issue_type) != 1) {
-                throw new SQLException("활동 로그 등록 실패");
+                // 재배송 중 다시 발생한 문제는 기존 미해결 문제에 연결
+                issue_id = reportDeliveryProblem(conn, po_id, user_id,
+                        bean.getTitle().trim(), bean.getDescription().trim());
+            }else{
+                if(hasDuplicateIssue(conn, po_id, issue_type)) {
+                    throw new SQLException("같은 발주에 미해결 문제가 이미 있습니다.");
+                }
+                issue_id = insertIssue(conn, po_id, issue_type, bean.getTitle().trim(),
+                        user_id, bean.getDescription().trim());
+                String message = "[발주 #" + po_id + "] "
+                        + IssueStatusUtil.typeName(issue_type) + " 신고: " + cut(bean.getTitle(), 100);
+                if(NotificationDAO.getInstance().notifyIssue(conn, issue_id, message, null, user_id) <= 0) {
+                    throw new SQLException("업무 문제 알림 등록 실패");
+                }
+                if(pdao.insertActivityLog(conn, user_id, "ISSUE_CREATE", "ORDER_ISSUE",
+                        String.valueOf(issue_id), "업무 문제 등록: " + issue_type) != 1) {
+                    throw new SQLException("활동 로그 등록 실패");
+                }
             }
             conn.commit();
             ended = true;
@@ -378,6 +380,65 @@ public class OrderIssueDAO {
             finish(conn, oldAutoCommit, ended);
         }
     }//changeIssueTrans
+
+    // 배송 상태를 PROBLEM으로 변경한 후 호출 (발주 행 잠금 및 Connection 공유)
+    // 재배송 중 재발한 문제는 기존 문제를 유지하고 신고 내용은 활동 로그에 보존
+    public long reportDeliveryProblem(Connection conn, long po_id, String user_id,
+            String title, String description) throws SQLException {
+        PreparedStatement pstmt = null;
+        ResultSet rs = null;
+        long issue_id = 0;
+        boolean repeated = false;
+        String sql = "select issue_id from order_issues where po_id = ? "
+                   + "and issue_type = 'DELIVERY_PROBLEM' "
+                   + "and issue_status in ('OPEN', 'IN_PROGRESS') order by issue_id desc for update";
+        try {
+            pstmt = conn.prepareStatement(sql);
+            pstmt.setLong(1, po_id);
+            rs = pstmt.executeQuery();
+            if(rs.next()) {
+                issue_id = rs.getLong("issue_id");
+                repeated = true;
+            }
+        } finally {
+            close(rs);
+            close(pstmt);
+        }
+
+        if(!repeated) {
+            issue_id = insertIssue(conn, po_id, "DELIVERY_PROBLEM", title, user_id, description);
+        }
+
+        String message = "[발주 #" + po_id + "] "
+                + (repeated ? "배송 문제 재발: " : "배송 문제 신고: ") + cut(title, 100);
+        if(NotificationDAO.getInstance().notifyIssue(conn, issue_id, message, null, user_id) <= 0) {
+            throw new SQLException("배송 문제 알림 등록 실패");
+        }
+
+        PurchaseOrderDAO pdao = PurchaseOrderDAO.getInstance();
+        String action = repeated ? "ISSUE_REPEAT" : "ISSUE_CREATE";
+        if(pdao.insertActivityLog(conn, user_id, action, "ORDER_ISSUE",
+                String.valueOf(issue_id), "배송 문제: " + title) != 1) {
+            throw new SQLException("활동 로그 등록 실패");
+        }
+
+        // 원래 신고 내용을 덮어쓰지 않고 재발 사유 전체를 로그에 저장
+        if(repeated) {
+            int start = 0;
+            while(start < description.length()) {
+                int end = Math.min(start + 300, description.length());
+                if(end < description.length() && Character.isHighSurrogate(description.charAt(end - 1))) {
+                    end--;
+                }
+                if(pdao.insertActivityLog(conn, user_id, action, "ORDER_ISSUE",
+                        String.valueOf(issue_id), "재발 신고 내용: " + description.substring(start, end)) != 1) {
+                    throw new SQLException("재발 신고 내용 저장 실패");
+                }
+                start = end;
+            }
+        }
+        return issue_id;
+    }//reportDeliveryProblem
 
     // [배송 연동] 재배송 진행·배송 취소 시 열린 배송 및 검수 문제의 알림 갱신
     // ShipmentDAO의 트랜잭션 conn을 그대로 사용 (commit/rollback은 호출자)
