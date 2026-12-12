@@ -49,7 +49,7 @@ String reason = request.getParameter("reason");
 
 // 기존 등록·재배송 덮어쓰기 경로 차단
 if(!"3".equals(check) && !"4".equals(check) && !"5".equals(check)
-        && !"6".equals(check) && !"7".equals(check)) {
+        && !"6".equals(check) && !"7".equals(check) && !"8".equals(check)) {
     response.sendError(400);
     return;
 }

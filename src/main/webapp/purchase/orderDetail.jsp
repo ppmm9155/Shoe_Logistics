@@ -103,7 +103,8 @@ if(msg == null) {
         ("SHIPPED".equals(status) || "PREPARING".equals(status)) &&
         hasShippedHistory && hasCancelledShipment &&
         !hasActiveShipment &&
-        !hasOpenIssue;
+        !hasOpenIssue &&
+        !orderDAO.hasPendingRedelivery(poId);
 
     // 납품 일정 변경
     boolean canUpdateExpected =

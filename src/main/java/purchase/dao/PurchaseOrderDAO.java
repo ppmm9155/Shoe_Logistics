@@ -283,6 +283,10 @@ public class PurchaseOrderDAO {
                 sql.append("and po.expected_at is not null ");
                 sql.append("and trunc(po.expected_at) < trunc(sysdate) ");
                 sql.append("and po.order_status in ('APPROVED', 'PREPARING', 'SHIPPED') ");
+                // 업무 문제 자동 감지와 동일한 지연 기준 (도착 및 재배송 철회 건 제외)
+                sql.append("and not exists (select 1 from shipments s where s.po_id = po.po_id ");
+                sql.append("and s.shipment_status = 'DELIVERED' and s.cancelled_at is null) ");
+                sql.append("and not exists (select 1 from shipments h join activity_logs w on w.target_type = 'SHIPMENT' and w.target_id = to_char(h.shipment_id) where h.po_id = po.po_id and h.shipment_status = 'CANCELLED' and h.shipment_id = (select max(h2.shipment_id) from shipments h2 where h2.po_id = h.po_id) and w.action = 'REDELIVERY_WITHDRAW' and not exists (select 1 from activity_logs a where a.target_type = 'SHIPMENT' and a.target_id = w.target_id and a.action = 'REDELIVERY' and a.log_id > w.log_id)) ");
             }
 
             // 정렬 조건
@@ -936,6 +940,12 @@ public class PurchaseOrderDAO {
                 + "    where s.po_id = purchase_orders.po_id "
                 + "    and s.shipment_status <> 'CANCELLED'"
                 + ") "
+                + "and not exists (select 1 from shipments h join activity_logs a "
+                + "on a.target_type = 'SHIPMENT' and a.target_id = to_char(h.shipment_id) "
+                + "where h.po_id = purchase_orders.po_id and a.action = 'REDELIVERY' "
+                + "and h.shipment_id = (select max(h2.shipment_id) from shipments h2 where h2.po_id = h.po_id) "
+                + "and not exists (select 1 from activity_logs w where w.target_type = 'SHIPMENT' and w.target_id = a.target_id and w.action = 'REDELIVERY_WITHDRAW' and w.log_id > a.log_id)) "
+                + "and not exists (select 1 from stock_io io where io.po_id = purchase_orders.po_id and io.io_type = 'IN') "
                 + "and not exists ("
                 + "    select 1 from order_issues oi "
                 + "    where oi.po_id = purchase_orders.po_id "
@@ -954,6 +964,31 @@ public class PurchaseOrderDAO {
             if (pstmt != null) pstmt.close();
         }
     }
+
+    // 최신 취소 배송에 아직 유효한 재배송 결정이 있는지 확인 (발주 종료 버튼)
+    public boolean hasPendingRedelivery(long po_id) {
+        Connection conn = null;
+        PreparedStatement pstmt = null;
+        ResultSet rs = null;
+        boolean flag = true;
+        String sql = "select 1 from shipments h join activity_logs a "
+                   + "on a.target_type = 'SHIPMENT' and a.target_id = to_char(h.shipment_id) "
+                   + "where h.po_id = ? and h.shipment_status = 'CANCELLED' and a.action = 'REDELIVERY' "
+                   + "and h.shipment_id = (select max(h2.shipment_id) from shipments h2 where h2.po_id = h.po_id) "
+                   + "and not exists (select 1 from activity_logs w where w.target_type = 'SHIPMENT' and w.target_id = a.target_id and w.action = 'REDELIVERY_WITHDRAW' and w.log_id > a.log_id)";
+        try {
+            conn = DBConnection.getInstance().getConnection();
+            pstmt = conn.prepareStatement(sql);
+            pstmt.setLong(1, po_id);
+            rs = pstmt.executeQuery();
+            flag = rs.next();
+        } catch(SQLException e) {
+            e.printStackTrace();
+        } finally {
+            close(rs, pstmt, conn);
+        }
+        return flag;
+    }//hasPendingRedelivery
 
     // 11. 변경 전 납품 예정일 조회 및 발주 행 잠금
     public Timestamp getExpectedDate(Connection conn, long po_id)
@@ -1426,6 +1461,7 @@ public class PurchaseOrderDAO {
                     + "or exists (select 1 from shipments h join activity_logs a "
                     + "on a.target_type = 'SHIPMENT' and a.target_id = to_char(h.shipment_id) "
                     + "and a.action = 'REDELIVERY' where h.po_id = po.po_id "
+        + "and not exists (select 1 from activity_logs w where w.target_type = 'SHIPMENT' and w.target_id = a.target_id and w.action = 'REDELIVERY_WITHDRAW' and w.log_id > a.log_id) "
                     + "and h.shipment_id = (select max(h2.shipment_id) from shipments h2 where h2.po_id = po.po_id) "
                     + "and h.shipment_status = 'CANCELLED')) "
                     + "and not exists (select 1 from stock_io io where io.po_id = po.po_id and io.io_type = 'IN') "

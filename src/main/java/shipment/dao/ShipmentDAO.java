@@ -271,6 +271,7 @@ public class ShipmentDAO {
                    + "join shipments s on s.po_id = oi.po_id "
                    + "where oi.po_id = ? and s.shipment_id = ? "
                    + "and oi.issue_type in ('RECEIPT_MISMATCH', 'DELIVERY_PROBLEM') "
+                   + "and oi.issue_status in ('OPEN', 'IN_PROGRESS') "
                    + "and oi.detected_at >= nvl(s.delivered_at, s.created_at)";
         try {
             pstmt = conn.prepareStatement(sql);
@@ -292,13 +293,16 @@ public class ShipmentDAO {
         PreparedStatement pstmt = null;
         ResultSet rs = null;
         boolean flag = false;
-        String sql = "select count(*) from activity_logs where action = 'REDELIVERY' "
-                   + "and target_type = 'SHIPMENT' and target_id = ?";
+        String sql = "select a.action from activity_logs a where a.target_type = 'SHIPMENT' "
+                   + "and a.target_id = ? and a.action in ('REDELIVERY', 'REDELIVERY_WITHDRAW') "
+                   + "order by a.log_id desc";
         try {
             pstmt = conn.prepareStatement(sql);
             pstmt.setString(1, String.valueOf(Long.parseLong(shipment_id)));
             rs = pstmt.executeQuery();
-            if(rs.next()) flag = rs.getLong(1) > 0;
+            if(rs.next()) {
+                flag = "REDELIVERY".equals(rs.getString("action"));
+            }
         } finally {
             if(rs != null) rs.close();
             if(pstmt != null) pstmt.close();
@@ -324,6 +328,7 @@ public class ShipmentDAO {
         + "or exists (select 1 from shipments h join activity_logs a "
         + "on a.target_type = 'SHIPMENT' and a.target_id = to_char(h.shipment_id) "
         + "and a.action = 'REDELIVERY' where h.po_id = po.po_id "
+        + "and not exists (select 1 from activity_logs w where w.target_type = 'SHIPMENT' and w.target_id = a.target_id and w.action = 'REDELIVERY_WITHDRAW' and w.log_id > a.log_id) "
         + "and h.shipment_id = (select max(h2.shipment_id) from shipments h2 where h2.po_id = po.po_id) "
         + "and h.shipment_status = 'CANCELLED')) "
         + "and not exists (select 1 from stock_io io where io.po_id = po.po_id and io.io_type = 'IN')";
@@ -390,6 +395,49 @@ public class ShipmentDAO {
         }
         return flag;
     }//canDecideRedelivery
+
+    // 관리자 재배송 결정 철회 버튼 (새 배송 등록 전, 최신 취소 배송만)
+    public boolean canWithdrawRedelivery(long po_id, long shipment_id, String user_id) {
+        Connection conn = null;
+        PreparedStatement pstmt = null;
+        ResultSet rs = null;
+        boolean flag = false;
+        String sql = "select 1 from shipments s join purchase_orders po on po.po_id = s.po_id "
+                   + "where s.po_id = ? and s.shipment_id = ? "
+                   + "and po.order_status = 'PREPARING' and s.shipment_status = 'CANCELLED' "
+                   + "and s.shipment_id = (select max(h.shipment_id) from shipments h where h.po_id = po.po_id) "
+                   + "and not exists (select 1 from shipments h where h.po_id = po.po_id and h.shipment_status <> 'CANCELLED') "
+                   + "and not exists (select 1 from stock_io io where io.po_id = po.po_id and io.io_type = 'IN') "
+                   + "and exists (select 1 from users u where u.user_id = ? and u.status = 'Y' and u.permission = 1)";
+        try {
+            conn = DBConnection.getInstance().getConnection();
+            pstmt = conn.prepareStatement(sql);
+            pstmt.setLong(1, po_id);
+            pstmt.setLong(2, shipment_id);
+            pstmt.setString(3, user_id);
+            rs = pstmt.executeQuery();
+            if(rs.next()) {
+                flag = hasRedeliveryDecision(conn, String.valueOf(shipment_id));
+            }
+        } catch(SQLException e) {
+            e.printStackTrace();
+        } finally {
+            try {
+                if(rs != null) {
+                    rs.close();
+                }
+                if(pstmt != null) {
+                    pstmt.close();
+                }
+                if(conn != null) {
+                    conn.close();
+                }
+            } catch(SQLException e) {
+                e.printStackTrace();
+            }
+        }
+        return flag;
+    }//canWithdrawRedelivery
 
 	// ===================== 트랜잭션 =====================
 	
@@ -474,7 +522,11 @@ public class ShipmentDAO {
 	                throw new SQLException("배송 등록 실패");
 	            }
 
-	            // 8. 배송 등록 확정
+	            // 기존 업무 문제의 재배송 등록 알림 갱신 (일반 배송은 알림 없음)
+            OrderIssueDAO.getInstance().notifyDeliveryProgress(conn, bean.getPo_id(),
+                    user_id, "관련 배송이 등록되었습니다. 실제 도착 후 조치 내용을 확인하세요.");
+
+            // 8. 배송 등록 확정
 	            conn.commit();
 	            transactionEnded = true;
 
@@ -524,10 +576,10 @@ public class ShipmentDAO {
         }
 
         if(!"3".equals(check) && !"4".equals(check) && !"5".equals(check)
-                && !"6".equals(check) && !"7".equals(check)) {
+                && !"6".equals(check) && !"7".equals(check) && !"8".equals(check)) {
             throw new SQLException("지원하지 않는 배송 요청입니다.");
         }
-        if("3".equals(check) || "6".equals(check) || "7".equals(check)) {
+        if("3".equals(check) || "6".equals(check) || "7".equals(check) || "8".equals(check)) {
             if(reason == null || reason.isBlank() || reason.trim().length() > 200) {
                 throw new SQLException("사유를 200자 이내로 입력하세요.");
             }
@@ -609,14 +661,10 @@ public class ShipmentDAO {
                 cnt = shipmentProblem(conn, shipment_id);
                 // 기존 업무 문제 및 알림 메서드 사용 (같은 트랜잭션)
                 OrderIssueDAO issuedao = OrderIssueDAO.getInstance();
-                if(!issuedao.hasDuplicateIssue(conn, po_id, "DELIVERY_PROBLEM")) {
-                    long issue_id = issuedao.insertIssue(conn, po_id, "DELIVERY_PROBLEM",
-                            "배송 문제", user_id, reason);
-                    if(NotificationDAO.getInstance().insertIssueNotifications(
-                            conn, issue_id, "배송 문제가 발생했습니다. 발주번호: " + po_id) <= 0) {
-                        throw new SQLException("업무 문제 알림 등록 실패");
-                    }
+                if(cnt != 1) {
+                    throw new SQLException("배송 문제 상태 변경 실패");
                 }
+                issuedao.reportDeliveryProblem(conn, po_id, user_id, "배송 문제", reason);
                 action = "DELIVERY_PROBLEM";
                 description = "배송 문제: " + reason;
             } else if("3".equals(check)) {
@@ -628,6 +676,15 @@ public class ShipmentDAO {
                 cnt = cancelShipment(conn, shipment_id);
                 action = "CANCEL_SHIPMENT";
                 description = "배송 취소: " + reason;
+            } else if("8".equals(check)) {
+                // 관리자 재배송 철회: 기존 배송·결정 이력 보존, 신규 등록 권한만 철회
+                if(!"PREPARING".equals(order_status) || !"CANCELLED".equals(shipment_status)
+                        || !hasRedeliveryDecision(conn, shipment_id)) {
+                    throw new SQLException("철회 가능한 재배송 결정이 없습니다.");
+                }
+                cnt = 1;
+                action = "REDELIVERY_WITHDRAW";
+                description = "재배송 결정 철회: " + reason;
             } else {
                 // 관리자 재배송 결정: 기존 배송 이력을 보존하고 신규 배송 등록 허용
                 boolean cancelled = "CANCELLED".equals(shipment_status);
@@ -656,6 +713,12 @@ public class ShipmentDAO {
             if(cnt != 1 || orderdao.insertActivityLog(conn, user_id, action,
                     "SHIPMENT", String.valueOf(Long.parseLong(shipment_id)), description) != 1) {
                 throw new SQLException("배송 변경 또는 활동 로그 저장 실패");
+            }
+
+            // 업무 문제가 있는 경우에만 배송 처리 결과를 알림에 반영
+            if("3".equals(check) || "4".equals(check) || "5".equals(check) || "7".equals(check) || "8".equals(check)) {
+                OrderIssueDAO.getInstance().notifyDeliveryProgress(conn, po_id, user_id,
+                        description + " (업무 문제 해결 여부는 관리자가 확인)");
             }
 
             conn.commit();

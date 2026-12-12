@@ -61,6 +61,7 @@
 <p>본인에게 등록된 알림을 확인할 수 있습니다.</p><br>
 
 <div class="toolbar">
+    <a href="issueList.jsp" class="btn line">업무 문제 목록</a>
 
     <a href="notificationList.jsp" class="btn line">
         전체 알림
@@ -92,7 +93,7 @@
 		for(NotificationBean nb : lists){	%>
 	<tr>
 		<td><%=nb.getNotification_id() %></td>
-		<td><%=nb.getIssue_id() %></td>
+		<td><a href="issueDetail.jsp?issue_id=<%=nb.getIssue_id()%>"><%=nb.getIssue_id()%></a></td>
 		<td><%=HtmlUtil.escape(nb.getMessage()) %></td>
 		<td><%="Y".equals(nb.getIs_read()) ? "읽음":"미확인" %></td>
 		<td><%=nb.getCreated_at() %></td>

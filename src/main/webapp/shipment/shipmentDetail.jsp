@@ -196,6 +196,15 @@ if(latest && permission == 1 && shipped
 <%
 }
 
+// 공급업체·창고 관리자는 담당 배송의 업무 문제 신고
+if(latest && (permission == 2 || permission == 3) && shipped
+        && ("SHIPPING".equals(st) || "DELIVERED".equals(st))) {
+%>
+<input type="button" value="배송 문제 신고"
+    onclick="location.href='issueForm.jsp?po_id=<%=d.getPo_id()%>&type=DELIVERY_PROBLEM'">
+<%
+}
+
 // 기존 배송은 보존하고 관리자가 재배송 여부를 결정
 if(latest && permission == 1
         && shipdao.canDecideRedelivery(d.getPo_id(), d.getShipment_id(), user_id)) {
@@ -206,6 +215,22 @@ if(latest && permission == 1
     <label>재배송 결정 사유 및 기존 물품 처리 확인 내용</label>
     <textarea name="reason" maxlength="200" required></textarea>
     <button type="submit">재배송 결정</button>
+</form>
+<%
+}
+%>
+
+<%
+// 새 배송 등록 전 관리자만 재배송 결정 철회 가능
+if(latest && permission == 1
+        && shipdao.canWithdrawRedelivery(d.getPo_id(), d.getShipment_id(), user_id)) {
+%>
+<form method="post" action="shipmentStatusPro.jsp">
+    <input type="hidden" name="check" value="8">
+    <input type="hidden" name="shipment_id" value="<%=d.getShipment_id()%>">
+    <label>재배송 철회 사유</label>
+    <textarea name="reason" maxlength="200" required></textarea>
+    <button type="submit">재배송 결정 철회</button>
 </form>
 <%
 }
