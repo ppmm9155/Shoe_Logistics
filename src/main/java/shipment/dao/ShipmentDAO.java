@@ -35,6 +35,11 @@ public class ShipmentDAO {
 
 	// 배송 목록 조회
 	public ArrayList<ShipmentBean> selectAll(String userId) {
+        return selectShipmentHistory(0, userId);
+    }//selectAll
+
+    // 배송 목록 및 재배송 이력 조회 (권한별 범위 제한)
+    public ArrayList<ShipmentBean> selectShipmentHistory(long po_id, String userId) {
 
 		Connection conn = null;
 		PreparedStatement pstmt = null;
@@ -53,11 +58,13 @@ public class ShipmentDAO {
 					+ "where sm.user_id = u.user_id and sm.supply_id = po.supply_id)) "
 					+ "or (u.permission = 3 and exists (select 1 from storage_manager stm "
 					+ "where stm.user_id = u.user_id and stm.storage_id = po.storage_id)))) "
-					+ "order by s.shipment_id";
+					+ (po_id > 0 ? "and s.po_id = ? " : "")
+                    + "order by s.shipment_id";
 
 			pstmt = conn.prepareStatement(sql);
 
 			pstmt.setString(1, userId);
+            if(po_id > 0) pstmt.setLong(2, po_id);
 
 			rs = pstmt.executeQuery();
 
@@ -332,7 +339,57 @@ public class ShipmentDAO {
 	    }
 	}
 
-	// 재배송 이력 조회 (TODO)
+	// 재배송 결정 버튼 표시 조건 (실제 변경은 트랜잭션에서 재검사)
+    public boolean canDecideRedelivery(long po_id, long shipment_id, String user_id) {
+        Connection conn = null;
+        PreparedStatement pstmt = null;
+        ResultSet rs = null;
+        boolean flag = false;
+        String sql = "select s.shipment_status, po.order_status "
+                   + "from shipments s join purchase_orders po on po.po_id = s.po_id "
+                   + "where po.po_id = ? and s.shipment_id = ? "
+                   + "and exists (select 1 from users u where u.user_id = ? "
+                   + "and u.permission = 1 and u.status = 'Y') "
+                   + "and s.shipment_id = (select max(h.shipment_id) from shipments h where h.po_id = po.po_id) "
+                   + "and not exists (select 1 from shipments h where h.po_id = po.po_id "
+                   + "and h.shipment_id <> s.shipment_id and h.shipment_status <> 'CANCELLED') "
+                   + "and not exists (select 1 from stock_io io where io.po_id = po.po_id and io.io_type = 'IN')";
+        try {
+            conn = DBConnection.getInstance().getConnection();
+            pstmt = conn.prepareStatement(sql);
+            pstmt.setLong(1, po_id);
+            pstmt.setLong(2, shipment_id);
+            pstmt.setString(3, user_id);
+            rs = pstmt.executeQuery();
+            if(rs.next()) {
+                String st = rs.getString("shipment_status");
+                String order_status = rs.getString("order_status");
+                rs.close();
+                rs = null;
+                pstmt.close();
+                pstmt = null;
+                String id = String.valueOf(shipment_id);
+                if("CANCELLED".equals(st)) {
+                    flag = ("SHIPPED".equals(order_status) || "PREPARING".equals(order_status))
+                           && !hasRedeliveryDecision(conn, id);
+                } else if("SHIPPED".equals(order_status)) {
+                    flag = "PROBLEM".equals(st)
+                           || ("DELIVERED".equals(st) && hasDeliveryIssue(conn, po_id, id));
+                }
+            }
+        } catch(SQLException e) {
+            e.printStackTrace();
+        } finally {
+            try {
+                if(rs != null) rs.close();
+                if(pstmt != null) pstmt.close();
+                if(conn != null) conn.close();
+            } catch(SQLException e) {
+                e.printStackTrace();
+            }
+        }
+        return flag;
+    }//canDecideRedelivery
 
 	// ===================== 트랜잭션 =====================
 	
@@ -555,8 +612,10 @@ public class ShipmentDAO {
                 if(!issuedao.hasDuplicateIssue(conn, po_id, "DELIVERY_PROBLEM")) {
                     long issue_id = issuedao.insertIssue(conn, po_id, "DELIVERY_PROBLEM",
                             "배송 문제", user_id, reason);
-                    NotificationDAO.getInstance().insertIssueNotifications(
-                            conn, issue_id, "배송 문제가 발생했습니다. 발주번호: " + po_id);
+                    if(NotificationDAO.getInstance().insertIssueNotifications(
+                            conn, issue_id, "배송 문제가 발생했습니다. 발주번호: " + po_id) <= 0) {
+                        throw new SQLException("업무 문제 알림 등록 실패");
+                    }
                 }
                 action = "DELIVERY_PROBLEM";
                 description = "배송 문제: " + reason;
