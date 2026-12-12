@@ -40,10 +40,7 @@ public class NotificationDAO {
                    + "select 1 from storage_manager stm "
                    + "where stm.user_id = u.user_id "
                    + "and stm.storage_id = po.storage_id))) "
-                   + "and not exists ("
-                   + "select 1 from notifications n "
-                   + "where n.user_id = u.user_id "
-                   + "and n.issue_id = oi.issue_id)";
+                   + " ";
 
         try {
             pstmt = conn.prepareStatement(sql);
@@ -107,29 +104,61 @@ public class NotificationDAO {
     // 업무 문제 관련 전체 사용자 알림 등록
     public int insertIssueNotifications(Connection conn,
             long issue_id, String message) throws SQLException {
+        return notifyIssue(conn, issue_id, message, null, null);
+    }//insertIssueNotifications
 
+    // 사용자·업무 문제별 알림 한 건 유지, 처리 결과가 바뀌면 다시 미확인 처리
+    // 호출자가 업무 문제 또는 발주 행을 잠그고 같은 Connection을 사용
+    public int notifyIssue(Connection conn, long issue_id, String message,
+            String only_user_id, String exclude_user_id) throws SQLException {
+
+        PreparedStatement pstmt = null;
         int cnt = 0;
-
-        // 알림 대상 사용자 조회
+        String sql = "update notifications set message = ?, is_read = 'N', "
+                   + "read_at = null, created_at = sysdate "
+                   + "where user_id = ? and issue_id = ?";
         ArrayList<String> lists = getNotificationUsers(conn, issue_id);
 
-        // 조회된 사용자에게 알림 등록
-        for(String user_id : lists) {
-
-            int result = insertNotification(conn, user_id, issue_id, message);
-
-            // 알림 등록 실패 시 강제로 예외 발생
-            if(result != 1) {
-                throw new SQLException("알림 등록 실패");
+        try {
+            for(String user_id : lists) {
+                if(only_user_id != null && !only_user_id.equals(user_id)) {
+                    continue;
+                }
+                if(user_id.equals(exclude_user_id)) {
+                    continue;
+                }
+                if(pstmt == null) {
+                    pstmt = conn.prepareStatement(sql);
+                }
+                pstmt.setString(1, message);
+                pstmt.setString(2, user_id);
+                pstmt.setLong(3, issue_id);
+                int result = pstmt.executeUpdate();
+                if(result == 0) {
+                    result = insertNotification(conn, user_id, issue_id, message);
+                }
+                if(result != 1) {
+                    throw new SQLException("알림 등록 실패");
+                }
+                cnt += result;
             }
-
-            cnt += result;
+        } finally {
+            if(pstmt != null) {
+                pstmt.close();
+            }
         }
-
-        // 전체 알림 등록 건수 반환
         return cnt;
+    }//notifyIssue
 
-    }//insertIssueNotifications
+    // 현재 소속·권한 범위의 본인 알림만 조회
+    private static final String SCOPE = "exists (select 1 from order_issues oi "
+            + "join purchase_orders po on po.po_id = oi.po_id "
+            + "join users u on u.user_id = notifications.user_id "
+            + "where oi.issue_id = notifications.issue_id and u.status = 'Y' and ("
+            + "u.permission = 1 or (u.permission = 2 and exists (select 1 from supply_manager sm "
+            + "where sm.user_id = u.user_id and sm.supply_id = po.supply_id)) "
+            + "or (u.permission = 3 and exists (select 1 from storage_manager stm "
+            + "where stm.user_id = u.user_id and stm.storage_id = po.storage_id))))";
 
     // 본인 알림 목록 조회
     public ArrayList<NotificationBean> getNotificationList(String user_id){
@@ -138,8 +167,8 @@ public class NotificationDAO {
         ResultSet rs = null;
         ArrayList<NotificationBean> lists=new ArrayList<NotificationBean>();
         
-        String sql="select * from notifications where user_id=?\r\n"
-        			+" order by created_at desc, notification_id desc";
+        String sql = "select * from notifications where user_id = ? and "
+                    + SCOPE + " order by created_at desc, notification_id desc";
         
         try {
             conn = DBConnection.getInstance().getConnection();
@@ -181,6 +210,52 @@ public class NotificationDAO {
     
     
     // 읽지 않은 알림 개수 조회
+    public int countUnread(String user_id) {
+        Connection conn = null;
+        PreparedStatement pstmt = null;
+        ResultSet rs = null;
+        int cnt = 0;
+        String sql = "select count(*) from notifications where user_id = ? "
+                   + "and is_read = 'N' and " + SCOPE;
+        try {
+            conn = DBConnection.getInstance().getConnection();
+            pstmt = conn.prepareStatement(sql);
+            pstmt.setString(1, user_id);
+            rs = pstmt.executeQuery();
+            if(rs.next()) {
+                cnt = rs.getInt(1);
+            }
+        } catch(SQLException e) {
+            e.printStackTrace();
+        } finally {
+            close(rs);
+            close(pstmt);
+            close(conn);
+        }
+        return cnt;
+    }//countUnread
+
+    // 업무 문제 상세 화면에서 본인 알림 읽음 처리
+    public int markRead(long issue_id, String user_id) {
+        Connection conn = null;
+        PreparedStatement pstmt = null;
+        int cnt = 0;
+        String sql = "update notifications set is_read = 'Y', read_at = sysdate "
+                   + "where issue_id = ? and user_id = ? and is_read = 'N' and " + SCOPE;
+        try {
+            conn = DBConnection.getInstance().getConnection();
+            pstmt = conn.prepareStatement(sql);
+            pstmt.setLong(1, issue_id);
+            pstmt.setString(2, user_id);
+            cnt = pstmt.executeUpdate();
+        } catch(SQLException e) {
+            e.printStackTrace();
+        } finally {
+            close(pstmt);
+            close(conn);
+        }
+        return cnt;
+    }//markRead
 
     // 알림 읽음 처리
     public int readNotification(long notification_id, String user_id){
@@ -192,8 +267,8 @@ public class NotificationDAO {
             return 0;
         }
         
-        String sql="update notifications set is_read='Y', read_at=sysdate\r\n"
-                + " where notification_id=? and user_id=? and is_read='N'";
+        String sql = "update notifications set is_read='Y', read_at=sysdate "
+                + "where notification_id=? and user_id=? and is_read='N' and " + SCOPE;
         
         try {
             conn = DBConnection.getInstance().getConnection();
