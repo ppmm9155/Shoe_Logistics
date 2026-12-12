@@ -220,6 +220,22 @@ if(latest && permission == 1
 }
 %>
 
+<%
+// 새 배송 등록 전 관리자만 재배송 결정 철회 가능
+if(latest && permission == 1
+        && shipdao.canWithdrawRedelivery(d.getPo_id(), d.getShipment_id(), user_id)) {
+%>
+<form method="post" action="shipmentStatusPro.jsp">
+    <input type="hidden" name="check" value="8">
+    <input type="hidden" name="shipment_id" value="<%=d.getShipment_id()%>">
+    <label>재배송 철회 사유</label>
+    <textarea name="reason" maxlength="200" required></textarea>
+    <button type="submit">재배송 결정 철회</button>
+</form>
+<%
+}
+%>
+
 <h3>배송 이력</h3>
 <table border="1">
     <tr><th>배송번호</th><th>택배사</th><th>운송장 번호</th><th>배송 상태</th><th>취소일</th></tr>

@@ -673,7 +673,8 @@ public class OrderIssueDAO {
                 + "and not exists (select 1 from shipments h where h.po_id = s.po_id "
                 + "and h.shipment_status <> 'CANCELLED') "
                 + "and not exists (select 1 from activity_logs a where a.action = 'REDELIVERY' "
-                + "and a.target_type = 'SHIPMENT' and a.target_id = to_char(s.shipment_id))");
+                + "and a.target_type = 'SHIPMENT' and a.target_id = to_char(s.shipment_id) "
+                + "and not exists (select 1 from activity_logs w where w.target_type = 'SHIPMENT' and w.target_id = a.target_id and w.action = 'REDELIVERY_WITHDRAW' and w.log_id > a.log_id) )");
     }//canCloseCancelled
 
     private boolean exists(Connection conn, long po_id, String sql) throws SQLException {
