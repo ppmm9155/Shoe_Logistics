@@ -1,6 +1,4 @@
-<%@page import="java.sql.Connection"%>
-<%@page import="common.DBConnection"%>
-<%@page import="shipment.bean.ShipmentBean"%>
+<%@page import="common.AuthCheck"%>
 <%@page import="java.sql.SQLException"%>
 <%@page import="shipment.dao.ShipmentDAO"%>
 <%@ page language="java" contentType="text/html; charset=UTF-8"
@@ -31,166 +29,61 @@
 ); -->
 
 <%
-
 request.setCharacterEncoding("UTF-8");
 
+// POST 방식 및 로그인 검사
+if(!"POST".equals(request.getMethod())) {
+    response.sendError(405);
+    return;
+}
+
+String user_id = (String) session.getAttribute("user_id");
+if(user_id == null || user_id.isBlank()) {
+    response.sendRedirect("../user/login.jsp");
+    return;
+}
+
 String check = request.getParameter("check");
+String shipment_id = request.getParameter("shipment_id");
+String reason = request.getParameter("reason");
+
+// 기존 등록·재배송 덮어쓰기 경로 차단
+if(!"3".equals(check) && !"4".equals(check) && !"5".equals(check)
+        && !"6".equals(check) && !"7".equals(check)) {
+    response.sendError(400);
+    return;
+}
+
+// 발송은 공급업체, 그 외는 관리자 (수동 변경 권한 협의 전 임시 제한)
+int requiredPermission = "4".equals(check) ? 2 : 1;
+if(!AuthCheck.hasPermission(user_id, requiredPermission)) {
+    response.sendError(403);
+    return;
+}
+
+try {
+    long id = Long.parseLong(shipment_id);
+    if(id <= 0) throw new NumberFormatException();
+    shipment_id = String.valueOf(id);
+} catch(NumberFormatException e) {
+    response.sendError(400);
+    return;
+}
 
 ShipmentDAO shipdao = ShipmentDAO.getInstance();
 
-if("1".equals(check)) {//배송 준비
-
-	%>
-
-	<jsp:useBean id="shipbean" class = "shipment.bean.ShipmentBean"/>
-
-	<jsp:setProperty property="*" name="shipbean"/>
-
-	<%
-
-	boolean checkTrans = false;
-
-	try {
-		shipdao.registerShipment(shipbean);
-		checkTrans = true;
-	} catch (SQLException e) {
-		e.printStackTrace();
-	}
-
-	if(checkTrans) {
-		response.sendRedirect("shipmentList.jsp");
-	} else {
-		%>
-		<script type = "text/javascript">
-		alert('배송 등록되지 않았습니다');
-		location.href = 'shipmentForm.jsp';
-		</script>
-		<%
-	}
-
-} else if("2".equals(check)) {//재배송
-	%>
-		<jsp:useBean id="shipbean2" class = "shipment.bean.ShipmentBean"/>
-
-		<jsp:setProperty property="*" name="shipbean2"/>
-
-	<%
-	boolean checkTrans = false;
-
-	try {
-		shipdao.resendShipmentTrans(shipbean2);
-		checkTrans = true;
-	} catch (SQLException e) {
-		e.printStackTrace();
-	}
-
-	if(checkTrans) {
-		response.sendRedirect("shipmentList.jsp");
-	} else {
-		%>
-		<script type = "text/javascript">
-		alert('재배송 등록되지 않았습니다');
-		location.href = 'shipmentForm.jsp';
-		</script>
-		<%
-	}
-
-} else if("3".equals(check)){//배송 취소 (+ 발주 CANCELLED)
-
-	String shipment_id = request.getParameter("shipment_id");
-
-	boolean checkTrans = false;
-
-	try {
-		shipdao.cancelShipmentTrans(shipment_id);
-		checkTrans = true;
-	} catch (SQLException e) {
-		e.printStackTrace();
-	}
-
-	if (checkTrans) {
-		response.sendRedirect("shipmentList.jsp");
-	} else {
-		%>
-		<script type="text/javascript">
-			alert('배송 취소가 되지 않았습니다. 배송·발주 상태를 확인하세요.');
-			location.href = 'shipmentList.jsp';
-		</script>
-		<%
-	}
-
-} else if("4".equals(check)){ //배송 시작 (+ 발주 SHIPPED)
-
-	String shipment_id = request.getParameter("shipment_id");
-
-	boolean checkTrans = false;
-
-	try {
-		shipdao.shipmentShippingTrans(shipment_id);
-		checkTrans = true;
-	} catch (SQLException e) {
-		e.printStackTrace();
-	}
-
-	if(checkTrans) {
-		response.sendRedirect("shipmentList.jsp");
-	} else {
-		%>
-		<script type="text/javascript">
-			alert('배송을 시작할 수 없습니다. 배송·발주 상태를 확인하세요.');
-			history.back();
-		</script>
-	<%
-	}
-
-} else if("5".equals(check)) { //배송 완료
-
-	String shipment_id = request.getParameter("shipment_id");
-
-	int cnt5 = 0;
-
-	try (Connection conn = DBConnection.getInstance().getConnection()) {
-		cnt5 = shipdao.shipmentDeliver(conn, shipment_id);
-	} catch (SQLException e) {
-		e.printStackTrace();
-	}
-
-	if(cnt5 == 1) {
-		response.sendRedirect("shipmentList.jsp");
-	} else {
-		%>
-		<script type="text/javascript">
-			alert('배송 완료 처리할 수 없습니다. 배송 중 상태인지 확인하세요.');
-			history.back();
-		</script>
-	<%
-	}
-
-} else if("6".equals(check)) { // 배송 문제 (shipping / delivered -> problem)
-
-	String shipment_id = request.getParameter("shipment_id");
-
-	int cnt6 = 0;
-
-	try (Connection conn = DBConnection.getInstance().getConnection()) {
-		cnt6 = shipdao.shipmentProblem(conn, shipment_id);
-	} catch (SQLException e) {
-		e.printStackTrace();
-	}
-
-	if(cnt6 == 1) {
-		response.sendRedirect("shipmentList.jsp");
-	} else {
-		%>
-		<script type="text/javascript">
-			alert('배송 문제로 변경할 수 없습니다. 배송 중 또는 배송 완료 상태인지 확인하세요.');
-			history.back();
-		</script>
-	<%
-	}
-
-} else {
-	response.sendRedirect("shipmentList.jsp");
+try {
+    // 배송 시작 (+ 발주 SHIPPED), 배송 완료, 배송 문제, 배송 취소 및 재배송 결정
+    shipdao.changeShipmentStatus(shipment_id, user_id, check, reason);
+    response.sendRedirect("shipmentDetail.jsp?shipment_id=" + shipment_id);
+    return;
+} catch(SQLException e) {
+    application.log("배송 상태 변경 실패", e);
+%>
+<script type="text/javascript">
+    alert("배송 처리에 실패했습니다. 권한, 배송·발주 상태 및 업무 조건을 확인하세요.");
+    location.href = "shipmentDetail.jsp?shipment_id=<%=shipment_id%>";
+</script>
+<%
 }
-
 %>

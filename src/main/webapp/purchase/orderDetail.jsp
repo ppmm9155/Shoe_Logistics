@@ -75,6 +75,7 @@ if(msg == null) {
     boolean hasActiveShipment = orderDAO.hasActiveShipment(poId);
     boolean hasCancelledShipment = orderDAO.hasCancelledShipment(poId);
     boolean hasOpenIssue = orderDAO.hasOpenIssue(poId);
+    boolean hasShippedHistory = orderDAO.hasShippedHistory(poId);
 
     boolean canEditQuantity =
         permission == 3 && "REQUESTED".equals(status);
@@ -89,18 +90,18 @@ if(msg == null) {
     boolean canSupplierReject =
         permission == 2 &&
         ("APPROVED".equals(status) || "PREPARING".equals(status)) &&
-        !hasActiveShipment;
+        !hasActiveShipment && !hasShippedHistory;
 
     boolean canCancel =
         permission == 1 &&
         ("REQUESTED".equals(status) || "APPROVED".equals(status) || "PREPARING".equals(status)) &&
-        !hasActiveShipment;
+        !hasActiveShipment && !hasShippedHistory;
 
     // 발송 후 발주 종료: SHIPPED 상태 + 취소된 배송 기록 실제 존재 + 유효 배송 없음 + 미해결 문제 없음
     boolean canClose =
         permission == 1 &&
-        "SHIPPED".equals(status) &&
-        hasCancelledShipment &&
+        ("SHIPPED".equals(status) || "PREPARING".equals(status)) &&
+        hasShippedHistory && hasCancelledShipment &&
         !hasActiveShipment &&
         !hasOpenIssue;
 
@@ -213,8 +214,8 @@ if(msg == null) {
 		<textarea name="decision_reason" rows="3" maxlength="500" required></textarea>
 		<button type="submit" class="btn line">공급 불가 거절</button>
 	</form>
-	<% } else if(permission == 2 && ("APPROVED".equals(status) || "PREPARING".equals(status)) && hasActiveShipment) { %>
-	<p class="form-box">취소되지 않은 배송이 등록되어 있어 공급 불가 거절을 할 수 없습니다.</p>
+	<% } else if(permission == 2 && ("APPROVED".equals(status) || "PREPARING".equals(status)) && (hasActiveShipment || hasShippedHistory)) { %>
+	<p class="form-box">유효 배송 또는 발송 이력이 있어 공급 불가 거절을 할 수 없습니다.</p>
 	<% } %>
 
 	<% if(canUpdateExpected) { %>
@@ -238,7 +239,7 @@ if(msg == null) {
 		<button type="submit" class="btn line">발주 취소</button>
 	</form>
 	<% } else if(permission == 1 && ("REQUESTED".equals(status) || "APPROVED".equals(status) || "PREPARING".equals(status)) && hasActiveShipment) { %>
-	<p class="form-box">취소되지 않은 배송이 등록되어 있어 발송 전 발주 취소를 할 수 없습니다.</p>
+	<p class="form-box">유효 배송 또는 발송 이력이 있어 발송 전 발주 취소를 할 수 없습니다.</p>
 	<% } %>
 
 	<% if(canClose) { %>
@@ -249,7 +250,7 @@ if(msg == null) {
 		<textarea name="decision_reason" rows="3" maxlength="500" required></textarea>
 		<button type="submit" class="btn line">발주 종료</button>
 	</form>
-	<% } else if(permission == 1 && "SHIPPED".equals(status)) { %>
+	<% } else if(permission == 1 && ("SHIPPED".equals(status) || ("PREPARING".equals(status) && hasShippedHistory))) { %>
 	<p class="form-box">
 		발송 후 발주 종료는 <strong>기존 배송이 모두 취소(CANCELLED)</strong>되고 <strong>미해결 업무 문제가 없을 때</strong>만 가능합니다.
 	</p>
