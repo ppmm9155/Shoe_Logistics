@@ -52,6 +52,9 @@
     if (msg == null) {
         try {
             issueId = Long.parseLong(request.getParameter("issue_id").trim());
+            if(issueId <= 0) {
+                throw new NumberFormatException();
+            }
         } catch (Exception e) {
             msg = "업무 문제 번호를 확인해 주세요.";
         }
@@ -123,21 +126,14 @@
 	<tr><th>내용</th><td><%=lines(d.getResolution())%></td></tr>
 </table>
 
-<% } else if ("DELIVERY_PROBLEM".equals(type)) { %>
-
-<h3>처리 방법</h3>
-<p>배송 문제는 <strong>공급업체가 재배송을 등록</strong>하거나 <strong>관리자가 배송을 취소</strong>하면 자동으로 해결됩니다.</p>
-<% if (permission == 1 && "OPEN".equals(st)) { %>
-<form method="post" action="issuePro.jsp">
-	<input type="hidden" name="check" value="2">
-	<input type="hidden" name="issue_id" value="<%=d.getIssue_id()%>">
-	<input type="submit" value="확인 (처리 시작)">
-</form>
-<% } %>
-
 <% } else if (permission == 1) { %>
 
 <h3>처리</h3>
+<% if ("DELIVERY_PROBLEM".equals(type)) { %>
+<p>관리자가 재배송 또는 배송 취소를 결정하고 실제 조치 결과를 확인한 후 해결합니다.</p>
+<% } else if ("RECEIPT_MISMATCH".equals(type)) { %>
+<p>검수 불일치 조치 내용을 확인한 뒤 해결하고 재검수합니다.</p>
+<% } %>
 
 <% if ("OPEN".equals(st)) { %>
 <form method="post" action="issuePro.jsp">
@@ -155,8 +151,8 @@
 		<tr>
 			<th>새 납품 예정일</th>
 			<td>
-				<input type="date" name="new_expected">
-				<span>(현재 <%=day(d.getExpected_at())%>, 저장하면 발주 예정일이 바뀝니다)</span>
+				<input type="date" name="new_expected" min="<%=java.time.LocalDate.now()%>">
+				<span>(현재 <%=day(d.getExpected_at())%>, 아직 납품이 지연 중이면 새 예정일을 입력하세요)</span>
 			</td>
 		</tr>
 		<% } %>
@@ -171,11 +167,6 @@
 <script src="<%=request.getContextPath()%>/assets/js/validation.js"></script>
 <script type="text/javascript">
 	function checkResolve(f) {
-		if (f.new_expected && f.new_expected.value === '') {
-			alert('새 납품 예정일을 선택해 주세요.');
-			f.new_expected.focus();
-			return false;
-		}
 		if (!checkRequired(f.resolution, '해결 내용')) return false;
 		if (!checkMaxLength(f.resolution, '해결 내용', 900)) return false;
 		return confirm('해결 처리하면 관련 담당자 모두에게 알림이 갑니다. 진행할까요?');
