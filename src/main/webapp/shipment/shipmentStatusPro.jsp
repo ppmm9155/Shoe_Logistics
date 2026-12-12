@@ -98,11 +98,12 @@ if("1".equals(check)) {//배송 준비
 } else if("3".equals(check)){//배송 취소 (+ 발주 CANCELLED)
 
 	String shipment_id = request.getParameter("shipment_id");
+	String userId = (String) session.getAttribute("user_id");
 
 	boolean checkTrans = false;
 
 	try {
-		shipdao.cancelShipmentTrans(shipment_id);
+		shipdao.cancelShipmentTrans(shipment_id,userId);
 		checkTrans = true;
 	} catch (SQLException e) {
 		e.printStackTrace();

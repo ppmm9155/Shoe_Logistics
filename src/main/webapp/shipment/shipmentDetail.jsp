@@ -127,7 +127,8 @@ if ("READY".equals(st) || "SHIPPING".equals(st) || "PROBLEM".equals(st)) {
 }
 %>
 <% if ("SHIPPING".equals(st) || "DELIVERED".equals(st)) { %>
-	<input type="button" value="배송 문제" onclick="location.href='shipmentStatusPro.jsp?check=6&shipment_id=<%=d.getShipment_id()%>'">
+<input type="button" value="배송 문제 신고"
+	onclick="location.href='issueForm.jsp?po_id=<%=d.getPo_id()%>&type=DELIVERY_PROBLEM'">
 <% } %>
 <%
 }

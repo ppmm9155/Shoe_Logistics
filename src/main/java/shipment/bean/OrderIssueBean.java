@@ -17,6 +17,9 @@ public class OrderIssueBean {
 	private String order_status, product_name, supply_name, storage_name;
 	private long order_quantity;
 	private Timestamp expected_at;
+
+	// 관련 배송 번호 (상세 화면 이동용, 없으면 0)
+	private long shipment_id;
 	
 	
 	public long getIssue_id() {
@@ -126,6 +129,12 @@ public class OrderIssueBean {
 	}
 	public void setExpected_at(Timestamp expected_at) {
 		this.expected_at = expected_at;
+	}
+	public long getShipment_id() {
+		return shipment_id;
+	}
+	public void setShipment_id(long shipment_id) {
+		this.shipment_id = shipment_id;
 	}
 	
 }

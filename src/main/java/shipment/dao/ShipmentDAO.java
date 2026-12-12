@@ -1,5 +1,5 @@
 package shipment.dao;
-
+import shipment.dao.OrderIssueDAO;
 import java.sql.*;
 import java.util.ArrayList;
 
@@ -387,7 +387,11 @@ public class ShipmentDAO {
 				int cnt2 = PurchaseOrderDAO.getInstance().restorePreparingForRedelivery(conn, po_id);
 				if(cnt2 != 1)
 					throw new SQLException("발주 변경 실패 (SHIPPED 상태 아님)");
-
+				
+				OrderIssueDAO.getInstance().resolveDeliveryIssues(conn, po_id, bean.getRegistered_by(),
+						"재배송 등록 (택배사: " + bean.getCarrier_id()
+						+ ", 운송장: " + bean.getTracking_number() + ")");
+				
 				conn.commit();
 
 			} catch (SQLException | RuntimeException e) {
@@ -397,7 +401,7 @@ public class ShipmentDAO {
 		}
 	}
 	
-	public void cancelShipmentTrans(String shipment_id) throws SQLException {
+	public void cancelShipmentTrans(String shipment_id , String loginId) throws SQLException {
 		try (Connection conn = DBConnection.getInstance().getConnection()) {
 
 			conn.setAutoCommit(false);
@@ -413,7 +417,9 @@ public class ShipmentDAO {
 				int cnt2 = PurchaseOrderDAO.getInstance().cancelOrderByShipment(conn, po_id);
 				if(cnt2 != 1)
 					throw new SQLException("발주 취소 실패 (PREPARING/SHIPPED 상태 아님)");
-
+				
+				OrderIssueDAO.getInstance().resolveDeliveryIssues(conn, po_id, loginId,
+						"배송 취소 (발주 취소)");
 				conn.commit();
 
 			} catch (SQLException | RuntimeException e) {

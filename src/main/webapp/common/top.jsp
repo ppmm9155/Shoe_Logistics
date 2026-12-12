@@ -1,6 +1,7 @@
 <%@ page import="common.HtmlUtil" %>
 <%@ page import="user.bean.UserBean" %>
 <%@ page import="user.dao.UserDAO" %>
+<%@ page import="shipment.dao.OrderIssueDAO" %>
 <%@ page language="java" contentType="text/html; charset=UTF-8"
     pageEncoding="UTF-8" %>
 
@@ -33,6 +34,8 @@
     }
 
     int layoutPermission = layoutUser.getPermission();
+    
+    int layoutUnread = OrderIssueDAO.getInstance().countUnread(layoutUserId);
 
     String layoutRoleName;
 
@@ -111,7 +114,12 @@
             <a href="<%= HtmlUtil.escape(layoutContextPath + "/common/dashboard.jsp") %>">
     			홈
 			</a>
-
+			
+			 <a href="<%= HtmlUtil.escape(layoutContextPath + "/shipment/issueList.jsp") %>"
+                data-nav-prefix="<%= HtmlUtil.escape(layoutContextPath + "/shipment/issue") %>">
+                업무 문제 / 알림<% if (layoutUnread > 0) { %> (<%= layoutUnread %>)<% } %>
+            </a>
+			
             <a href="<%= HtmlUtil.escape(layoutContextPath + "/shipment/notificationList.jsp") %>">
                 알림
             </a>

@@ -1,11 +1,13 @@
 package shipment.dao;
-import common.IssueStatusUtil;
 
 import java.sql.*;
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 
 import common.DBConnection;
+import common.IssueStatusUtil;
 import purchase.bean.PurchaseOrderBean;
+import purchase.dao.PurchaseOrderDAO;
 import shipment.bean.OrderIssueBean;
 
 public class OrderIssueDAO {
@@ -73,7 +75,8 @@ public class OrderIssueDAO {
 	// 업무 문제 상세 (권한 없으면 null)
 	public OrderIssueBean selectIssueDetail(long issueId, String userId) {
 		String sql = "select oi.*, po.order_status, po.order_quantity, po.expected_at, "
-				+ "p.product_name, sp.supply_name, st.storage_name "
+				+ "p.product_name, sp.supply_name, st.storage_name, "
+				+ "(select max(s.shipment_id) from shipments s where s.po_id = po.po_id) as shipment_id "
 				+ "from order_issues oi "
 				+ "join purchase_orders po on oi.po_id = po.po_id "
 				+ "join products p   on po.product_id = p.product_id "
@@ -107,6 +110,7 @@ public class OrderIssueDAO {
 					bean.setProduct_name(rs.getString("product_name"));
 					bean.setSupply_name(rs.getString("supply_name"));
 					bean.setStorage_name(rs.getString("storage_name"));
+					bean.setShipment_id(rs.getLong("shipment_id"));   // 배송 없으면 0
 					return bean;
 				}
 			}
@@ -181,12 +185,22 @@ public class OrderIssueDAO {
 	// ===================== 트랜잭션 =====================
 
 	// 업무 문제 등록 + 관련 사용자 알림 (반환: 새 issue_id)
+	// 배송 문제: 진행 중인 배송(SHIPPING/DELIVERED)을 PROBLEM으로 함께 변경
 	public long insertIssueTrans(OrderIssueBean bean, String userId) throws SQLException {
 		try (Connection conn = DBConnection.getInstance().getConnection()) {
 			conn.setAutoCommit(false);
 			try {
 				if (!canAccessOrder(conn, bean.getPo_id(), userId))
-					throw new SQLException("접근 권한 없음");
+					throw new SQLException("해당 발주에 대한 권한이 없습니다.");
+
+				if (hasOpenIssue(conn, bean.getPo_id(), bean.getIssue_type()))
+					throw new SQLException("같은 발주에 처리 중인 같은 유형의 문제가 이미 있습니다.");
+
+				// 배송 문제 → 배송 상태도 PROBLEM으로
+				if ("DELIVERY_PROBLEM".equals(bean.getIssue_type())) {
+					if (markShipmentProblem(conn, bean.getPo_id()) != 1)
+						throw new SQLException("배송 중이거나 배송 완료된 배송이 없어 배송 문제로 등록할 수 없습니다.");
+				}
 
 				long issueId = nextIssueId(conn);
 
@@ -203,19 +217,14 @@ public class OrderIssueDAO {
 					pstmt.setString(6, bean.getDescription());
 
 					if (pstmt.executeUpdate() != 1)
-						throw new SQLException("업무 문제 등록 실패");
+						throw new SQLException("업무 문제 등록에 실패했습니다.");
 				}
 
 				String message = "[발주 #" + bean.getPo_id() + "] "
 						+ IssueStatusUtil.typeName(bean.getIssue_type()) + " 신고: "
 						+ cut(bean.getTitle(), 100);
 
-				// 관리자 + 해당 발주의 공급업체·창고 담당자 (신고자 본인 제외)
-				for (String target : getNotifyTargets(conn, bean.getPo_id())) {
-					if (!target.equals(userId)) {
-						insertNotification(conn, target, issueId, message);
-					}
-				}
+				notifyUsers(conn, issueId, getNotifyTargets(conn, bean.getPo_id()), message, userId);
 
 				conn.commit();
 				return issueId;
@@ -227,40 +236,14 @@ public class OrderIssueDAO {
 		}
 	}
 
-	// 처리 시작 (OPEN -> IN_PROGRESS, 관리자)
+	// 처리 시작 (OPEN -> IN_PROGRESS, 관리자) + 신고자에게 알림
 	public void startIssueTrans(long issueId, String adminId) throws SQLException {
 		try (Connection conn = DBConnection.getInstance().getConnection()) {
 			conn.setAutoCommit(false);
 			try {
 				if (!isActiveAdmin(conn, adminId))
-					throw new SQLException("관리자 권한 없음");
+					throw new SQLException("관리자만 처리할 수 있습니다.");
 
-				String sql = "update order_issues set issue_status = 'IN_PROGRESS' "
-						+ "where issue_id = ? and issue_status = 'OPEN'";
-
-				try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
-					pstmt.setLong(1, issueId);
-					if (pstmt.executeUpdate() != 1)
-						throw new SQLException("처리 시작 실패 (접수 상태 아님)");
-				}
-
-				conn.commit();
-			} catch (SQLException | RuntimeException e) {
-				conn.rollback();
-				throw e;
-			}
-		}
-	}
-
-	// 해결 처리 (OPEN / IN_PROGRESS -> RESOLVED, 관리자) + 신고자 알림
-	public void resolveIssueTrans(long issueId, String resolution, String adminId) throws SQLException {
-		try (Connection conn = DBConnection.getInstance().getConnection()) {
-			conn.setAutoCommit(false);
-			try {
-				if (!isActiveAdmin(conn, adminId))
-					throw new SQLException("관리자 권한 없음");
-
-				// 신고자·발주·제목 조회 + 행 잠금
 				long poId = 0;
 				String title = null;
 				String reporter = null;
@@ -272,11 +255,82 @@ public class OrderIssueDAO {
 					pstmt.setLong(1, issueId);
 					try (ResultSet rs = pstmt.executeQuery()) {
 						if (!rs.next())
-							throw new SQLException("업무 문제 없음");
+							throw new SQLException("업무 문제를 찾을 수 없습니다.");
 						poId = rs.getLong("po_id");
 						title = rs.getString("title");
 						reporter = rs.getString("reported_by");
 					}
+				}
+
+				sql = "update order_issues set issue_status = 'IN_PROGRESS' "
+						+ "where issue_id = ? and issue_status = 'OPEN'";
+
+				try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
+					pstmt.setLong(1, issueId);
+					if (pstmt.executeUpdate() != 1)
+						throw new SQLException("접수 상태인 문제만 처리를 시작할 수 있습니다.");
+				}
+
+				ArrayList<String> targets = new ArrayList<String>();
+				if (reporter != null) targets.add(reporter);
+
+				notifyUsers(conn, issueId, targets,
+						"[발주 #" + poId + "] 관리자가 확인하고 처리 중입니다: " + cut(title, 100), adminId);
+
+				conn.commit();
+			} catch (SQLException | RuntimeException e) {
+				conn.rollback();
+				throw e;
+			}
+		}
+	}
+
+	// 관리자 해결 처리
+	// 납품 지연: 새 납품 예정일 필수 → 발주 예정일 실제 변경
+	// 배송 문제: 재배송 등록·배송 취소 시 자동 해결되므로 여기서 처리 불가
+	public void resolveIssueTrans(long issueId, String resolution, Timestamp newExpected,
+			String adminId) throws SQLException {
+		try (Connection conn = DBConnection.getInstance().getConnection()) {
+			conn.setAutoCommit(false);
+			try {
+				if (!isActiveAdmin(conn, adminId))
+					throw new SQLException("관리자만 해결 처리할 수 있습니다.");
+
+				long poId = 0;
+				String title = null;
+				String type = null;
+
+				String sql = "select po_id, title, issue_type from order_issues "
+						+ "where issue_id = ? for update";
+
+				try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
+					pstmt.setLong(1, issueId);
+					try (ResultSet rs = pstmt.executeQuery()) {
+						if (!rs.next())
+							throw new SQLException("업무 문제를 찾을 수 없습니다.");
+						poId = rs.getLong("po_id");
+						title = rs.getString("title");
+						type = rs.getString("issue_type");
+					}
+				}
+
+				if ("DELIVERY_PROBLEM".equals(type))
+					throw new SQLException("배송 문제는 재배송 등록 또는 배송 취소 시 자동으로 해결됩니다.");
+
+				String finalResolution = resolution;
+				String extra = "";
+
+				// 납품 지연: 발주 예정일 변경 (팀원 updateExpectedDate)
+				if ("DELIVERY_DELAY".equals(type)) {
+					if (newExpected == null)
+						throw new SQLException("새 납품 예정일을 입력해 주세요.");
+
+					if (PurchaseOrderDAO.getInstance().updateExpectedDate(conn, poId, newExpected) != 1)
+						throw new SQLException("납품 예정일을 변경할 수 없는 발주 상태입니다.");
+
+					String day = new SimpleDateFormat("yyyy-MM-dd").format(newExpected);
+					finalResolution = "[납품 예정일 변경: " + day + "] " + resolution;
+					extra = " (새 납품 예정일 " + day + ")";
 				}
 
 				sql = "update order_issues set issue_status = 'RESOLVED', "
@@ -285,19 +339,14 @@ public class OrderIssueDAO {
 
 				try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
 					pstmt.setString(1, adminId);
-					pstmt.setString(2, resolution);
+					pstmt.setString(2, finalResolution);
 					pstmt.setLong(3, issueId);
 					if (pstmt.executeUpdate() != 1)
-						throw new SQLException("해결 처리 실패 (이미 해결됨)");
+						throw new SQLException("이미 해결된 문제입니다.");
 				}
 
-				// 신고자 알림 (알림은 사용자·이슈당 1개라 없을 때만)
-				if (reporter != null && !reporter.equals(adminId)
-						&& !hasNotification(conn, reporter, issueId)) {
-					String message = "[발주 #" + poId + "] 신고하신 문제가 해결되었습니다: "
-							+ cut(title, 100);
-					insertNotification(conn, reporter, issueId, message);
-				}
+				notifyUsers(conn, issueId, getNotifyTargets(conn, poId),
+						"[발주 #" + poId + "] 업무 문제 해결" + extra + ": " + cut(title, 100), adminId);
 
 				conn.commit();
 			} catch (SQLException | RuntimeException e) {
@@ -305,6 +354,54 @@ public class OrderIssueDAO {
 				throw e;
 			}
 		}
+	}
+
+	// [배송 연동] 재배송 등록·배송 취소 시 해당 발주의 열린 배송 문제 자동 해결
+	// ShipmentDAO의 트랜잭션 conn을 그대로 사용 (commit/rollback은 호출자)
+	public int resolveDeliveryIssues(Connection conn, long poId, String actorId,
+			String resolution) throws SQLException {
+
+		ArrayList<Long> issueIds = new ArrayList<Long>();
+		ArrayList<String> titles = new ArrayList<String>();
+
+		String sql = "select issue_id, title from order_issues "
+				+ "where po_id = ? and issue_type = 'DELIVERY_PROBLEM' "
+				+ "and issue_status in ('OPEN', 'IN_PROGRESS') for update";
+
+		try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
+			pstmt.setLong(1, poId);
+			try (ResultSet rs = pstmt.executeQuery()) {
+				while (rs.next()) {
+					issueIds.add(rs.getLong("issue_id"));
+					titles.add(rs.getString("title"));
+				}
+			}
+		}
+
+		if (issueIds.isEmpty()) {
+			return 0;
+		}
+
+		ArrayList<String> targets = getNotifyTargets(conn, poId);
+
+		sql = "update order_issues set issue_status = 'RESOLVED', "
+				+ "resolved_by = ?, resolution = ?, resolved_at = sysdate "
+				+ "where issue_id = ?";
+
+		for (int i = 0; i < issueIds.size(); i++) {
+			try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
+				pstmt.setString(1, actorId);
+				pstmt.setString(2, resolution);
+				pstmt.setLong(3, issueIds.get(i));
+				pstmt.executeUpdate();
+			}
+
+			notifyUsers(conn, issueIds.get(i), targets,
+					"[발주 #" + poId + "] 배송 문제 해결 (" + cut(resolution, 60) + "): "
+					+ cut(titles.get(i), 100), actorId);
+		}
+
+		return issueIds.size();
 	}
 
 	// ===================== 내부 도우미 =====================
@@ -329,6 +426,31 @@ public class OrderIssueDAO {
 			try (ResultSet rs = pstmt.executeQuery()) {
 				return rs.next();
 			}
+		}
+	}
+
+	// 같은 발주·같은 유형의 미해결 문제가 있는지
+	private boolean hasOpenIssue(Connection conn, long poId, String type) throws SQLException {
+		String sql = "select 1 from order_issues where po_id = ? and issue_type = ? "
+				+ "and issue_status in ('OPEN', 'IN_PROGRESS')";
+
+		try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
+			pstmt.setLong(1, poId);
+			pstmt.setString(2, type);
+			try (ResultSet rs = pstmt.executeQuery()) {
+				return rs.next();
+			}
+		}
+	}
+
+	// 진행 중인 배송(SHIPPING/DELIVERED)을 PROBLEM으로
+	private int markShipmentProblem(Connection conn, long poId) throws SQLException {
+		String sql = "update shipments set shipment_status = 'PROBLEM' "
+				+ "where po_id = ? and shipment_status in ('SHIPPING', 'DELIVERED')";
+
+		try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
+			pstmt.setLong(1, poId);
+			return pstmt.executeUpdate();
 		}
 	}
 
@@ -369,27 +491,38 @@ public class OrderIssueDAO {
 		return targets;
 	}
 
-	private boolean hasNotification(Connection conn, String userId, long issueId) throws SQLException {
-		String sql = "select 1 from notifications where user_id = ? and issue_id = ?";
+	// 알림 보내기 (사용자·이슈당 1개라서 이미 있으면 내용 갱신 + 다시 안 읽음으로)
+	private void notifyUsers(Connection conn, long issueId, ArrayList<String> targets,
+			String message, String excludeId) throws SQLException {
 
-		try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
-			pstmt.setString(1, userId);
-			pstmt.setLong(2, issueId);
-			try (ResultSet rs = pstmt.executeQuery()) {
-				return rs.next();
-			}
-		}
-	}
+		String updateSql = "update notifications set message = ?, is_read = 'N', "
+				+ "read_at = null, created_at = sysdate "
+				+ "where user_id = ? and issue_id = ?";
 
-	private void insertNotification(Connection conn, String userId, long issueId, String message) throws SQLException {
-		String sql = "insert into notifications (notification_id, user_id, issue_id, message) "
+		String insertSql = "insert into notifications (notification_id, user_id, issue_id, message) "
 				+ "values (notifications_seq.nextval, ?, ?, ?)";
 
-		try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
-			pstmt.setString(1, userId);
-			pstmt.setLong(2, issueId);
-			pstmt.setString(3, message); 
-			pstmt.executeUpdate();
+		for (String target : targets) {
+			if (target == null || target.equals(excludeId)) {
+				continue;
+			}
+
+			int updated;
+			try (PreparedStatement pstmt = conn.prepareStatement(updateSql)) {
+				pstmt.setString(1, message);
+				pstmt.setString(2, target);
+				pstmt.setLong(3, issueId);
+				updated = pstmt.executeUpdate();
+			}
+
+			if (updated == 0) {
+				try (PreparedStatement pstmt = conn.prepareStatement(insertSql)) {
+					pstmt.setString(1, target);
+					pstmt.setLong(2, issueId);
+					pstmt.setString(3, message);
+					pstmt.executeUpdate();
+				}
+			}
 		}
 	}
 

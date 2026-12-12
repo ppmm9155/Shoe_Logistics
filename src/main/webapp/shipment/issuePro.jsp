@@ -1,6 +1,7 @@
 <%@page import="common.AuthCheck"%>
 <%@page import="java.nio.charset.StandardCharsets"%>
 <%@page import="java.sql.SQLException"%>
+<%@page import="java.sql.Timestamp"%>
 <%@page import="java.util.Arrays"%>
 <%@page import="shipment.bean.OrderIssueBean"%>
 <%@page import="shipment.dao.OrderIssueDAO"%>
@@ -23,6 +24,20 @@
 
 	boolean blank(String s) {
 		return s == null || s.trim().isEmpty();
+	}
+
+	// yyyy-MM-dd → Timestamp (형식 틀리면 null)
+	Timestamp toDate(String s) {
+		try {
+			return Timestamp.valueOf(s.trim() + " 00:00:00");
+		} catch (Exception e) {
+			return null;
+		}
+	}
+
+	// alert 문자열용
+	String js(String s) {
+		return s.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", " ").replace("\r", " ");
 	}
 %>
 <%
@@ -96,16 +111,21 @@
             } else if ("3".equals(check)) { // 해결
                 long issueId = toLong(request.getParameter("issue_id"));
                 String resolution = request.getParameter("resolution");
+                String newExpectedStr = request.getParameter("new_expected");
                 url = "issueDetail.jsp?issue_id=" + issueId;
+
+                Timestamp newExpected = blank(newExpectedStr) ? null : toDate(newExpectedStr);
 
                 if (permission != 1) {
                     msg = "관리자만 해결 처리할 수 있습니다.";
                 } else if (blank(resolution)) {
                     msg = "해결 내용을 입력해 주세요.";
-                } else if (tooLong(resolution, 3000)) {
+                } else if (tooLong(resolution, 2900)) {
                     msg = "해결 내용이 너무 깁니다.";
+                } else if (!blank(newExpectedStr) && newExpected == null) {
+                    msg = "납품 예정일 형식을 확인해 주세요.";
                 } else {
-                    dao.resolveIssueTrans(issueId, resolution.trim(), userId);
+                    dao.resolveIssueTrans(issueId, resolution.trim(), newExpected, userId);
                 }
 
             } else {
@@ -114,7 +134,10 @@
 
         } catch (SQLException e) {
             e.printStackTrace();
-            msg = "처리하지 못했습니다. 권한이나 현재 상태를 확인해 주세요.";
+            // DAO에서 직접 던진 이유는 그대로, DB 오류는 일반 문구로
+            msg = (e.getSQLState() == null && e.getMessage() != null)
+                    ? e.getMessage()
+                    : "처리하지 못했습니다. 잠시 후 다시 시도해 주세요.";
         }
     }
 
@@ -124,6 +147,6 @@
     }
 %>
 <script type="text/javascript">
-    alert("<%=msg%>");
+    alert("<%=js(msg)%>");
     location.href = "<%=url%>";
 </script>

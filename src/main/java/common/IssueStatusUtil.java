@@ -28,4 +28,16 @@ public class IssueStatusUtil {
 			default:            return status;
 		}
 	}
+
+	// 유형별 처리 담당 안내
+	public static String ownerName(String type) {
+		if (type == null) return "-";
+		switch (type) {
+			case "ORDER_PROBLEM":    return "관리자 (발주 승인·반려·취소)";
+			case "DELIVERY_PROBLEM": return "공급업체 (재배송) / 관리자 (배송 취소)";
+			case "DELIVERY_DELAY":   return "관리자 (납품 일정 변경) / 공급업체 (배송 진행)";
+			case "RECEIPT_MISMATCH": return "창고 관리자 (입고 확인) / 공급업체 (추가 발송)";
+			default:                 return "-";
+		}
+	}
 }

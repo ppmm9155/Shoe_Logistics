@@ -7,7 +7,7 @@
 <%@page import="shipment.dao.OrderIssueDAO"%>
 <%@ page language="java" contentType="text/html; charset=UTF-8"
 	pageEncoding="UTF-8"%>
-<!-- 업무 문제 상세 조회 및 해결 내용 입력: 조회 전체(권한별 범위) / 처리·해결은 관리자 -->
+<!-- 업무 문제 상세 조회 및 해결: 조회 전체(권한별 범위) / 처리·해결은 관리자 -->
 <%!
 	String nv(String s) {
 		return s == null ? "-" : HtmlUtil.escape(s);
@@ -20,6 +20,10 @@
 
 	String dt(Timestamp t) {
 		return t == null ? "-" : new SimpleDateFormat("yyyy-MM-dd HH:mm").format(t);
+	}
+
+	String day(Timestamp t) {
+		return t == null ? "-" : new SimpleDateFormat("yyyy-MM-dd").format(t);
 	}
 %>
 <%
@@ -68,73 +72,68 @@
 
     if (msg == null) {
         String st = d.getIssue_status();
+        String type = d.getIssue_type();
 %>
 
 <%@ include file="/common/top.jsp"%>
 
 <h3>업무 문제</h3>
 <table border="1">
-	<tr>
-		<th>번호</th>
-		<td><%=d.getIssue_id()%></td>
-		<th>상태</th>
-		<td><%=IssueStatusUtil.statusName(st)%></td>
-	</tr>
-	<tr>
-		<th>유형</th>
-		<td><%=IssueStatusUtil.typeName(d.getIssue_type())%></td>
-		<th>신고자 / 신고일</th>
-		<td><%=nv(d.getReported_by())%> / <%=dt(d.getDetected_at())%></td>
-	</tr>
-	<tr>
-		<th>제목</th>
-		<td colspan="3"><%=nv(d.getTitle())%></td>
-	</tr>
-	<tr>
-		<th>내용</th>
-		<td colspan="3"><%=lines(d.getDescription())%></td>
-	</tr>
+	<tr><th>번호</th><td><%=d.getIssue_id()%></td></tr>
+	<tr><th>상태</th><td><strong><%=IssueStatusUtil.statusName(st)%></strong></td></tr>
+	<tr><th>유형</th><td><%=IssueStatusUtil.typeName(type)%></td></tr>
+	<tr><th>신고자</th><td><%=nv(d.getReported_by())%></td></tr>
+	<tr><th>신고일</th><td><%=dt(d.getDetected_at())%></td></tr>
+	<tr><th>제목</th><td><%=nv(d.getTitle())%></td></tr>
+	<tr><th>내용</th><td><%=lines(d.getDescription())%></td></tr>
 </table>
 
 <h3>관련 발주</h3>
 <table border="1">
-	<tr>
-		<th>발주 번호</th>
-		<td><%=d.getPo_id()%></td>
-		<th>발주 상태</th>
-		<td><%=nv(d.getOrder_status())%></td>
-	</tr>
-	<tr>
-		<th>상품</th>
-		<td><%=nv(d.getProduct_name())%></td>
-		<th>수량</th>
-		<td><%=d.getOrder_quantity()%></td>
-	</tr>
-	<tr>
-		<th>공급업체</th>
-		<td><%=nv(d.getSupply_name())%></td>
-		<th>창고</th>
-		<td><%=nv(d.getStorage_name())%></td>
-	</tr>
-	<tr>
-		<th>납품 예정일</th>
-		<td colspan="3"><%=dt(d.getExpected_at())%></td>
-	</tr>
+	<tr><th>발주 번호</th><td><%=d.getPo_id()%></td></tr>
+	<tr><th>발주 상태</th><td><%=nv(d.getOrder_status())%></td></tr>
+	<tr><th>상품 / 수량</th><td><%=nv(d.getProduct_name())%> / <%=d.getOrder_quantity()%></td></tr>
+	<tr><th>공급업체</th><td><%=nv(d.getSupply_name())%></td></tr>
+	<tr><th>창고</th><td><%=nv(d.getStorage_name())%></td></tr>
+	<tr><th>납품 예정일</th><td><%=day(d.getExpected_at())%></td></tr>
 </table>
+
+<h3>관련 화면</h3>
+<p>처리 담당: <strong><%=IssueStatusUtil.ownerName(type)%></strong></p>
+
+<input type="button" value="발주 상세"
+	onclick="location.href='../purchase/orderDetail.jsp?po_id=<%=d.getPo_id()%>'">
+
+<% if (d.getShipment_id() > 0) { %>
+<input type="button" value="배송 상세"
+	onclick="location.href='shipmentDetail.jsp?shipment_id=<%=d.getShipment_id()%>'">
+<% } %>
+
+<% if ("RECEIPT_MISMATCH".equals(type)) { %>
+<input type="button" value="입고 화면"
+	onclick="location.href='../inventory/receiptList.jsp'">
+<% } %>
 
 <% if ("RESOLVED".equals(st)) { %>
 
 <h3>해결 내용</h3>
 <table border="1">
-	<tr>
-		<th>처리자 / 처리일</th>
-		<td><%=nv(d.getResolved_by())%> / <%=dt(d.getResolved_at())%></td>
-	</tr>
-	<tr>
-		<th>내용</th>
-		<td><%=lines(d.getResolution())%></td>
-	</tr>
+	<tr><th>처리자</th><td><%=nv(d.getResolved_by())%></td></tr>
+	<tr><th>처리일</th><td><%=dt(d.getResolved_at())%></td></tr>
+	<tr><th>내용</th><td><%=lines(d.getResolution())%></td></tr>
 </table>
+
+<% } else if ("DELIVERY_PROBLEM".equals(type)) { %>
+
+<h3>처리 방법</h3>
+<p>배송 문제는 <strong>공급업체가 재배송을 등록</strong>하거나 <strong>관리자가 배송을 취소</strong>하면 자동으로 해결됩니다.</p>
+<% if (permission == 1 && "OPEN".equals(st)) { %>
+<form method="post" action="issuePro.jsp">
+	<input type="hidden" name="check" value="2">
+	<input type="hidden" name="issue_id" value="<%=d.getIssue_id()%>">
+	<input type="submit" value="확인 (처리 시작)">
+</form>
+<% } %>
 
 <% } else if (permission == 1) { %>
 
@@ -144,23 +143,42 @@
 <form method="post" action="issuePro.jsp">
 	<input type="hidden" name="check" value="2">
 	<input type="hidden" name="issue_id" value="<%=d.getIssue_id()%>">
-	<input type="submit" value="처리 시작">
+	<input type="submit" value="확인 (처리 시작)">
 </form>
 <% } %>
 
 <form method="post" action="issuePro.jsp" onsubmit="return checkResolve(this)">
 	<input type="hidden" name="check" value="3">
 	<input type="hidden" name="issue_id" value="<%=d.getIssue_id()%>">
-	<textarea name="resolution" rows="5" cols="70" placeholder="해결 내용을 입력하세요"></textarea><br>
+	<table border="1">
+		<% if ("DELIVERY_DELAY".equals(type)) { %>
+		<tr>
+			<th>새 납품 예정일</th>
+			<td>
+				<input type="date" name="new_expected">
+				<span>(현재 <%=day(d.getExpected_at())%>, 저장하면 발주 예정일이 바뀝니다)</span>
+			</td>
+		</tr>
+		<% } %>
+		<tr>
+			<th>해결 내용</th>
+			<td><textarea name="resolution" rows="5" cols="70" placeholder="조치 내용을 입력하세요"></textarea></td>
+		</tr>
+	</table>
 	<input type="submit" value="해결 완료">
 </form>
 
 <script src="<%=request.getContextPath()%>/assets/js/validation.js"></script>
 <script type="text/javascript">
 	function checkResolve(f) {
+		if (f.new_expected && f.new_expected.value === '') {
+			alert('새 납품 예정일을 선택해 주세요.');
+			f.new_expected.focus();
+			return false;
+		}
 		if (!checkRequired(f.resolution, '해결 내용')) return false;
-		if (!checkMaxLength(f.resolution, '해결 내용', 1000)) return false;
-		return confirm('해결 처리하면 신고자에게 알림이 갑니다. 진행할까요?');
+		if (!checkMaxLength(f.resolution, '해결 내용', 900)) return false;
+		return confirm('해결 처리하면 관련 담당자 모두에게 알림이 갑니다. 진행할까요?');
 	}
 </script>
 
