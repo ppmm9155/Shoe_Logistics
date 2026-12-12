@@ -38,86 +38,13 @@ String check = request.getParameter("check");
 
 ShipmentDAO shipdao = ShipmentDAO.getInstance();
 
-if("1".equals(check)) {//배송 준비
 
-	%>
+if ("1".equals(check) || "2".equals(check)) {
+    response.sendError(400);
+    return;
+}
 
-	<jsp:useBean id="shipbean" class = "shipment.bean.ShipmentBean"/>
-
-	<jsp:setProperty property="*" name="shipbean"/>
-
-	<%
-
-	boolean checkTrans = false;
-
-	try {
-		shipdao.registerShipment(shipbean);
-		checkTrans = true;
-	} catch (SQLException e) {
-		e.printStackTrace();
-	}
-
-	if(checkTrans) {
-		response.sendRedirect("shipmentList.jsp");
-	} else {
-		%>
-		<script type = "text/javascript">
-		alert('배송 등록되지 않았습니다');
-		location.href = 'shipmentForm.jsp';
-		</script>
-		<%
-	}
-
-} else if("2".equals(check)) {//재배송
-	%>
-		<jsp:useBean id="shipbean2" class = "shipment.bean.ShipmentBean"/>
-
-		<jsp:setProperty property="*" name="shipbean2"/>
-
-	<%
-	boolean checkTrans = false;
-
-	try {
-		shipdao.resendShipmentTrans(shipbean2);
-		checkTrans = true;
-	} catch (SQLException e) {
-		e.printStackTrace();
-	}
-
-	if(checkTrans) {
-		response.sendRedirect("shipmentList.jsp");
-	} else {
-		%>
-		<script type = "text/javascript">
-		alert('재배송 등록되지 않았습니다');
-		location.href = 'shipmentForm.jsp';
-		</script>
-		<%
-	}
-
-} else if("3".equals(check)){//배송 취소 (+ 발주 CANCELLED)
-
-	String shipment_id = request.getParameter("shipment_id");
-
-	boolean checkTrans = false;
-
-	try {
-		shipdao.cancelShipmentTrans(shipment_id);
-		checkTrans = true;
-	} catch (SQLException e) {
-		e.printStackTrace();
-	}
-
-	if (checkTrans) {
-		response.sendRedirect("shipmentList.jsp");
-	} else {
-		%>
-		<script type="text/javascript">
-			alert('배송 취소가 되지 않았습니다. 배송·발주 상태를 확인하세요.');
-			location.href = 'shipmentList.jsp';
-		</script>
-		<%
-	}
+if ("3".equals(check)) {
 
 } else if("4".equals(check)){ //배송 시작 (+ 발주 SHIPPED)
 

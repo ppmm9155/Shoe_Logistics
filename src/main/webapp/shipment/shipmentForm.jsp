@@ -6,6 +6,7 @@
 <%@page import="shipment.bean.ShipmentBean"%>
 <%@page import="java.util.ArrayList"%>
 <%@page import="shipment.dao.ShipmentDAO"%>
+<%@page import="common.AuthCheck"%>
 <%@ page language="java" contentType="text/html; charset=UTF-8"
 	pageEncoding="UTF-8"%>
 <!-- PREPARING 발주의 신규 배송·재배송 등록 화면 사용 권한은 소속 공급업체 -->
@@ -31,6 +32,21 @@
 ); -->
 
 <%
+//로그인 사용자 확인
+String user_id = (String) session.getAttribute("user_id");
+
+if (user_id == null || user_id.isBlank()) {
+ response.sendRedirect("../user/login.jsp");
+ return;
+}
+
+//공급업체 권한 검사
+if (!AuthCheck.hasPermission(user_id, 2)) {
+ response.sendError(403);
+ return;
+}
+
+
 ShipmentDAO shipdao = ShipmentDAO.getInstance();
 ArrayList<ShipmentBean> lists = shipdao.resendShow();
 
@@ -38,7 +54,7 @@ UserDAO userdao = UserDAO.getInstance();
 ArrayList<UserBean> lists2 = userdao.showSupplier();
 
 PurchaseOrderDAO purchasedao = PurchaseOrderDAO.getInstance();
-ArrayList<PurchaseOrderBean> lists3 = purchasedao.selectNotShipment();
+ArrayList<PurchaseOrderBean> lists3 = purchasedao.selectNotShipment(user_id);
 
 SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd");
 %>
@@ -46,11 +62,12 @@ SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd");
 <%@ include file="/common/top.jsp"%>
 
 <!-- ===================== 신규 배송 ===================== -->
-<div id="insertBox" style="display: none;">
+<div id="insertBox" >
 	<h3>신규 배송</h3>
 
 	<form name="insertShipment" method="post"
-		action="shipmentStatusPro.jsp" onsubmit="return checkInsert(this)">
+		action="shipmentSavePro.jsp"
+		onsubmit="return checkInsert(this)">
 		<input type="hidden" value="1" name="check">
 		<table>
 			<tr>
@@ -85,16 +102,6 @@ SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd");
 			<tr>
 				<td>등록자</td>
 				<td>
-					<select name="registered_by">
-						<option value="">-- 담당자 선택 --</option>
-						<%
-						for (UserBean ub : lists2) {
-						%>
-						<option value="<%=ub.getUser_id()%>"><%=ub.getUser_id()%></option>
-						<%
-						}
-						%>
-					</select>
 				</td>
 			</tr>
 
@@ -239,7 +246,7 @@ SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd");
 	}
 
 
-	function checkInsert(f) {
+	/* function checkInsert(f) {
 		if (!optionCheck(f.po_id, '발주번호')) return false;
 
 		if (!checkRequired(f.carrier_id, '택배사')) return false;
@@ -252,7 +259,7 @@ SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd");
 		if (!optionCheck(f.registered_by, '등록자')) return false;
 
 		return true;
-	}
+	} */
 
 
 	function checkResend(f) {

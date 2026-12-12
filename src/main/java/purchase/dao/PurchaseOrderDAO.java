@@ -1353,39 +1353,83 @@ public class PurchaseOrderDAO {
         }
     }
   
-    public ArrayList<PurchaseOrderBean> selectNotShipment() {
+ // 배송 등록 가능한 소속 발주 조회
+    public ArrayList<PurchaseOrderBean> selectNotShipment(String user_id) {
+
         ArrayList<PurchaseOrderBean> lists = new ArrayList<PurchaseOrderBean>();
+
         Connection conn = null;
         PreparedStatement pstmt = null;
         ResultSet rs = null;
 
         try {
             conn = DBConnection.getInstance().getConnection();
-            String sql = "select po_id from purchase_orders where order_status = 'APPROVED'";
+
+            String sql = "select po.po_id "
+                    + "from purchase_orders po "
+                    + "where po.order_status = 'PREPARING' "
+                    + "and exists ( "
+                    + "    select 1 from users u "
+                    + "    join supply_manager sm "
+                    + "    on u.user_id = sm.user_id "
+                    + "    where u.user_id = ? "
+                    + "    and u.permission = 2 "
+                    + "    and u.status = 'Y' "
+                    + "    and sm.supply_id = po.supply_id "
+                    + ") "
+                    + "and not exists ( "
+                    + "    select 1 from shipments s "
+                    + "    where s.po_id = po.po_id "
+                    + "    and s.shipment_status <> 'CANCELLED' "
+                    + ") "
+                    + "order by po.po_id desc";
+
             pstmt = conn.prepareStatement(sql);
+            pstmt.setString(1, user_id);
+
             rs = pstmt.executeQuery();
 
             while (rs.next()) {
                 PurchaseOrderBean bean = new PurchaseOrderBean();
-                bean.setPo_id(rs.getLong(1));
+
+                bean.setPo_id(rs.getLong("po_id"));
+
                 lists.add(bean);
             }
+
         } catch (SQLException e) {
             e.printStackTrace();
         } finally {
             close(rs, pstmt, conn);
         }
+
         return lists;
     }
+    
+    //발주 행 잠금 (트랜잭션 공통 사용)
+    public boolean lockPurchaseOrder(Connection conn, long po_id)
+            throws SQLException {
 
-    // 배송 등록 시 발주 상태 변경 (트랜잭션 conn 공유)
-    public int updateShipment(Connection conn, long po_id) throws SQLException {
-        String sql = "update purchase_orders set order_status = 'PREPARING' where po_id = ?";
+        String sql = "select po_id from purchase_orders "
+                   + "where po_id = ? for update";
+
         try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
+
             pstmt.setLong(1, po_id);
-            return pstmt.executeUpdate();
+
+            try (ResultSet rs = pstmt.executeQuery()) {
+                return rs.next();
+            }
         }
     }
+
+	/*
+	 * // 배송 등록 시 발주 상태 변경 (트랜잭션 conn 공유) public int updateShipment(Connection conn,
+	 * long po_id) throws SQLException { String sql =
+	 * "update purchase_orders set order_status = 'PREPARING' where po_id = ?"; try
+	 * (PreparedStatement pstmt = conn.prepareStatement(sql)) { pstmt.setLong(1,
+	 * po_id); return pstmt.executeUpdate(); } }
+	 */
 
     // 배송 취소 연동: 발주도 CANCELLED (PREPARING / SHIPPED -> CANCELLED)
     public int cancelOrderByShipment(Connection conn, long po_id) throws SQLException {

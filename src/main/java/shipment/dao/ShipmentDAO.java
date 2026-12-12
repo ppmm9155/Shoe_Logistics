@@ -314,32 +314,141 @@ public class ShipmentDAO {
 			return pstmt.executeUpdate();
 		}
 	}
+	
+
+	// 배송 등록 가능 여부 검사 (발주 행 잠금 이후 호출)
+	private boolean canRegisterShipment(Connection conn,
+			long po_id, long supply_id) throws SQLException {
+
+	    String sql = "select po.po_id "
+	        + "from purchase_orders po "
+	        + "where po.po_id = ? "
+	        + "and po.supply_id = ? "
+	        + "and po.order_status = 'PREPARING' "
+	        + "and not exists ( "
+	        + "    select 1 from shipments s "
+	        + "    where s.po_id = po.po_id "
+	        + "    and s.shipment_status <> 'CANCELLED' "
+	        + ")";
+
+	    try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
+
+	        pstmt.setLong(1, po_id);
+	        pstmt.setLong(2, supply_id);
+
+	        try (ResultSet rs = pstmt.executeQuery()) {
+	            return rs.next();
+	        }
+	    }
+	}
 
 	// 재배송 이력 조회 (TODO)
 
 	// ===================== 트랜잭션 =====================
+	
+	// 배송 등록 트랜잭션
+	public void registerShipment(ShipmentBean bean, String user_id)
+	        throws SQLException {
 
-	// 배송 등록 + 발주 APPROVED -> PREPARING
-	public void registerShipment(ShipmentBean bean) throws SQLException {
-		try (Connection conn = DBConnection.getInstance().getConnection()) {
+	    // 1. 필수 요청 정보 검사
+	    if (bean == null || bean.getPo_id() <= 0
+	            || user_id == null || user_id.isBlank()) {
+	        throw new SQLException("잘못된 배송 등록 요청입니다.");
+	    }
 
-			conn.setAutoCommit(false);
-			try {
-				int cnt1 = insertShipment(conn, bean);
-				if(cnt1 != 1)
-					throw new SQLException("배송 등록 실패");
+	    // 2. 택배사 및 운송장 유효성 검사
+	    String carrier_id = bean.getCarrier_id();
+	    String tracking_number = bean.getTracking_number();
 
-				int cnt2 = PurchaseOrderDAO.getInstance().updateShipment(conn, bean.getPo_id());
-				if(cnt2 != 1)
-					throw new SQLException("발주 변경 실패");
+	    if (carrier_id == null || carrier_id.isBlank()
+	            || tracking_number == null
+	            || tracking_number.isBlank()) {
+	        throw new SQLException("택배사와 운송장을 입력하세요.");
+	    }
 
-				conn.commit();
+	    carrier_id = carrier_id.trim();
+	    tracking_number = tracking_number.trim();
 
-			} catch (SQLException | RuntimeException e) {
-				conn.rollback();
-				throw e;
-			}
-		}
+	    if (carrier_id.length() > 100
+	            || tracking_number.length() > 100
+	            || !tracking_number.matches("[0-9]+")) {
+	        throw new SQLException("배송 정보 형식이 올바르지 않습니다.");
+	    }
+
+	    bean.setCarrier_id(carrier_id);
+	    bean.setTracking_number(tracking_number);
+
+	    // 등록자는 로그인 사용자로 지정
+	    bean.setRegistered_by(user_id);
+
+	    PurchaseOrderDAO orderdao = PurchaseOrderDAO.getInstance();
+
+	    try (Connection conn =
+	            DBConnection.getInstance().getConnection()) {
+
+	        boolean oldAutoCommit = conn.getAutoCommit();
+	        boolean transactionEnded = false;
+
+	        conn.setAutoCommit(false);
+
+	        try {
+
+	            // 3. 로그인 사용자의 소속 공급업체 조회
+	            long supply_id =
+	                    orderdao.getManagerSupplyId(conn, user_id);
+
+	            // 4. 현재 계정 상태, 권한, 소속 검사
+	            if (supply_id <= 0
+	                    || !orderdao.isValidActor(
+	                            conn, user_id, 2, supply_id)) {
+
+	                throw new SQLException("배송 등록 권한이 없습니다.");
+	            }
+
+	            // 5. 발주 행 잠금
+	            if (!orderdao.lockPurchaseOrder(
+	                    conn, bean.getPo_id())) {
+
+	                throw new SQLException("존재하지 않는 발주입니다.");
+	            }
+
+	            // 6. 발주 상태, 소속 및 중복 배송 검사
+	            if (!canRegisterShipment(
+	                    conn, bean.getPo_id(), supply_id)) {
+
+	                throw new SQLException(
+	                        "배송 등록이 불가능한 발주입니다.");
+	            }
+
+	            // 7. 배송 정보 등록 (READY)
+	            int cnt = insertShipment(conn, bean);
+
+	            if (cnt != 1) {
+	                throw new SQLException("배송 등록 실패");
+	            }
+
+	            // 8. 배송 등록 확정
+	            conn.commit();
+	            transactionEnded = true;
+
+	        } catch (SQLException | RuntimeException e) {
+
+	            try {
+	                conn.rollback();
+	                transactionEnded = true;
+	            } catch (SQLException rollbackError) {
+	                e.addSuppressed(rollbackError);
+	            }
+
+	            throw e;
+
+	        } finally {
+
+	            if (transactionEnded) {
+	                conn.setAutoCommit(oldAutoCommit);
+	            }
+	        }
+	    }
 	}
 
 	// 배송 시작 + 발주 PREPARING -> SHIPPED
