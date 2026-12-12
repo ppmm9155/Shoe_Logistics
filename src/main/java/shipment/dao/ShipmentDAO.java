@@ -1,5 +1,5 @@
 package shipment.dao;
-import shipment.dao.OrderIssueDAO;
+
 import java.sql.*;
 import java.util.ArrayList;
 
@@ -35,6 +35,11 @@ public class ShipmentDAO {
 
 	// 배송 목록 조회
 	public ArrayList<ShipmentBean> selectAll(String userId) {
+        return selectShipmentHistory(0, userId);
+    }//selectAll
+
+    // 배송 목록 및 재배송 이력 조회 (권한별 범위 제한)
+    public ArrayList<ShipmentBean> selectShipmentHistory(long po_id, String userId) {
 
 		Connection conn = null;
 		PreparedStatement pstmt = null;
@@ -53,11 +58,13 @@ public class ShipmentDAO {
 					+ "where sm.user_id = u.user_id and sm.supply_id = po.supply_id)) "
 					+ "or (u.permission = 3 and exists (select 1 from storage_manager stm "
 					+ "where stm.user_id = u.user_id and stm.storage_id = po.storage_id)))) "
-					+ "order by s.shipment_id";
+					+ (po_id > 0 ? "and s.po_id = ? " : "")
+                    + "order by s.shipment_id";
 
 			pstmt = conn.prepareStatement(sql);
 
 			pstmt.setString(1, userId);
+            if(po_id > 0) pstmt.setLong(2, po_id);
 
 			rs = pstmt.executeQuery();
 
@@ -100,7 +107,7 @@ public class ShipmentDAO {
 	}
 
 	// 배송 상세 조회
-	public ArrayList<ShipmentDetailBean> selectDetail(String shipment_id) {
+	public ArrayList<ShipmentDetailBean> selectDetail(String shipment_id, String user_id) {
 		Connection conn = null;
 		PreparedStatement pstmt = null;
 		ResultSet rs = null;
@@ -122,11 +129,19 @@ public class ShipmentDAO {
 					+ "join suppliers sp on po.supply_id = sp.supply_id "
 					+ "join storage st   on po.storage_id = st.storage_id "
 					+ "left join users_detail ud on po.request_user_id = ud.user_id "
-					+ "where s.shipment_id = ?";
+					+ "where s.shipment_id = ? "
+                    + "and exists (select 1 from users u "
+                    + "where u.user_id = ? and u.status = 'Y' and ("
+                    + "u.permission = 1 "
+                    + "or (u.permission = 2 and exists (select 1 from supply_manager sm "
+                    + "where sm.user_id = u.user_id and sm.supply_id = po.supply_id)) "
+                    + "or (u.permission = 3 and exists (select 1 from storage_manager stm "
+                    + "where stm.user_id = u.user_id and stm.storage_id = po.storage_id))))";
 
 			pstmt = conn.prepareStatement(sql);
 
 			pstmt.setString(1, shipment_id);
+			pstmt.setString(2, user_id);
 
 			rs = pstmt.executeQuery();
 
@@ -184,248 +199,493 @@ public class ShipmentDAO {
 		return lists;
 	}
 
-	// 배송번호로 발주번호 조회 + 배송 행 잠금 (트랜잭션용)
-	private long getPoId(Connection conn, String shipment_id) throws SQLException {
-		String sql = "select po_id from shipments where shipment_id = ? for update";
+	// 배송번호로 발주번호 조회 (트랜잭션용)
+    private long getPoId(Connection conn, String shipment_id) throws SQLException {
+        PreparedStatement pstmt = null;
+        ResultSet rs = null;
+        long po_id = 0;
+        String sql = "select po_id from shipments where shipment_id = ?";
+        try {
+            pstmt = conn.prepareStatement(sql);
+            pstmt.setLong(1, Long.parseLong(shipment_id));
+            rs = pstmt.executeQuery();
+            if(rs.next()) {
+                po_id = rs.getLong(1);
+            }
+        } finally {
+            if(rs != null) rs.close();
+            if(pstmt != null) pstmt.close();
+        }
+        return po_id;
+    }//getPoId
 
-		try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
-			pstmt.setString(1, shipment_id);
-			try (ResultSet rs = pstmt.executeQuery()) {
-				if (rs.next()) {
-					return rs.getLong("po_id");
-				}
-			}
-		}
-		return 0;
+    // 발송 처리 (READY -> SHIPPING)
+    private int shipmentShipping(Connection conn, String shipment_id) throws SQLException {
+        String sql = "update shipments set shipped_at = sysdate, shipment_status = 'SHIPPING' "
+                   + "where shipment_id = ? and shipment_status = 'READY'";
+        return updateShipmentStatus(conn, shipment_id, sql);
+    }//shipmentShipping
+
+    // 수동 배송 완료 (SHIPPING -> DELIVERED)
+    private int shipmentDeliver(Connection conn, String shipment_id) throws SQLException {
+        String sql = "update shipments set delivered_at = sysdate, shipment_status = 'DELIVERED' "
+                   + "where shipment_id = ? and shipment_status = 'SHIPPING'";
+        return updateShipmentStatus(conn, shipment_id, sql);
+    }//shipmentDeliver
+
+    // 배송 취소 (READY / SHIPPING / PROBLEM -> CANCELLED)
+    // 배송 완료 건은 검수 문제에 따른 관리자 재배송 결정 시에만 취소
+    private int cancelShipment(Connection conn, String shipment_id) throws SQLException {
+        String sql = "update shipments set shipment_status = 'CANCELLED', cancelled_at = sysdate "
+                   + "where shipment_id = ? and shipment_status <> 'CANCELLED'";
+        return updateShipmentStatus(conn, shipment_id, sql);
+    }//cancelShipment
+
+    // 배송 문제 (SHIPPING / DELIVERED -> PROBLEM)
+    private int shipmentProblem(Connection conn, String shipment_id) throws SQLException {
+        String sql = "update shipments set shipment_status = 'PROBLEM' "
+                   + "where shipment_id = ? and shipment_status in ('SHIPPING', 'DELIVERED')";
+        return updateShipmentStatus(conn, shipment_id, sql);
+    }//shipmentProblem
+
+    private int updateShipmentStatus(Connection conn, String shipment_id, String sql)
+            throws SQLException {
+        PreparedStatement pstmt = null;
+        try {
+            pstmt = conn.prepareStatement(sql);
+            pstmt.setLong(1, Long.parseLong(shipment_id));
+            return pstmt.executeUpdate();
+        } finally {
+            if(pstmt != null) pstmt.close();
+        }
+    }//updateShipmentStatus
+
+    // 재배송 대상: 기존 배송에 운송장 정보를 덮어쓰지 않음
+    // 배송 완료 후 발생한 업무 문제 확인
+    private boolean hasDeliveryIssue(Connection conn, long po_id, String shipment_id)
+            throws SQLException {
+        PreparedStatement pstmt = null;
+        ResultSet rs = null;
+        boolean flag = false;
+        String sql = "select count(*) from order_issues oi "
+                   + "join shipments s on s.po_id = oi.po_id "
+                   + "where oi.po_id = ? and s.shipment_id = ? "
+                   + "and oi.issue_type in ('RECEIPT_MISMATCH', 'DELIVERY_PROBLEM') "
+                   + "and oi.detected_at >= nvl(s.delivered_at, s.created_at)";
+        try {
+            pstmt = conn.prepareStatement(sql);
+            pstmt.setLong(1, po_id);
+            pstmt.setLong(2, Long.parseLong(shipment_id));
+            rs = pstmt.executeQuery();
+            if(rs.next()) {
+                flag = rs.getLong(1) > 0;
+            }
+        } finally {
+            if(rs != null) rs.close();
+            if(pstmt != null) pstmt.close();
+        }
+        return flag;
+    }//hasDeliveryIssue
+
+    // 취소된 배송에 대한 관리자 재배송 결정 여부
+    private boolean hasRedeliveryDecision(Connection conn, String shipment_id) throws SQLException {
+        PreparedStatement pstmt = null;
+        ResultSet rs = null;
+        boolean flag = false;
+        String sql = "select count(*) from activity_logs where action = 'REDELIVERY' "
+                   + "and target_type = 'SHIPMENT' and target_id = ?";
+        try {
+            pstmt = conn.prepareStatement(sql);
+            pstmt.setString(1, String.valueOf(Long.parseLong(shipment_id)));
+            rs = pstmt.executeQuery();
+            if(rs.next()) flag = rs.getLong(1) > 0;
+        } finally {
+            if(rs != null) rs.close();
+            if(pstmt != null) pstmt.close();
+        }
+        return flag;
+    }//hasRedeliveryDecision
+
+	// 배송 등록 가능 여부 검사 (발주 행 잠금 이후 호출)
+	private boolean canRegisterShipment(Connection conn,
+			long po_id, long supply_id) throws SQLException {
+
+	    String sql = "select po.po_id "
+	        + "from purchase_orders po "
+	        + "where po.po_id = ? "
+	        + "and po.supply_id = ? "
+	        + "and po.order_status = 'PREPARING' "
+	        + "and not exists ( "
+	        + "    select 1 from shipments s "
+	        + "    where s.po_id = po.po_id "
+	        + "    and s.shipment_status <> 'CANCELLED' "
+            + ") "
+        + "and (not exists (select 1 from shipments h where h.po_id = po.po_id) "
+        + "or exists (select 1 from shipments h join activity_logs a "
+        + "on a.target_type = 'SHIPMENT' and a.target_id = to_char(h.shipment_id) "
+        + "and a.action = 'REDELIVERY' where h.po_id = po.po_id "
+        + "and h.shipment_id = (select max(h2.shipment_id) from shipments h2 where h2.po_id = po.po_id) "
+        + "and h.shipment_status = 'CANCELLED')) "
+        + "and not exists (select 1 from stock_io io where io.po_id = po.po_id and io.io_type = 'IN')";
+
+	    try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
+
+	        pstmt.setLong(1, po_id);
+	        pstmt.setLong(2, supply_id);
+
+	        try (ResultSet rs = pstmt.executeQuery()) {
+	            return rs.next();
+	        }
+	    }
 	}
 
-	// 발송 처리 (READY -> SHIPPING)
-	public int shipmentShipping(Connection conn, String shipment_id) throws SQLException {
-		String sql = "update shipments set shipped_at = sysdate, shipment_status = 'SHIPPING' "
-				+ "where shipment_id = ? and shipment_status = 'READY'";
-
-		try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
-			pstmt.setString(1, shipment_id);
-			return pstmt.executeUpdate();
-		}
-	}
-
-	// 수동 배송 완료 (SHIPPING -> DELIVERED)
-	public int shipmentDeliver(Connection conn, String shipment_id) throws SQLException {
-		String sql = "update shipments set delivered_at = sysdate, shipment_status = 'DELIVERED' "
-				+ "where shipment_id = ? and shipment_status = 'SHIPPING'";
-
-		try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
-			pstmt.setString(1, shipment_id);
-			return pstmt.executeUpdate();
-		}
-	}
-
-	// 배송 취소 (READY / SHIPPING / PROBLEM -> CANCELLED)
-	public int cancelShipment(Connection conn, String shipment_id) throws SQLException {
-		String sql = "update shipments set shipment_status = 'CANCELLED', cancelled_at = sysdate "
-				+ "where shipment_id = ? "
-				+ "and shipment_status in ('READY', 'SHIPPING', 'PROBLEM')";
-
-		try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
-			pstmt.setString(1, shipment_id);
-			return pstmt.executeUpdate();
-		}
-	}
-
-	// 재배송 대상(PROBLEM) 목록
-	public ArrayList<ShipmentBean> resendShow() {
-		Connection conn = null;
-		PreparedStatement pstmt = null;
-		ResultSet rs = null;
-		ArrayList<ShipmentBean> lists = new ArrayList<ShipmentBean>();
-
-		try {
-			conn = DBConnection.getInstance().getConnection();
-
-			String sql = "select * from shipments where shipment_status = 'PROBLEM'";
-
-			pstmt = conn.prepareStatement(sql);
-
-			rs = pstmt.executeQuery();
-
-			while(rs.next()) {
-
-				ShipmentBean shipbean = new ShipmentBean();
-
-				shipbean.setShipment_id(rs.getLong("shipment_id"));
-				shipbean.setPo_id(rs.getLong("po_id"));
-				shipbean.setCarrier_id(rs.getString("carrier_id"));
-				shipbean.setTracking_number(rs.getString("tracking_number"));
-				shipbean.setShipment_status(rs.getString("shipment_status"));
-				shipbean.setRegistered_by(rs.getString("registered_by"));
-				shipbean.setCreated_at(rs.getTimestamp("created_at"));
-				shipbean.setShipped_at(rs.getTimestamp("shipped_at"));
-				shipbean.setDelivered_at(rs.getTimestamp("delivered_at"));
-				shipbean.setLast_checked_at(rs.getTimestamp("last_checked_at"));
-				shipbean.setApi_status(rs.getString("api_status"));
-				shipbean.setCancelled_at(rs.getTimestamp("cancelled_at"));
-
-				lists.add(shipbean);
-			}
-		} catch (SQLException e) {
-			e.printStackTrace();
-		} finally {
-			try {
-				if(rs != null)
-					rs.close();
-				if(pstmt != null)
-					pstmt.close();
-				if(conn != null)
-					conn.close();
-			} catch (SQLException e) {
-				e.printStackTrace();
-			}
-		}
-
-		return lists;
-	}
-
-	// 배송 문제 (SHIPPING / DELIVERED -> PROBLEM)
-	public int shipmentProblem(Connection conn, String shipment_id) throws SQLException {
-		String sql = "update shipments set shipment_status = 'PROBLEM' "
-				+ "where shipment_id = ? and shipment_status in ('SHIPPING', 'DELIVERED')";
-
-		try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
-			pstmt.setString(1, shipment_id);
-			return pstmt.executeUpdate();
-		}
-	}
-
-	// 재배송 (PROBLEM -> READY, 트랜잭션용)
-	public int resendShipment(Connection conn, ShipmentBean bean) throws SQLException {
-		String sql = "update shipments set "
-				+ "carrier_id = ?, tracking_number = ?, registered_by = ?, "
-				+ "shipment_status = 'READY', "
-				+ "shipped_at = null, delivered_at = null, "
-				+ "last_checked_at = null, api_status = null, cancelled_at = null "
-				+ "where shipment_id = ? and shipment_status = 'PROBLEM'";
-
-		try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
-			pstmt.setString(1, bean.getCarrier_id());
-			pstmt.setString(2, bean.getTracking_number());
-			pstmt.setString(3, bean.getRegistered_by());
-			pstmt.setLong(4, bean.getShipment_id());
-			return pstmt.executeUpdate();
-		}
-	}
-
-	// 재배송 이력 조회 (TODO)
+	// 재배송 결정 버튼 표시 조건 (실제 변경은 트랜잭션에서 재검사)
+    public boolean canDecideRedelivery(long po_id, long shipment_id, String user_id) {
+        Connection conn = null;
+        PreparedStatement pstmt = null;
+        ResultSet rs = null;
+        boolean flag = false;
+        String sql = "select s.shipment_status, po.order_status "
+                   + "from shipments s join purchase_orders po on po.po_id = s.po_id "
+                   + "where po.po_id = ? and s.shipment_id = ? "
+                   + "and exists (select 1 from users u where u.user_id = ? "
+                   + "and u.permission = 1 and u.status = 'Y') "
+                   + "and s.shipment_id = (select max(h.shipment_id) from shipments h where h.po_id = po.po_id) "
+                   + "and not exists (select 1 from shipments h where h.po_id = po.po_id "
+                   + "and h.shipment_id <> s.shipment_id and h.shipment_status <> 'CANCELLED') "
+                   + "and not exists (select 1 from stock_io io where io.po_id = po.po_id and io.io_type = 'IN')";
+        try {
+            conn = DBConnection.getInstance().getConnection();
+            pstmt = conn.prepareStatement(sql);
+            pstmt.setLong(1, po_id);
+            pstmt.setLong(2, shipment_id);
+            pstmt.setString(3, user_id);
+            rs = pstmt.executeQuery();
+            if(rs.next()) {
+                String st = rs.getString("shipment_status");
+                String order_status = rs.getString("order_status");
+                rs.close();
+                rs = null;
+                pstmt.close();
+                pstmt = null;
+                String id = String.valueOf(shipment_id);
+                if("CANCELLED".equals(st)) {
+                    flag = ("SHIPPED".equals(order_status) || "PREPARING".equals(order_status))
+                           && !hasRedeliveryDecision(conn, id);
+                } else if("SHIPPED".equals(order_status)) {
+                    flag = "PROBLEM".equals(st)
+                           || ("DELIVERED".equals(st) && hasDeliveryIssue(conn, po_id, id));
+                }
+            }
+        } catch(SQLException e) {
+            e.printStackTrace();
+        } finally {
+            try {
+                if(rs != null) rs.close();
+                if(pstmt != null) pstmt.close();
+                if(conn != null) conn.close();
+            } catch(SQLException e) {
+                e.printStackTrace();
+            }
+        }
+        return flag;
+    }//canDecideRedelivery
 
 	// ===================== 트랜잭션 =====================
-
-	// 배송 등록 + 발주 APPROVED -> PREPARING
-	public void registerShipment(ShipmentBean bean) throws SQLException {
-		try (Connection conn = DBConnection.getInstance().getConnection()) {
-
-			conn.setAutoCommit(false);
-			try {
-				int cnt1 = insertShipment(conn, bean);
-				if(cnt1 != 1)
-					throw new SQLException("배송 등록 실패");
-
-				int cnt2 = PurchaseOrderDAO.getInstance().updateShipment(conn, bean.getPo_id());
-				if(cnt2 != 1)
-					throw new SQLException("발주 변경 실패");
-
-				conn.commit();
-
-			} catch (SQLException | RuntimeException e) {
-				conn.rollback();
-				throw e;
-			}
-		}
-	}
-
-	// 배송 시작 + 발주 PREPARING -> SHIPPED
-	public void shipmentShippingTrans(String shipment_id) throws SQLException {
-		try (Connection conn = DBConnection.getInstance().getConnection()) {
-
-			conn.setAutoCommit(false);
-			try {
-				long po_id = getPoId(conn, shipment_id);
-				if(po_id <= 0)
-					throw new SQLException("배송 정보 없음");
-
-				int cnt1 = shipmentShipping(conn, shipment_id);
-				if(cnt1 != 1)
-					throw new SQLException("배송 시작 실패 (READY 상태 아님)");
-
-				int cnt2 = PurchaseOrderDAO.getInstance().shipOrder(conn, po_id);
-				if(cnt2 != 1)
-					throw new SQLException("발주 변경 실패 (PREPARING 상태 아님)");
-
-				conn.commit();
-
-			} catch (SQLException | RuntimeException e) {
-				conn.rollback();
-				throw e;
-			}
-		}
-	}
-
-	// 재배송 + 발주 SHIPPED -> PREPARING
-	public void resendShipmentTrans(ShipmentBean bean) throws SQLException {
-		try (Connection conn = DBConnection.getInstance().getConnection()) {
-
-			conn.setAutoCommit(false);
-			try {
-				// 폼에서 넘어온 po_id 대신 DB에서 조회
-				long po_id = getPoId(conn, String.valueOf(bean.getShipment_id()));
-				if(po_id <= 0)
-					throw new SQLException("배송 정보 없음");
-
-				int cnt1 = resendShipment(conn, bean);
-				if(cnt1 != 1)
-					throw new SQLException("재배송 등록 실패 (PROBLEM 상태 아님)");
-
-				int cnt2 = PurchaseOrderDAO.getInstance().restorePreparingForRedelivery(conn, po_id);
-				if(cnt2 != 1)
-					throw new SQLException("발주 변경 실패 (SHIPPED 상태 아님)");
-				
-				OrderIssueDAO.getInstance().resolveDeliveryIssues(conn, po_id, bean.getRegistered_by(),
-						"재배송 등록 (택배사: " + bean.getCarrier_id()
-						+ ", 운송장: " + bean.getTracking_number() + ")");
-				
-				conn.commit();
-
-			} catch (SQLException | RuntimeException e) {
-				conn.rollback();
-				throw e;
-			}
-		}
-	}
 	
-	public void cancelShipmentTrans(String shipment_id , String loginId) throws SQLException {
-		try (Connection conn = DBConnection.getInstance().getConnection()) {
+	// 배송 등록 트랜잭션
+	public void registerShipment(ShipmentBean bean, String user_id)
+	        throws SQLException {
 
-			conn.setAutoCommit(false);
-			try {
-				long po_id = getPoId(conn, shipment_id);
-				if(po_id <= 0)
-					throw new SQLException("배송 정보 없음");
+	    // 1. 필수 요청 정보 검사
+	    if (bean == null || bean.getPo_id() <= 0
+	            || user_id == null || user_id.isBlank()) {
+	        throw new SQLException("잘못된 배송 등록 요청입니다.");
+	    }
 
-				int cnt1 = cancelShipment(conn, shipment_id);
-				if(cnt1 != 1)
-					throw new SQLException("배송 취소 실패 (취소 가능한 상태 아님)");
+	    // 2. 택배사 및 운송장 유효성 검사
+	    String carrier_id = bean.getCarrier_id();
+	    String tracking_number = bean.getTracking_number();
 
-				int cnt2 = PurchaseOrderDAO.getInstance().cancelOrderByShipment(conn, po_id);
-				if(cnt2 != 1)
-					throw new SQLException("발주 취소 실패 (PREPARING/SHIPPED 상태 아님)");
-				
-				OrderIssueDAO.getInstance().resolveDeliveryIssues(conn, po_id, loginId,
-						"배송 취소 (발주 취소)");
-				conn.commit();
+	    if (carrier_id == null || carrier_id.isBlank()
+	            || tracking_number == null
+	            || tracking_number.isBlank()) {
+	        throw new SQLException("택배사와 운송장을 입력하세요.");
+	    }
 
-			} catch (SQLException | RuntimeException e) {
-				conn.rollback();
-				throw e;
-			}
-		}
+	    carrier_id = carrier_id.trim();
+	    tracking_number = tracking_number.trim();
+
+	    if (carrier_id.length() > 100
+	            || tracking_number.length() > 100
+	            || !tracking_number.matches("[0-9]+")) {
+	        throw new SQLException("배송 정보 형식이 올바르지 않습니다.");
+	    }
+
+	    bean.setCarrier_id(carrier_id);
+	    bean.setTracking_number(tracking_number);
+
+	    // 등록자는 로그인 사용자로 지정
+	    bean.setRegistered_by(user_id);
+
+	    PurchaseOrderDAO orderdao = PurchaseOrderDAO.getInstance();
+
+	    try (Connection conn =
+	            DBConnection.getInstance().getConnection()) {
+
+	        boolean oldAutoCommit = conn.getAutoCommit();
+	        boolean transactionEnded = false;
+
+	        conn.setAutoCommit(false);
+
+	        try {
+
+	            // 3. 로그인 사용자의 소속 공급업체 조회
+	            long supply_id =
+	                    orderdao.getManagerSupplyId(conn, user_id);
+
+	            // 4. 현재 계정 상태, 권한, 소속 검사
+	            if (supply_id <= 0
+	                    || !orderdao.isValidActor(
+	                            conn, user_id, 2, supply_id)) {
+
+	                throw new SQLException("배송 등록 권한이 없습니다.");
+	            }
+
+	            // 5. 발주 행 잠금
+	            if (!orderdao.lockPurchaseOrder(
+	                    conn, bean.getPo_id())) {
+
+	                throw new SQLException("존재하지 않는 발주입니다.");
+	            }
+
+	            // 6. 발주 상태, 소속 및 중복 배송 검사
+	            if (!canRegisterShipment(
+	                    conn, bean.getPo_id(), supply_id)) {
+
+	                throw new SQLException(
+	                        "배송 등록이 불가능한 발주입니다.");
+	            }
+
+	            // 7. 배송 정보 등록 (READY)
+	            int cnt = insertShipment(conn, bean);
+
+	            if (cnt != 1) {
+	                throw new SQLException("배송 등록 실패");
+	            }
+
+	            // 8. 배송 등록 확정
+	            conn.commit();
+	            transactionEnded = true;
+
+	        } catch (SQLException | RuntimeException e) {
+
+	            try {
+	                conn.rollback();
+	                transactionEnded = true;
+	            } catch (SQLException rollbackError) {
+	                e.addSuppressed(rollbackError);
+	            }
+
+	            throw e;
+
+	        } finally {
+
+	            if (transactionEnded) {
+	                conn.setAutoCommit(oldAutoCommit);
+	            }
+	        }
+	    }
 	}
+
+    // 배송 시작 + 발주 PREPARING -> SHIPPED
+    // 재배송 + 발주 SHIPPED -> PREPARING
+    // 배송 취소는 발주 종료와 분리
+    public void changeShipmentStatus(String shipment_id, String user_id,
+            String check, String reason) throws SQLException {
+        Connection conn = null;
+        PreparedStatement pstmt = null;
+        ResultSet rs = null;
+        boolean oldAutoCommit = true;
+        boolean transactionEnded = false;
+        int cnt = 0;
+        long po_id = 0;
+        String action = null;
+        String description = null;
+
+        if(user_id == null || user_id.isBlank()
+                || shipment_id == null || !shipment_id.matches("[0-9]+")) {
+            throw new SQLException("잘못된 배송 요청입니다.");
+        }
+        try {
+            if(Long.parseLong(shipment_id) <= 0) throw new NumberFormatException();
+        } catch(NumberFormatException e) {
+            throw new SQLException("잘못된 배송 번호입니다.", e);
+        }
+
+        if(!"3".equals(check) && !"4".equals(check) && !"5".equals(check)
+                && !"6".equals(check) && !"7".equals(check)) {
+            throw new SQLException("지원하지 않는 배송 요청입니다.");
+        }
+        if("3".equals(check) || "6".equals(check) || "7".equals(check)) {
+            if(reason == null || reason.isBlank() || reason.trim().length() > 200) {
+                throw new SQLException("사유를 200자 이내로 입력하세요.");
+            }
+            reason = reason.trim();
+        }
+
+        PurchaseOrderDAO orderdao = PurchaseOrderDAO.getInstance();
+
+        try {
+            conn = DBConnection.getInstance().getConnection();
+            oldAutoCommit = conn.getAutoCommit();
+            conn.setAutoCommit(false);
+
+            // 현재 계정 및 권한 검사
+            // 수동 완료·문제 변경 권한은 협의 전까지 관리자만 허용
+            long supply_id = 0;
+            if("4".equals(check)) {
+                supply_id = orderdao.getManagerSupplyId(conn, user_id);
+                if(!orderdao.isValidActor(conn, user_id, 2, supply_id)) {
+                    throw new SQLException("발송 권한이 없습니다.");
+                }
+            } else if(!orderdao.isValidActor(conn, user_id, 1, null)) {
+                throw new SQLException("관리자 권한이 필요합니다.");
+            }
+
+            // 폼에서 넘어온 po_id 대신 DB에서 조회
+            po_id = getPoId(conn, shipment_id);
+            if(po_id <= 0 || !orderdao.lockPurchaseOrder(conn, po_id)) {
+                throw new SQLException("배송 정보 없음");
+            }
+
+            // 발주 행 잠금 이후 현재 상태, 소속, 최신 배송 및 입고 이력 확인
+            String sql = "select s.shipment_status, po.order_status, po.supply_id "
+                       + "from shipments s join purchase_orders po on s.po_id = po.po_id "
+                       + "where s.shipment_id = ? and po.po_id = ? "
+                       + "and s.shipment_id = (select max(h.shipment_id) from shipments h where h.po_id = po.po_id) "
+                       + "and not exists (select 1 from shipments h where h.po_id = po.po_id "
+                       + "and h.shipment_id <> s.shipment_id and h.shipment_status <> 'CANCELLED') "
+                       + "and not exists (select 1 from stock_io io where io.po_id = po.po_id and io.io_type = 'IN')";
+            pstmt = conn.prepareStatement(sql);
+            pstmt.setLong(1, Long.parseLong(shipment_id));
+            pstmt.setLong(2, po_id);
+            rs = pstmt.executeQuery();
+
+            if(!rs.next()) {
+                throw new SQLException("현재 배송을 변경할 수 없습니다.");
+            }
+            String shipment_status = rs.getString("shipment_status");
+            String order_status = rs.getString("order_status");
+            long order_supply_id = rs.getLong("supply_id");
+            rs.close();
+            rs = null;
+            pstmt.close();
+            pstmt = null;
+
+            if("4".equals(check)) {
+                if(supply_id != order_supply_id || !"PREPARING".equals(order_status)
+                        || !"READY".equals(shipment_status)) {
+                    throw new SQLException("발송 가능한 소속 배송이 아닙니다.");
+                }
+                cnt = shipmentShipping(conn, shipment_id);
+                if(cnt != 1 || orderdao.shipOrder(conn, po_id) != 1) {
+                    throw new SQLException("발송 처리 실패");
+                }
+                action = "SHIP";
+                description = "배송 발송";
+            } else if("5".equals(check)) {
+                if(!"SHIPPED".equals(order_status) || !"SHIPPING".equals(shipment_status)) {
+                    throw new SQLException("배송 완료 가능한 상태가 아닙니다.");
+                }
+                cnt = shipmentDeliver(conn, shipment_id);
+                action = "DELIVER";
+                description = "배송 완료";
+            } else if("6".equals(check)) {
+                if(!"SHIPPED".equals(order_status)
+                        || (!"SHIPPING".equals(shipment_status) && !"DELIVERED".equals(shipment_status))) {
+                    throw new SQLException("배송 문제 처리 가능한 상태가 아닙니다.");
+                }
+                cnt = shipmentProblem(conn, shipment_id);
+                // 기존 업무 문제 및 알림 메서드 사용 (같은 트랜잭션)
+                OrderIssueDAO issuedao = OrderIssueDAO.getInstance();
+                if(!issuedao.hasDuplicateIssue(conn, po_id, "DELIVERY_PROBLEM")) {
+                    long issue_id = issuedao.insertIssue(conn, po_id, "DELIVERY_PROBLEM",
+                            "배송 문제", user_id, reason);
+                    if(NotificationDAO.getInstance().insertIssueNotifications(
+                            conn, issue_id, "배송 문제가 발생했습니다. 발주번호: " + po_id) <= 0) {
+                        throw new SQLException("업무 문제 알림 등록 실패");
+                    }
+                }
+                action = "DELIVERY_PROBLEM";
+                description = "배송 문제: " + reason;
+            } else if("3".equals(check)) {
+                if(!("PREPARING".equals(order_status) && "READY".equals(shipment_status))
+                        && !("SHIPPED".equals(order_status)
+                        && ("SHIPPING".equals(shipment_status) || "PROBLEM".equals(shipment_status)))) {
+                    throw new SQLException("배송 취소 가능한 상태가 아닙니다.");
+                }
+                cnt = cancelShipment(conn, shipment_id);
+                action = "CANCEL_SHIPMENT";
+                description = "배송 취소: " + reason;
+            } else {
+                // 관리자 재배송 결정: 기존 배송 이력을 보존하고 신규 배송 등록 허용
+                boolean cancelled = "CANCELLED".equals(shipment_status);
+                boolean shipped = "SHIPPED".equals(order_status);
+                boolean preparing = "PREPARING".equals(order_status);
+                boolean deliveredIssue = "DELIVERED".equals(shipment_status)
+                        && hasDeliveryIssue(conn, po_id, shipment_id);
+                if(!(shipped && ("PROBLEM".equals(shipment_status) || deliveredIssue || cancelled))
+                        && !(preparing && cancelled)) {
+                    throw new SQLException("재배송 결정 가능한 상태가 아닙니다.");
+                }
+                if(cancelled && hasRedeliveryDecision(conn, shipment_id)) {
+                    throw new SQLException("이미 재배송이 결정된 배송입니다.");
+                }
+                if(!cancelled && cancelShipment(conn, shipment_id) != 1) {
+                    throw new SQLException("기존 배송 취소 실패");
+                }
+                if(shipped && orderdao.restorePreparingForRedelivery(conn, po_id) != 1) {
+                    throw new SQLException("발주 상태 변경 실패");
+                }
+                cnt = 1;
+                action = "REDELIVERY";
+                description = "재배송 결정(기존 물품 처리 확인): " + reason;
+            }
+
+            if(cnt != 1 || orderdao.insertActivityLog(conn, user_id, action,
+                    "SHIPMENT", String.valueOf(Long.parseLong(shipment_id)), description) != 1) {
+                throw new SQLException("배송 변경 또는 활동 로그 저장 실패");
+            }
+
+            conn.commit();
+            transactionEnded = true;
+        } catch(SQLException | RuntimeException e) {
+            if(conn != null) {
+                try {
+                    conn.rollback();
+                    transactionEnded = true;
+                } catch(SQLException ex) {
+                    e.addSuppressed(ex);
+                }
+            }
+            throw e;
+        } finally {
+            try {
+                if(rs != null) rs.close();
+            } finally {
+                try {
+                    if(pstmt != null) pstmt.close();
+                } finally {
+                    if(conn != null) {
+                        try {
+                            if(transactionEnded) conn.setAutoCommit(oldAutoCommit);
+                        } finally {
+                            conn.close();
+                        }
+                    }
+                }
+            }
+        }
+    }//changeShipmentStatus
 }
