@@ -38,8 +38,18 @@ public class ShipmentDAO {
         return selectShipmentHistory(0, userId);
     }//selectAll
 
+    // 배송 중인 목록 조회
+    public ArrayList<ShipmentBean> selectShippingList(String userId) {
+        return selectShipmentHistory(0, userId, true);
+    }//selectShippingList
+
     // 배송 목록 및 재배송 이력 조회 (권한별 범위 제한)
     public ArrayList<ShipmentBean> selectShipmentHistory(long po_id, String userId) {
+        return selectShipmentHistory(po_id, userId, false);
+    }//selectShipmentHistory
+
+    private ArrayList<ShipmentBean> selectShipmentHistory(
+            long po_id, String userId, boolean shippingOnly) {
 
 		Connection conn = null;
 		PreparedStatement pstmt = null;
@@ -59,6 +69,7 @@ public class ShipmentDAO {
 					+ "or (u.permission = 3 and exists (select 1 from storage_manager stm "
 					+ "where stm.user_id = u.user_id and stm.storage_id = po.storage_id)))) "
 					+ (po_id > 0 ? "and s.po_id = ? " : "")
+                    + (shippingOnly ? "and s.shipment_status = 'SHIPPING' " : "")
                     + "order by s.shipment_id";
 
 			pstmt = conn.prepareStatement(sql);

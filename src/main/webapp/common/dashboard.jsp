@@ -221,15 +221,15 @@
 
         <!-- 승인 -->
         <a href="<%=contextPath%>/purchase/orderList.jsp?status=DELIVERY_PENDING" class="flow-item">
-            <span>승인</span>
+            <span>승인·준비</span>
             <strong><%=approveCount == -1 ? "-" : approveCount%>
             </strong>
             <small>건</small>
         </a>
         <span class="flow-arrow">→</span>
         <!-- 배송 -->
-        <a href="<%=contextPath%>/purchase/orderList.jsp?status=SHIPPED" class="flow-item">
-            <span>배송</span>
+        <a href="<%=contextPath%>/shipment/shipmentList.jsp?status=SHIPPING" class="flow-item">
+            <span>배송 중</span>
             <strong><%=shipmentCount == -1 ? "-" : shipmentCount%></strong>
             <small>건</small>
         </a>
@@ -237,9 +237,9 @@
 
         <!-- 입고 -->
         <a href="<%=contextPath%><%=permission == 2 ? "/purchase/orderList.jsp?status=RECEIVED"
-        	: "/inventory/receiptList.jsp"%>" class="flow-item">
+                : "/inventory/stockHistory.jsp?io_type=IN"%>" class="flow-item">
 
-            <span>입고</span>
+            <span>입고 완료</span>
             <strong><%=stockInCount == -1 ? "-" : stockInCount%></strong>
             <small>건</small>
         </a>
@@ -314,7 +314,7 @@
 
         </a>
 
-        <a href="<%=contextPath%>/shipment/shipmentList.jsp"
+        <a href="<%=contextPath%>/inventory/receiptList.jsp"
             class="dashboard-task">
 
             <span>입고 확인 대기</span>
@@ -340,7 +340,7 @@
 
         </a>
 
-        <a href="<%=contextPath%>/shipment/issueList.jsp"
+        <a href="<%=contextPath%>/shipment/issueList.jsp?status=UNRESOLVED"
             class="dashboard-task">
 
             <span>미해결 업무 문제</span>

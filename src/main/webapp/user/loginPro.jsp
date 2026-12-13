@@ -2,39 +2,28 @@
 <%@page import="user.dao.UserDAO"%>
 <%@ page language="java" contentType="text/html; charset=UTF-8"
     pageEncoding="UTF-8"%>
-login.jsp => loginPro.jsp<br>
 <%
-	String user_id=request.getParameter("user_id");
-	String user_pw=request.getParameter("user_pw");
-	String contextPath = request.getContextPath();
-	
-	String viewPage=null;
-	
-	UserDAO dao=UserDAO.getInstance(); 
-	UserBean ub=dao.UserLogin(user_id,user_pw); 
-	
-	if(ub!=null){ //로그인 성공
-		
-		//로그인 성공 시 세션 ID 갱신 
-		request.changeSessionId();
-	
-		if(ub.getPermission()==1 || ub.getPermission()==2 || ub.getPermission()==3){
-		    viewPage=contextPath + "/common/dashboard.jsp";
-		}
-		session.setAttribute("user_id",ub.getUser_id());
-		session.setAttribute("permission",ub.getPermission());
-		
-	}else{ //로그인 실패  
-		viewPage=contextPath + "/user/login.jsp";
+    if (!"POST".equals(request.getMethod())) {
+        response.setHeader("Allow", "POST");
+        response.sendError(405);
+        return;
+    }
+    request.setCharacterEncoding("UTF-8");
 
+    String user_id = request.getParameter("user_id");
+    String user_pw = request.getParameter("user_pw");
+    UserBean ub = UserDAO.getInstance().UserLogin(user_id, user_pw);
+
+    if (ub != null) {
+        // 계정·소속 검사와 DB 기록이 완료된 사용자만 세션 생성
+        request.changeSessionId();
+        session.setAttribute("user_id", ub.getUser_id());
+        session.setAttribute("permission", ub.getPermission());
+        response.sendRedirect(request.getContextPath() + "/common/dashboard.jsp");
+        return;
+    }
 %>
-	
 <script type="text/javascript">
-	alert("아이디 또는 비밀번호를 확인하세요.")
+    alert("로그인할 수 없습니다. 아이디, 비밀번호 또는 계정 상태를 확인하세요.");
+    location.href = "login.jsp";
 </script>
-
-<% } %>
-
-<script type="text/javascript">
-	location.href="<%=viewPage%>";
-</script> 

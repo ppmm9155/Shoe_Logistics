@@ -10,15 +10,24 @@
             return;
         }
 
-        var currentPath = window.location.pathname;
+        var currentUrl = new URL(window.location.href);
+        var currentPath = currentUrl.pathname;
+        var isOrderList = currentPath.endsWith("/purchase/orderList.jsp");
+        var scheduleView = currentUrl.searchParams.get("view") === "schedule";
         var links = sideMenu.querySelectorAll("a[href]");
 
         for (var i = 0; i < links.length; i++) {
             var link = links[i];
-            var linkPath = new URL(link.href, window.location.href).pathname;
+            var linkUrl = new URL(link.href, currentUrl);
             var prefix = link.getAttribute("data-nav-prefix");
-            var isCurrent = currentPath === linkPath
+            var isCurrent = currentPath === linkUrl.pathname
                     || (prefix !== null && currentPath.indexOf(prefix) === 0);
+
+            // 발주 목록과 납품 일정은 같은 주소 경로를 사용한다.
+            if(isOrderList && currentPath === linkUrl.pathname) {
+                var scheduleLink = linkUrl.searchParams.get("view") === "schedule";
+                isCurrent = scheduleView === scheduleLink;
+            }
 
             link.classList.toggle("on", isCurrent);
             if (isCurrent) {

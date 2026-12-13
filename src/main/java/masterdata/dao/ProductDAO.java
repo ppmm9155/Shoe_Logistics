@@ -743,7 +743,13 @@ public class ProductDAO {
 
 	// 상품 상세 조회
 
-	// 상품 검색
+	// 상품 목록과 상세에서 사용하는 발주 가능 조건
+	private static final String ORDERABLE_PRODUCT = "and p.status = 'Y' "
+			+ "and s.status = 'ACTIVE' "
+			+ "and s.contract_start_at is not null "
+			+ "and trunc(sysdate) >= trunc(s.contract_start_at) "
+			+ "and (s.contract_end_at is null "
+			+ "or trunc(sysdate) <= trunc(s.contract_end_at)) ";
 
 
     // 기존 상품 목록 조회 메서드 유지
@@ -792,12 +798,7 @@ public class ProductDAO {
             sql.append("and p.supply_id = ? ");
         }
         if (onlyOrderable) {
-            sql.append("and p.status = 'Y' "
-                     + "and s.status = 'ACTIVE' "
-                     + "and s.contract_start_at is not null "
-                     + "and trunc(sysdate) >= trunc(s.contract_start_at) "
-                     + "and (s.contract_end_at is null "
-                     + "or trunc(sysdate) <= trunc(s.contract_end_at)) ");
+            sql.append(ORDERABLE_PRODUCT);
         }
 
         sql.append("order by p.product_id desc");
@@ -844,14 +845,22 @@ public class ProductDAO {
 
 	// 상품 상세 조회
 	public ProductBean getProduct(long product_id) {
+		return getProduct(product_id, false);
+	}
+
+	public ProductBean getProduct(long product_id, boolean onlyOrderable) {
 		Connection conn = null;
 		PreparedStatement pstmt = null;
 		ResultSet rs = null;
 		ProductBean pb = null;
 
-		String sql = "select product_id, supply_id, product_name, brand, "
-				   + "       model_code, shoe_size, color, sku_code, supply_price, description, status "
-				   + "from products where product_id = ?";
+		String sql = "select p.product_id, p.supply_id, p.product_name, p.brand, "
+				+ "p.model_code, p.shoe_size, p.color, p.sku_code, p.supply_price, p.description, p.status "
+				+ "from products p join suppliers s on p.supply_id = s.supply_id "
+				+ "where p.product_id = ? ";
+		if (onlyOrderable) {
+			sql += ORDERABLE_PRODUCT;
+		}
 
 		try {
 			conn = DBConnection.getInstance().getConnection();
@@ -865,10 +874,30 @@ public class ProductDAO {
 		} catch (SQLException e) {
 			e.printStackTrace();
 		} finally {
-			close(rs, pstmt, conn);
+			try {
+				if (rs != null) {
+					rs.close();
+				}
+			} catch (SQLException e) {
+				e.printStackTrace();
+			}
+			try {
+				if (pstmt != null) {
+					pstmt.close();
+				}
+			} catch (SQLException e) {
+				e.printStackTrace();
+			}
+			try {
+				if (conn != null) {
+					conn.close();
+				}
+			} catch (SQLException e) {
+				e.printStackTrace();
+			}
 		}
 		return pb;
-	}
+	} //getProduct
 
 	// 거래 이력(발주/입출고) 존재 여부 확인
 	public boolean hasTradeHistory(long product_id) {

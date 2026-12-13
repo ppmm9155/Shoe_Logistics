@@ -16,6 +16,14 @@ public class UserDAO {
 
     private static UserDAO dao;
 
+    // 계정과 소속을 확인한다. 기존 업무는 계약 종료 후에도 처리할 수 있다.
+    private static final String ACTIVE_ACCOUNT = "u.status = 'Y' "
+            + "and (u.permission = 1 "
+            + "or (u.permission = 2 and exists (select 1 from supply_manager sm "
+            + "where sm.user_id = u.user_id)) "
+            + "or (u.permission = 3 and exists (select 1 from storage_manager stm "
+            + "where stm.user_id = u.user_id)))";
+
     private UserDAO() {
     }
 
@@ -40,56 +48,130 @@ public class UserDAO {
     }
 
     
-    // 로그인 검사
+    // 로그인 검사, 로그인 시각 및 활동 로그 저장
     public UserBean UserLogin(String user_id, String user_pw) {
         Connection conn = null;
         PreparedStatement pstmt = null;
         ResultSet rs = null;
 
         UserBean ub = null;
-        String sql = "select * from users "
-                   + "where user_id=? and user_pw=? and status='Y'";
+        boolean oldAutoCommit = true;
+        boolean transactionEnded = false;
+        String sql = "select u.user_id, u.permission, u.status, "
+                   + "u.created_at, sysdate as last_login_at "
+                   + "from users u where u.user_id = ? and u.user_pw = ? "
+                   + "and " + ACTIVE_ACCOUNT + " for update of u.last_login_at";
+
+        if (user_id == null || user_id.isBlank() || user_pw == null || user_pw.isBlank()) {
+            return null;
+        }
 
         try {
             conn = DBConnection.getInstance().getConnection();
+            oldAutoCommit = conn.getAutoCommit();
+            conn.setAutoCommit(false);
+
             pstmt = conn.prepareStatement(sql);
             pstmt.setString(1, user_id);
             pstmt.setString(2, user_pw);
             rs = pstmt.executeQuery();
 
-            if (rs.next()) {
-                ub = makeUserBean(rs);
+            if (!rs.next()) {
+                conn.rollback();
+                transactionEnded = true;
+                return null;
             }
+            ub = makeUserBean(rs);
+            rs.close();
+            rs = null;
+            pstmt.close();
+            pstmt = null;
 
-        } catch (SQLException e) {
+            sql = "update users set last_login_at = ? where user_id = ?";
+            pstmt = conn.prepareStatement(sql);
+            pstmt.setTimestamp(1, ub.getLast_login_at());
+            pstmt.setString(2, user_id);
+
+            if (pstmt.executeUpdate() != 1) {
+                throw new SQLException("마지막 로그인 시각 저장 실패");
+            }
+            if (ActivityLogDAO.getInstance().insertActivityLog(conn, user_id, "LOGIN",
+                    "USER", user_id, "로그인 성공") != 1) {
+                throw new SQLException("로그인 활동 로그 저장 실패");
+            }
+            conn.commit();
+            transactionEnded = true;
+
+        } catch (SQLException | RuntimeException e) {
             e.printStackTrace();
+            ub = null;
+            if (conn != null) {
+                try {
+                    conn.rollback();
+                    transactionEnded = true;
+                } catch (SQLException ex) {
+                    ex.printStackTrace();
+                }
+            }
 
         } finally {
             try {
-                if (rs != null)
+                if (rs != null) {
                     rs.close();
-                if (pstmt != null)
+                }
+            } catch (SQLException e) {
+                e.printStackTrace();
+            }
+            try {
+                if (pstmt != null) {
                     pstmt.close();
-                if (conn != null)
-                    conn.close();
+                }
+            } catch (SQLException e) {
+                e.printStackTrace();
+            }
+            try {
+                if (conn != null) {
+                    try {
+                        if (transactionEnded) {
+                            conn.setAutoCommit(oldAutoCommit);
+                        }
+                    } finally {
+                        conn.close();
+                    }
+                }
             } catch (SQLException e) {
                 e.printStackTrace();
             }
         }
 
         return ub;
-    }
+    } //UserLogin
 
     // 사용자 한 명 조회
     public UserBean getUser(String user_id) {
+        return getUser(user_id, false);
+    }
+
+    // 현재 접근할 수 있는 사용자 조회
+    public UserBean getActiveUser(String user_id) {
+        if (user_id == null || user_id.isBlank()) {
+            return null;
+        }
+        return getUser(user_id, true);
+    }
+
+    private UserBean getUser(String user_id, boolean activeOnly) {
         Connection conn = null;
         PreparedStatement pstmt = null;
         ResultSet rs = null;
 
         UserBean ub = null;
-        String sql = "select user_id, permission, status, "
-                   + "created_at, last_login_at "
-                   + "from users where user_id=?";
+        String sql = "select u.user_id, u.permission, u.status, "
+                   + "u.created_at, u.last_login_at "
+                   + "from users u where u.user_id = ?";
+        if (activeOnly) {
+            sql += " and " + ACTIVE_ACCOUNT;
+        }
 
         try {
             conn = DBConnection.getInstance().getConnection();
@@ -118,7 +200,7 @@ public class UserDAO {
         }
 
         return ub;
-    }
+    } //getUser
 
     // 사용자 목록 조회
     public ArrayList<UserBean> getAllUser() {
@@ -291,7 +373,7 @@ public class UserDAO {
     // 사용자 등록
     public int insertUser(UserBean ub, UserDetailBean udb,
                           SupplyManagerBean smb,
-                          StorageManagerBean stmb) {
+                          StorageManagerBean stmb, String admin_id) {
 
         Connection conn = null;
         PreparedStatement pstmt = null;
@@ -299,8 +381,9 @@ public class UserDAO {
 
         int cnt = -1;
         boolean oldAutoCommit = true;
+        boolean transactionEnded = false;
 
-        if (ub == null || udb == null
+        if (ub == null || udb == null || admin_id == null || admin_id.isBlank()
                 || ub.getUser_id() == null || udb.getUser_id() == null
                 || !ub.getUser_id().equals(udb.getUser_id())
                 || ub.getUser_id().trim().equals("")
@@ -317,6 +400,22 @@ public class UserDAO {
             oldAutoCommit = conn.getAutoCommit();
             conn.setAutoCommit(false);
 
+            // 등록을 요청한 관리자의 현재 권한 확인
+            String sql = "select user_id from users "
+                       + "where user_id = ? and permission = 1 and status = 'Y' for update";
+            pstmt = conn.prepareStatement(sql);
+            pstmt.setString(1, admin_id);
+            rs = pstmt.executeQuery();
+            if (!rs.next()) {
+                conn.rollback();
+                transactionEnded = true;
+                return -1;
+            }
+            rs.close();
+            rs = null;
+            pstmt.close();
+            pstmt = null;
+
             // 공급업체 활성 상태 확인
             if (ub.getPermission() == 2) {
 
@@ -324,6 +423,7 @@ public class UserDAO {
                         || !ub.getUser_id().equals(smb.getUser_id())) {
 
                     conn.rollback();
+                    transactionEnded = true;
                     return -1;
                 }
 
@@ -341,6 +441,7 @@ public class UserDAO {
                     pstmt = null;
 
                     conn.rollback();
+                    transactionEnded = true;
                     return -1;
                 }
 
@@ -355,6 +456,7 @@ public class UserDAO {
                         || !ub.getUser_id().equals(stmb.getUser_id())) {
 
                     conn.rollback();
+                    transactionEnded = true;
                     return -1;
                 }
 
@@ -372,6 +474,7 @@ public class UserDAO {
                     pstmt = null;
 
                     conn.rollback();
+                    transactionEnded = true;
                     return -1;
                 }
 
@@ -382,7 +485,7 @@ public class UserDAO {
             }
 
             // 사용자 계정 등록
-            String sql = "insert into users "
+            sql = "insert into users "
                        + "(user_id, user_pw, permission, status, created_at) "
                        + "values (?, ?, ?, 'Y', sysdate)";
 
@@ -437,7 +540,13 @@ public class UserDAO {
                 pstmt = null;
             }
 
+            // 계정·상세정보·소속과 같은 트랜잭션에 활동 기록 저장
+            if (ActivityLogDAO.getInstance().insertActivityLog(conn, admin_id, "USER_CREATE",
+                    "USER", ub.getUser_id(), "사용자 등록 (권한 " + ub.getPermission() + ")") != 1) {
+                throw new SQLException("사용자 등록 활동 로그 저장 실패");
+            }
             conn.commit();
+            transactionEnded = true;
             cnt = 1;
 
         } catch (SQLException e) {
@@ -446,6 +555,7 @@ public class UserDAO {
             if (conn != null) {
                 try {
                     conn.rollback();
+                    transactionEnded = true;
                 } catch (SQLException ex) {
                     ex.printStackTrace();
                 }
@@ -460,22 +570,35 @@ public class UserDAO {
         } finally {
             try {
                 if (rs != null) {
-                	 rs.close();
+                    rs.close();
                 }
+            } catch (SQLException e) {
+                e.printStackTrace();
+            }
+            try {
                 if (pstmt != null) {
-                	pstmt.close();
+                    pstmt.close();
                 }
+            } catch (SQLException e) {
+                e.printStackTrace();
+            }
+            try {
                 if (conn != null) {
-                    conn.setAutoCommit(oldAutoCommit);
-                    conn.close();
-                }   
+                    try {
+                        if (transactionEnded) {
+                            conn.setAutoCommit(oldAutoCommit);
+                        }
+                    } finally {
+                        conn.close();
+                    }
+                }
             } catch (SQLException e) {
                 e.printStackTrace();
             }
         } 
 
         return cnt;
-    }
+    } //insertUser
 
     // 사용자 계정 비활성화
     public int deactivateUser(String user_id, String admin_id) {

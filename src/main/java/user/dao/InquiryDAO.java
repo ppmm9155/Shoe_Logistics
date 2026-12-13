@@ -1,5 +1,6 @@
 package user.dao;
 
+import java.nio.charset.StandardCharsets;
 import java.sql.*;
 import java.util.ArrayList;
 
@@ -7,7 +8,7 @@ import common.DBConnection;
 import user.bean.InquiryBean;
 public class InquiryDAO {
 
-
+	public static final int ANSWER_MAX_LENGTH = 1000;
 
 	// InquiryDAO 싱글톤
 	private static InquiryDAO idao;
@@ -165,8 +166,8 @@ public class InquiryDAO {
 	} // selectByUser_id
 
 
-	// 문의사항 상세 조회 (문의사항 번호로 상세조회)
-	public InquiryBean selectByinquiryId(int inquiry_id) {
+	// 관리자 또는 작성자 본인의 문의사항 상세 조회
+	public InquiryBean selectByinquiryId(long inquiry_id, String user_id) {
 		Connection conn = null;
 		PreparedStatement pstmt = null;
 		ResultSet rs = null;
@@ -177,20 +178,23 @@ public class InquiryDAO {
 				+ "on i.user_id = u.user_id "
 				+ "inner join users_detail ud "
 				+ "on u.user_id = ud.user_id  "
-				+ "where i.inquiry_id = ?  ";
+				+ "where i.inquiry_id = ? "
+				+ "and exists (select 1 from users viewer "
+				+ "where viewer.user_id = ? and viewer.status = 'Y' "
+				+ "and (viewer.permission = 1 "
+				+ "or (viewer.permission in (2, 3) and i.user_id = viewer.user_id)))";
 
 		InquiryBean Ib = null;
 
 		try {
 			conn = DBConnection.getInstance().getConnection();
 			pstmt = conn.prepareStatement(sql);
-			pstmt.setInt(1, inquiry_id);
+			pstmt.setLong(1, inquiry_id);
+			pstmt.setString(2, user_id);
 
 			rs = pstmt.executeQuery();
 
 			if (rs.next()) {
-				Ib = new InquiryBean();
-
 				Ib = makeInquiryList(rs);
 
 			}
@@ -222,7 +226,7 @@ public class InquiryDAO {
 	public InquiryBean makeInquiry(ResultSet rs) throws SQLException {
 		InquiryBean Ib = new InquiryBean();
 
-		Ib.setInquiry_id(rs.getInt("inquiry_id"));
+		Ib.setInquiry_id(rs.getLong("inquiry_id"));
 		Ib.setUser_id(rs.getString("user_id"));
 		Ib.setTitle(rs.getString("title"));
 		Ib.setContent(rs.getString("content"));
@@ -232,7 +236,7 @@ public class InquiryDAO {
 		Ib.setCreated_at(rs.getTimestamp("created_at"));
 		Ib.setAnswer(rs.getString("answer"));
 		Ib.setAnswered_by(rs.getString("answered_by"));
-		Ib.setAnswered_at(rs.getDate("answered_at"));
+		Ib.setAnswered_at(rs.getTimestamp("answered_at"));
 
 		return Ib;
 	}
@@ -248,7 +252,14 @@ public class InquiryDAO {
 		return Ib;
 	}
 
-	public int updateAnswer(int inquiry_id, String answer, String answered_by) {
+	public static boolean isValidAnswer(String answer) {
+		return answer != null && !answer.isBlank()
+				&& answer.length() <= ANSWER_MAX_LENGTH
+				&& answer.getBytes(StandardCharsets.UTF_8).length <= 3000;
+	} //isValidAnswer
+
+	// 대기 중인 문의에 관리자 답변을 한 번만 등록한다.
+	public int updateAnswer(long inquiry_id, String answer, String answered_by) {
 		int cnt = -1;
 
 		Connection conn = null;
@@ -256,7 +267,14 @@ public class InquiryDAO {
 
 		String sql = "update inquiries "
 				+ "set answer = ?, answered_by = ?, answered_at = sysdate, status = 'ANSWERED' "
-				+ "where inquiry_id = ?";
+				+ "where inquiry_id = ? and status = 'PENDING' "
+				+ "and exists (select 1 from users admin_user "
+				+ "where admin_user.user_id = ? and admin_user.permission = 1 and admin_user.status = 'Y')";
+
+		if (inquiry_id <= 0 || inquiry_id > 9_999_999_999L || !isValidAnswer(answer)
+				|| answered_by == null || answered_by.isBlank()) {
+			return 0;
+		}
 
 		try {
 			conn = DBConnection.getInstance().getConnection();
@@ -264,7 +282,8 @@ public class InquiryDAO {
 			pstmt = conn.prepareStatement(sql);
 			pstmt.setString(1, answer);
 			pstmt.setString(2, answered_by);
-			pstmt.setInt(3, inquiry_id);
+			pstmt.setLong(3, inquiry_id);
+			pstmt.setString(4, answered_by);
 
 			cnt = pstmt.executeUpdate();
 
@@ -272,16 +291,22 @@ public class InquiryDAO {
 			e.printStackTrace();
 		} finally {
 			try {
-				if (pstmt != null) 
+				if (pstmt != null) {
 					pstmt.close();
-				if (conn != null)
+				}
+			} catch (SQLException e) {
+				e.printStackTrace();
+			}
+			try {
+				if (conn != null) {
 					conn.close();
+				}
 			} catch (SQLException e) {
 				e.printStackTrace();
 			}
 		}
 
 		return cnt;
-	}
+	} //updateAnswer
 
 }

@@ -163,7 +163,7 @@
                 }
                 if(msg.equals("")) {
 
-                    cnt = udao.insertUser(ub, udb, smb, stmb);
+                    cnt = udao.insertUser(ub, udb, smb, stmb, loginUserId);
 
                     if(cnt == 1) {
 

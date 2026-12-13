@@ -7,6 +7,20 @@
 
     <display-name>Shoe_Logistics</display-name>
 
+    <filter>
+        <filter-name>accessFilter</filter-name>
+        <filter-class>common.AccessFilter</filter-class>
+    </filter>
+    <filter-mapping>
+        <filter-name>accessFilter</filter-name>
+        <url-pattern>/user/*</url-pattern>
+        <url-pattern>/common/*</url-pattern>
+        <url-pattern>/masterdata/*</url-pattern>
+        <url-pattern>/purchase/*</url-pattern>
+        <url-pattern>/shipment/*</url-pattern>
+        <url-pattern>/inventory/*</url-pattern>
+    </filter-mapping>
+
     <welcome-file-list>
         <welcome-file>index.html</welcome-file>
         <welcome-file>index.jsp</welcome-file>

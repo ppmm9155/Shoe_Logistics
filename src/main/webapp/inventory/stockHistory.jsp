@@ -191,13 +191,14 @@
         return;
     }
 
-    request.setAttribute("pageTitle", "물류 이력관리");
+    String historyTitle = "IN".equals(io_type) ? "입고 완료 이력" : "물류 이력관리";
+    request.setAttribute("pageTitle", historyTitle);
 
 %>
 
 <%@ include file="/common/top.jsp" %>
 
-<h2>물류 이력관리</h2>
+<h2><%=historyTitle%></h2>
 
 <form action="stockHistory.jsp" method="get">
 

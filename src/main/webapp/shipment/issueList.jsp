@@ -31,6 +31,7 @@
     String url = "../common/dashboard.jsp";
     String userId = (String) session.getAttribute("user_id");
     int permission = 0;
+    boolean unresolvedOnly = "UNRESOLVED".equals(request.getParameter("status"));
 
     // 세션 아이디로 현재 계정의 권한을 확인
     if (userId == null || userId.isBlank()) {
@@ -50,27 +51,39 @@
     ArrayList<PurchaseOrderBean> delayed = new ArrayList<PurchaseOrderBean>();
 
     if (msg == null) {
-        // 권한 있는 목록 진입 시 납품 지연 자동 등록
-        try {
-            OrderIssueDAO.getInstance().detectDelayedIssues(userId);
-        } catch(java.sql.SQLException e) {
-            application.log("납품 지연 자동 등록 실패", e);
+        OrderIssueDAO issueDao = OrderIssueDAO.getInstance();
+
+        if (unresolvedOnly) {
+            // 대시보드에 이미 집계된 미해결 업무 문제 조회
+            lists = issueDao.selectIssueList(userId, true);
+        } else {
+            // 전체 목록에서 납품 지연을 감지하고 등록
+            try {
+                issueDao.detectDelayedIssues(userId);
+            } catch(java.sql.SQLException e) {
+                application.log("납품 지연 자동 등록 실패", e);
+            }
+            lists = issueDao.selectIssueList(userId);
+            delayed = PurchaseOrderDAO.getInstance().getOrderList(
+                    userId, null, null, null, null, null, null, true, true);
         }
-        lists = OrderIssueDAO.getInstance().selectIssueList(userId);
-        // 납품 예정일이 지난 발주 (팀원 getOrderList의 delayedOnly 사용)
-        delayed = PurchaseOrderDAO.getInstance().getOrderList(
-                userId, null, null, null, null, null, null, true, true);
     }
 
-    request.setAttribute("pageTitle", "업무 문제");
+    String issueTitle = unresolvedOnly ? "미해결 업무 문제" : "업무 문제";
+    request.setAttribute("pageTitle", issueTitle);
 
     if (msg == null) {
 %>
 
 <%@ include file="/common/top.jsp"%>
 
-<h3>업무 문제</h3>
+<h3><%=issueTitle%></h3>
+<div class="toolbar">
+    <a href="issueList.jsp" class="btn line">전체 업무 문제</a>
+    <a href="issueList.jsp?status=UNRESOLVED" class="btn line">미해결 업무 문제</a>
+</div>
 <input type="button" value="내 알림 목록" onclick="location.href='notificationList.jsp'">
+<p>전체 <%=lists.size()%>건</p>
 <table border="1" align="center" width="90%">
 	<tr>
 		<th>번호</th>
@@ -110,6 +123,7 @@
 <input type="button" value="업무 문제 등록" onclick="location.href='issueForm.jsp'">
 <% } %>
 
+<% if (!unresolvedOnly) { %>
 <h3>납품 지연 발주</h3>
 <table border="1" align="center" width="90%">
 	<tr>
@@ -141,6 +155,7 @@
 	</tr>
 	<% } %>
 </table>
+<% } %>
 
 <%@ include file="/common/bottom.jsp"%>
 

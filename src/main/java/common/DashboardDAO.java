@@ -115,35 +115,37 @@ public class DashboardDAO {
         return getOrderRelatedCount(sql, permission, user_id);
     }
 
-    // 4. 입고 건수
+    // 4. 입고 완료 건수: 공급업체는 발주, 관리자와 창고 관리자는 입고 이력
     public int getStockInCount(int permission, String user_id) {
-        String sql = "select count(*) from stock_io s join purchase_orders p on s.po_id = p.po_id\r\n"
-                   + " where s.io_type = 'IN'";
-        return getOrderRelatedCount(sql, permission, user_id);
+        if(permission == 2){
+            String sql = "select count(*) from purchase_orders p where p.order_status = 'RECEIVED'";
+            return getOrderRelatedCount(sql, permission, user_id);
+        }
+        return getStockIOCount(permission, user_id, "IN");
     }
     
     // 5. 출고 건수
     public int getStockOutCount(int permission, String user_id) {
+        return getStockIOCount(permission, user_id, "OUT");
+    }
+
+    // 물류 이력과 같은 범위에서 입고 또는 출고 이력 건수 조회
+    private int getStockIOCount(int permission, String user_id, String io_type) {
         if(user_id == null || user_id.isBlank()){
             return -1;
         }
 
-        if(permission < 1 || permission > 3 || !AuthCheck.hasPermission(user_id, permission)){
+        if((permission != 1 && permission != 3) || !AuthCheck.hasPermission(user_id, permission)){
             return -1;
         }
-        String sql = "select count(*) from stock_io where io_type = 'OUT'";
+        String sql = "select count(*) from stock_io where io_type = '" + io_type + "'";
 
-        // 관리자 : 전체 출고 건수
+        // 관리자는 전체 창고, 창고 관리자는 소속 창고 조회
         if(permission == 1){
             return getCount(sql, null);
-
-        // 창고 관리자 : 소속 창고 출고 건수
-        }else if(permission == 3){
-            sql += " and storage_id in (select storage_id from storage_manager where user_id = ?)";
-            return getCount(sql, user_id);
         }
-        // 공급업체는 출고 조회 불가
-        return -1;
+        sql += " and storage_id in (select storage_id from storage_manager where user_id = ?)";
+        return getCount(sql, user_id);
     }
 
     
@@ -180,8 +182,12 @@ public class DashboardDAO {
     
     // 10. 입고 확인 대기 건수
     public int getPendingReceiptCount(int permission, String user_id) {
-        String sql = "select count(*) from purchase_orders p where p.order_status = 'SHIPPED'\r\n"
-                   + "and exists (select 1 from shipments s where s.po_id = p.po_id and s.shipment_status = 'DELIVERED')";
+        String sql = "select count(*) from purchase_orders p "
+                   + "join shipments s on s.po_id = p.po_id "
+                   + "where p.order_status = 'SHIPPED' and s.shipment_status = 'DELIVERED' "
+                   + "and s.cancelled_at is null "
+                   + "and not exists (select 1 from stock_io io "
+                   + "where io.po_id = p.po_id and io.io_type = 'IN')";
         return getOrderRelatedCount(sql, permission, user_id);
     }
 
