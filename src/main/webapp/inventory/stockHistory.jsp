@@ -354,7 +354,7 @@
 
             <td><%=sb.getCreated_at()%></td>
 
-            <td><span class="storage-label <%=StorageUtil.colorClass(sb.getStorage_id())%>"><%=HtmlUtil.escape(StorageUtil.label(sb.getStorage_name(), sb.getStorage_id()))%></span></td>
+            <td><span class="<%=isAdmin ? "storage-label " + StorageUtil.colorClass(sb.getStorage_id()) : ""%>"><%=HtmlUtil.escape(StorageUtil.label(sb.getStorage_name(), sb.getStorage_id()))%></span></td>
 
             <td><%=HtmlUtil.escape(sb.getProduct_name())%></td>
 

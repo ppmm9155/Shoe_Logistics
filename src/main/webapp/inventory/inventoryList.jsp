@@ -169,7 +169,7 @@
 
     <tr>
         <td><%=ib.getStorage_id()%></td>
-        <td><span class="storage-label <%=StorageUtil.colorClass(ib.getStorage_id())%>"><%=HtmlUtil.escape(StorageUtil.label(ib.getStorage_name(), ib.getStorage_id()))%></span></td>
+        <td><span class="<%=isAdmin ? "storage-label " + StorageUtil.colorClass(ib.getStorage_id()) : ""%>"><%=HtmlUtil.escape(StorageUtil.label(ib.getStorage_name(), ib.getStorage_id()))%></span></td>
         <td><%=ib.getProduct_id()%></td>
         <td><%=HtmlUtil.escape(ib.getProduct_name())%></td>
         <td><%=ib.getQuantity()%></td>

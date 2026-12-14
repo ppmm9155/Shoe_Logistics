@@ -295,7 +295,7 @@
 
     <tr>
         <th>창고명</th>
-        <td><span class="storage-label <%=StorageUtil.colorClass(rb.getStorage_id())%>"><%=HtmlUtil.escape(StorageUtil.label(rb.getStorage_name(), rb.getStorage_id()))%></span></td>
+        <td><span class="<%=isAdmin ? "storage-label " + StorageUtil.colorClass(rb.getStorage_id()) : ""%>"><%=HtmlUtil.escape(StorageUtil.label(rb.getStorage_name(), rb.getStorage_id()))%></span></td>
     </tr>
 
     <tr>
@@ -305,7 +305,7 @@
 
     <tr>
         <th>발주 상태</th>
-        <td><span class="badge <%= OrderStatusUtil.getStatusClass(rb.getOrder_status()) %>"><%=HtmlUtil.escape(OrderStatusUtil.getStatusName(rb.getOrder_status()))%></span></td>
+        <td><%=HtmlUtil.escape(OrderStatusUtil.getStatusName(rb.getOrder_status()))%></td>
     </tr>
 
     <tr>

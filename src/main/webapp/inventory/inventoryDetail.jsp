@@ -176,7 +176,7 @@
 
     <tr>
         <th>창고명</th>
-        <td><span class="storage-label <%=StorageUtil.colorClass(ib.getStorage_id())%>"><%=HtmlUtil.escape(StorageUtil.label(ib.getStorage_name(), ib.getStorage_id()))%></span></td>
+        <td><span class="<%=isAdmin ? "storage-label " + StorageUtil.colorClass(ib.getStorage_id()) : ""%>"><%=HtmlUtil.escape(StorageUtil.label(ib.getStorage_name(), ib.getStorage_id()))%></span></td>
     </tr>
 
     <tr>

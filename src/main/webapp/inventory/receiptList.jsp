@@ -150,11 +150,11 @@
 
         <td><%=HtmlUtil.escape(rb.getProduct_name())%></td>
 
-        <td><span class="storage-label <%=StorageUtil.colorClass(rb.getStorage_id())%>"><%=HtmlUtil.escape(StorageUtil.label(rb.getStorage_name(), rb.getStorage_id()))%></span></td>
+        <td><span class="<%=isAdmin ? "storage-label " + StorageUtil.colorClass(rb.getStorage_id()) : ""%>"><%=HtmlUtil.escape(StorageUtil.label(rb.getStorage_name(), rb.getStorage_id()))%></span></td>
 
         <td><%=rb.getOrder_quantity()%></td>
 
-        <td><span class="badge <%= OrderStatusUtil.getStatusClass(rb.getOrder_status()) %>"><%=HtmlUtil.escape(OrderStatusUtil.getStatusName(rb.getOrder_status()))%></span></td>
+        <td><%=HtmlUtil.escape(OrderStatusUtil.getStatusName(rb.getOrder_status()))%></td>
 
         <td><span class="badge <%= ShipmentStatusUtil.getStatusClass(rb.getShipment_status()) %>"><%=HtmlUtil.escape(ShipmentStatusUtil.getStatusName(rb.getShipment_status()))%></span></td>
 

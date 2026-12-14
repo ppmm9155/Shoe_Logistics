@@ -65,7 +65,7 @@
 
         <div class="form-row">
             <label>담당 창고</label>
-            <input type="text" class="storage-label <%=StorageUtil.colorClass(storage_id)%>" value="<%=HtmlUtil.escape(StorageUtil.label(storageBean != null ? storageName : "창고", storage_id))%>" readonly>
+            <input type="text" value="<%=HtmlUtil.escape(StorageUtil.label(storageBean != null ? storageName : "창고", storage_id))%>" readonly>
         </div>
 
         <div class="form-row">
