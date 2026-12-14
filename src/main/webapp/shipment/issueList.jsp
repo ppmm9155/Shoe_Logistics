@@ -132,7 +132,7 @@
 	<% } %>
 
 	<% for (OrderIssueBean ib : lists) { %>
-	<tr align="center">
+	<tr class="<%="N".equals(ib.getIs_read()) ? "unread-row" : ""%>">
 		<td><%=ib.getIssue_id()%></td>
 		<td><%=ib.getPo_id()%></td>
 		<td><%=IssueStatusUtil.typeName(ib.getIssue_type())%></td>

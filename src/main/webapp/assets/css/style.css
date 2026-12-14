@@ -269,3 +269,8 @@ nav.side .nav-unread { display: inline-block; margin-left: 4px; padding: 1px 6px
 .list-filter table { margin-bottom: 12px; }
 .list-filter input:not([type="submit"]):not([type="button"]), .list-filter select { padding: 7px 10px; border: 1px solid #ccc; border-radius: 4px; max-width: 100%; }
 @media (max-width: 760px) { .toolbar-register { margin-left: 0; } }
+
+/* ===== 미확인 알림 ===== */
+.list-table tr.unread-row > td { background: #fff8e1; }
+.list-table tr.unread-row:hover > td { background: #fff0c2; }
+.list-table tr.unread-row .notification-message { font-weight: 600; }

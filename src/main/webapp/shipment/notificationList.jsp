@@ -86,10 +86,10 @@
 	</tr>
 	<% }else{
 		for(NotificationBean nb : lists){	%>
-	<tr>
+	<tr class="<%="N".equals(nb.getIs_read()) ? "unread-row" : ""%>">
 		<td><%=nb.getNotification_id() %></td>
 		<td><a href="issueDetail.jsp?issue_id=<%=nb.getIssue_id()%>"><%=nb.getIssue_id()%></a></td>
-		<td><%=HtmlUtil.escape(nb.getMessage()) %></td>
+		<td class="notification-message"><%=HtmlUtil.escape(nb.getMessage()) %></td>
 		<td><span class="badge <%="Y".equals(nb.getIs_read()) ? "cancelled" : "wait"%>"><%="Y".equals(nb.getIs_read()) ? "읽음" : "미확인"%></span></td>
 		<td><%=DateUtil.dateTime(nb.getCreated_at())%></td>
 		<td><%=DateUtil.dateTime(nb.getRead_at())%></td>
