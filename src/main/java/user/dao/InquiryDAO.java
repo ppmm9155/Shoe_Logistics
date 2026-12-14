@@ -166,6 +166,112 @@ public class InquiryDAO {
 	} // selectByUser_id
 
 
+	// 문의사항 전체 건수 조회
+	public int getInquiryCount(String user_id, boolean pendingOnly){
+		Connection conn = null;
+		PreparedStatement pstmt = null;
+		ResultSet rs = null;
+
+		String sql = "select count(*) as cnt "
+				+ "from inquiries i "
+				+ "inner join users u on i.user_id = u.user_id "
+				+ "inner join users_detail ud on u.user_id = ud.user_id "
+				+ "where exists (select 1 from users viewer "
+                + "where viewer.user_id = ? and viewer.status = 'Y' "
+                + "and (viewer.permission = 1 or "
+                + "(viewer.permission in (2, 3) and i.user_id = viewer.user_id))) "
+                + (pendingOnly ? "and i.status = 'PENDING' " : "");
+
+		int count = -1;
+		try {
+			conn = DBConnection.getInstance().getConnection();
+			pstmt = conn.prepareStatement(sql);
+			pstmt.setString(1, user_id);
+
+			rs = pstmt.executeQuery();
+
+			if(rs.next()){
+                count = rs.getInt("cnt");
+            }
+
+		}catch(Exception e) {
+			e.printStackTrace();
+		}finally {
+			try {
+				if(rs != null) {
+					rs.close();
+				}
+				if(pstmt != null) {
+					pstmt.close();
+				}
+				if(conn != null) {
+					conn.close();
+				}
+			}catch(SQLException e) {
+				e.printStackTrace();
+			}
+		}
+		return count;
+	} //getInquiryCount
+
+
+	// 문의사항 페이지 조회
+	public ArrayList<InquiryBean> selectInquiryList(String user_id, boolean pendingOnly, int startRow, int endRow){
+		Connection conn = null;
+		PreparedStatement pstmt = null;
+		ResultSet rs = null;
+
+		String sql = "select i.*, u.permission, ud.name "
+				+ "from inquiries i "
+				+ "inner join users u on i.user_id = u.user_id "
+				+ "inner join users_detail ud on u.user_id = ud.user_id "
+				+ "where exists (select 1 from users viewer "
+                + "where viewer.user_id = ? and viewer.status = 'Y' "
+                + "and (viewer.permission = 1 or "
+                + "(viewer.permission in (2, 3) and i.user_id = viewer.user_id))) "
+                + (pendingOnly ? "and i.status = 'PENDING' " : "")
+                + "order by i.inquiry_id desc ";
+
+		ArrayList<InquiryBean> lists = new ArrayList<InquiryBean>();
+		try {
+			conn = DBConnection.getInstance().getConnection();
+			pstmt = conn.prepareStatement("select * from (select rownum as rank, t.* from ("
+                + sql + ") t) where rank between ? and ? order by rank");
+			pstmt.setString(1, user_id);
+            pstmt.setInt(2, startRow);
+            pstmt.setInt(3, endRow);
+
+			rs = pstmt.executeQuery();
+
+			while(rs.next()) {
+				InquiryBean Ib = new InquiryBean();
+				Ib = makeInquiryList(rs);
+
+				lists.add(Ib);
+			}
+
+		}catch(Exception e) {
+            e.printStackTrace();
+            return null;
+		}finally {
+			try {
+				if(rs != null) {
+					rs.close();
+				}
+				if(pstmt != null) {
+					pstmt.close();
+				}
+				if(conn != null) {
+					conn.close();
+				}
+			}catch(SQLException e) {
+				e.printStackTrace();
+			}
+		}
+		return lists;
+	} //selectInquiryList
+
+
 	// 관리자 또는 작성자 본인의 문의사항 상세 조회
 	public InquiryBean selectByinquiryId(long inquiry_id, String user_id) {
 		Connection conn = null;

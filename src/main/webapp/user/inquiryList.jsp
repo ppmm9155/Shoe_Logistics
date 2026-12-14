@@ -1,4 +1,5 @@
 <%@page import="common.AuthCheck"%>
+<%@page import="common.Paging"%>
 <%@page import="common.HtmlUtil"%>
 <%@page import="user.bean.InquiryBean"%>
 <%@page import="java.util.ArrayList"%>
@@ -18,10 +19,9 @@
         msg = "로그인이 필요합니다.";
         url = "login.jsp";
     } else if (AuthCheck.hasPermission(user_id, 1)) {
-        ilists = InquiryDAO.getInstance().selectAll();
         isAdmin = true;
     } else if (AuthCheck.hasPermission(user_id, 2) || AuthCheck.hasPermission(user_id, 3)) {
-        ilists = InquiryDAO.getInstance().selectByUser_id(user_id);
+        // 본인 문의사항은 아래 목록 조회에서 확인
     } else {
         msg = "문의사항을 조회할 권한이 없습니다.";
         url = "../common/dashboard.jsp";
@@ -29,32 +29,27 @@
 
     if (msg == null) {
 
-        // 문의사항 상태 검색
+        // 관리자 미답변 문의사항 조건 및 페이지 조회
         String filterStatus = request.getParameter("status");
-
-        if(ilists == null){
-            ilists = new ArrayList<InquiryBean>();
+        boolean pendingOnly = isAdmin && "PENDING".equals(filterStatus);
+        InquiryDAO inquiryDao = InquiryDAO.getInstance();
+        int inquiryCount = inquiryDao.getInquiryCount(user_id, pendingOnly);
+        Paging inquiryPaging = new Paging(request.getParameter("pageNum"), inquiryCount);
+        if(inquiryCount >= 0){
+            ilists = inquiryDao.selectInquiryList(user_id, pendingOnly,
+                inquiryPaging.getStartRow(), inquiryPaging.getEndRow());
         }
-
-        // 관리자 미답변 문의사항 필터링
-        if(isAdmin && "PENDING".equals(filterStatus)){
-
-            ArrayList<InquiryBean> pendingLists = new ArrayList<>();
-
-            for(InquiryBean ibean : ilists){
-
-                if("PENDING".equals(ibean.getStatus())){
-                    pendingLists.add(ibean);
-                }
-            }
-
-            ilists = pendingLists;
+        boolean inquiryQueryError = ilists == null;
+        if(inquiryQueryError){
+            ilists = new ArrayList<InquiryBean>();
+        }else{
+            request.setAttribute("paging", inquiryPaging);
         }
 
     %>
 
 <%@ include file="/common/top.jsp" %>
-<h2>문의사항 목록 (조회 건수: <%=ilists.size()%>)</h2>
+<h2>문의사항 목록 (조회 건수: <%=inquiryQueryError ? 0 : inquiryCount%>)</h2>
 
 <% if(isAdmin){ %>
 
@@ -101,7 +96,7 @@
     if(ilists.size() == 0) {
 %>
         <tr>
-            <td colspan="6">등록된 문의사항이 없습니다.</td>
+            <td colspan="6"><%=inquiryQueryError ? "문의사항 조회 중 오류가 발생했습니다." : "등록된 문의사항이 없습니다."%></td>
         </tr>
 <%
     }
@@ -162,6 +157,7 @@
 %>
 
 </table>
+<jsp:include page="/common/paging.jsp" />
 <%@ include file="/common/bottom.jsp" %>
 
 <% } else { %>
