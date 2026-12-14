@@ -1,9 +1,9 @@
+<%@page import="common.DateUtil"%>
 <%@ page import="java.util.ArrayList" %>
 <%@ page import="java.net.URLEncoder" %>
 <%@ page import="common.AuthCheck" %>
 <%@ page import="common.RoleUtil" %>
 <%@ page import="common.Paging" %>
-<%@ page import="java.text.SimpleDateFormat" %>
 <%@ page import="common.HtmlUtil" %>
 <%@ page import="user.bean.UserBean" %>
 <%@ page import="user.dao.UserDAO" %>
@@ -43,7 +43,6 @@
     }else{
         request.setAttribute("paging", userPaging);
     }
-    SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
 %>
 <%@ include file="/common/top.jsp" %>
 <h2>사용자 목록</h2>
@@ -91,8 +90,8 @@
         <td>
             <span class="badge <%="Y".equals(ub.getStatus()) ? "ok" : "no"%>"><%="Y".equals(ub.getStatus()) ? "활성" : "비활성"%></span>
         </td>
-        <td><%=ub.getCreated_at() == null ? "-" : sdf.format(ub.getCreated_at())%></td>
-        <td><%=ub.getLast_login_at() == null ? "로그인 기록 없음" : sdf.format(ub.getLast_login_at())%></td>
+        <td><%=DateUtil.dateTime(ub.getCreated_at())%></td>
+        <td><%=ub.getLast_login_at() == null ? "로그인 기록 없음" : DateUtil.dateTime(ub.getLast_login_at())%></td>
     </tr>
     <%  }
     } %>

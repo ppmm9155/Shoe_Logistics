@@ -170,7 +170,7 @@
         <td><%=HtmlUtil.escape(ub.getUser_id())%></td>
         <td><%=HtmlUtil.escape(userName)%></td>
         <td><span class="role-label <%=RoleUtil.roleClass(ub.getPermission())%>"><%=RoleUtil.roleName(ub.getPermission())%></span></td>
-        <td><span class="<%=affiliationStorageId > 0 ? "storage-label " + StorageUtil.colorClass(affiliationStorageId) : (affiliationSupplyId > 0 ? "supplier-label " + SupplierUtil.colorClass(affiliationSupplyId) : "")%>"><%=HtmlUtil.escape(affiliation)%></span></td>
+        <td><%=HtmlUtil.escape(affiliation)%></td>
         <td><span class="badge <%="Y".equals(ub.getStatus()) ? "ok" : "no"%>"><%="Y".equals(ub.getStatus()) ? "활성" : "비활성"%></span></td>
         <td align="center">
             <% if(loginUserId.equals(ub.getUser_id())){ %>

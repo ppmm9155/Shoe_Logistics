@@ -1,3 +1,6 @@
+<%@page import="common.DateUtil"%>
+<%@page import="common.OrderStatusUtil"%>
+<%@page import="common.ShipmentStatusUtil"%>
 <%@ page import="common.StorageUtil" %>
 <%@page import="user.bean.StorageManagerBean"%>
 <%@page import="user.dao.StorageManagerDAO"%>
@@ -185,6 +188,7 @@
 %>
 
 <%@ include file="/common/top.jsp" %>
+<div class="detail-container">
 
 <!-- 공통 유효성 검사 JS -->
 <script src="<%=getContextPath%>/assets/js/validation.js"></script>
@@ -269,7 +273,8 @@
 
 <h2>입고 상세정보</h2>
 
-<table border="1">
+<section class="detail-section">
+<table class="detail-table" border="1">
 
     <tr>
         <th>발주 번호</th>
@@ -293,17 +298,17 @@
 
     <tr>
         <th>창고명</th>
-        <td><span class="storage-label <%=StorageUtil.colorClass(rb.getStorage_id())%>"><%=HtmlUtil.escape(StorageUtil.label(rb.getStorage_name(), rb.getStorage_id()))%></span></td>
+        <td><span class="<%=isAdmin ? "storage-label " + StorageUtil.colorClass(rb.getStorage_id()) : ""%>"><%=HtmlUtil.escape(StorageUtil.label(rb.getStorage_name(), rb.getStorage_id()))%></span></td>
     </tr>
 
     <tr>
         <th>발주 수량</th>
-        <td><%=rb.getOrder_quantity()%></td>
+        <td><%=String.format("%,d", rb.getOrder_quantity())%>켤레</td>
     </tr>
 
     <tr>
         <th>발주 상태</th>
-        <td><%=HtmlUtil.escape(rb.getOrder_status())%></td>
+        <td><%=HtmlUtil.escape(OrderStatusUtil.getStatusName(rb.getOrder_status()))%></td>
     </tr>
 
     <tr>
@@ -313,7 +318,7 @@
 
     <tr>
         <th>배송 상태</th>
-        <td><%=HtmlUtil.escape(rb.getShipment_status())%></td>
+        <td><span class="badge <%= ShipmentStatusUtil.getStatusClass(rb.getShipment_status()) %>"><%=HtmlUtil.escape(ShipmentStatusUtil.getStatusName(rb.getShipment_status()))%></span></td>
     </tr>
 
     <tr>
@@ -323,10 +328,11 @@
 
     <tr>
         <th>배송 완료일</th>
-        <td><%=rb.getDelivered_at()%></td>
+        <td><%=DateUtil.dateTime(rb.getDelivered_at())%></td>
     </tr>
 
 </table>
+</section>
 
 
 <%
@@ -337,7 +343,8 @@
         if(mismatchPreview){
 %>
 
-    <h2 style="color:red;">검수 불일치 발견</h2>
+    <section class="detail-section">
+<h3 style="color:#c0392b;">검수 불일치 발견</h3>
 
     <p>
         발주 정보와 실제 입력한 검수 정보가 일치하지 않습니다.
@@ -348,7 +355,7 @@
         실제 검수 불일치인 경우 업무 문제를 등록해 주세요.
     </p>
 
-    <table border="1">
+    <table class="detail-history" border="1">
 
         <tr>
             <th>검수 항목</th>
@@ -370,11 +377,11 @@
 
                 <% if(rb.getProduct_id() == previewProductId){ %>
 
-                    <span style="color:blue;">일치</span>
+                    <span class="badge ok">일치</span>
 
                 <% }else{ %>
 
-                    <span style="color:red;">불일치</span>
+                    <span class="badge no">불일치</span>
 
                 <% } %>
 
@@ -396,11 +403,11 @@
 
                 <% if(rb.getStorage_id() == previewStorageId){ %>
 
-                    <span style="color:blue;">일치</span>
+                    <span class="badge ok">일치</span>
 
                 <% }else{ %>
 
-                    <span style="color:red;">불일치</span>
+                    <span class="badge no">불일치</span>
 
                 <% } %>
 
@@ -414,19 +421,19 @@
 
             <td>수량</td>
 
-            <td><%=rb.getOrder_quantity()%></td>
+            <td><%=String.format("%,d", rb.getOrder_quantity())%>켤레</td>
 
-            <td><%=previewQuantity%></td>
+            <td><%=String.format("%,d", previewQuantity)%>켤레</td>
 
             <td>
 
                 <% if(rb.getOrder_quantity() == previewQuantity){ %>
 
-                    <span style="color:blue;">일치</span>
+                    <span class="badge ok">일치</span>
 
                 <% }else{ %>
 
-                    <span style="color:red;">불일치</span>
+                    <span class="badge no">불일치</span>
 
                 <% } %>
 
@@ -438,7 +445,7 @@
 
 
     <!-- 실제 검수 불일치 업무 문제 등록 -->
-    <form action="receiptConfirmPro.jsp"
+    <form class="action-form" action="receiptConfirmPro.jsp"
           method="post"
           onsubmit="return mismatchCheck()">
 
@@ -463,23 +470,24 @@
                name="actual_quantity"
                value="<%=previewQuantity%>">
 
-        <input type="submit"
-               value="실제 불일치 확정 및 문제 등록">
+        <div class="action-buttons"><input type="submit" class="btn danger"
+               value="실제 불일치 확정 및 문제 등록"></div>
 
     </form>
 
     <p>
         위 버튼은 비교표에 표시된 검수 결과를 업무 문제로 등록합니다.
     </p>
+</section>
 
 <%
         }// 검수 불일치 안내 종료
 %>
 
 
-    <h2>입고 검수</h2>
+    <h3 class="action-section">입고 검수</h3>
 
-    <form action="receiptConfirmPro.jsp"
+    <form class="action-form" action="receiptConfirmPro.jsp"
           method="post"
           onsubmit="return receiptCheck(this)">
 
@@ -492,7 +500,7 @@
                name="po_id"
                value="<%=rb.getPo_id()%>">
 
-        <table border="1">
+        <table class="detail-table" border="1">
 
             <tr>
 
@@ -554,10 +562,10 @@
         </table>
 
 
-        <input type="submit"
+        <div class="action-buttons"><input type="submit" class="btn"
                value="<%=mismatchPreview
                    ? "재검수 및 입고 확정"
-                   : "입고 검수 및 확정"%>">
+                   : "입고 검수 및 확정"%>"></div>
 
     </form>
 
@@ -566,9 +574,10 @@
 %>
 
 
-<button type="button"
+<button type="button" class="btn line"
         onclick="location.href='receiptList.jsp'">
     목록
 </button>
 
+</div>
 <%@ include file="/common/bottom.jsp" %>

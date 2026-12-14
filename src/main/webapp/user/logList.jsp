@@ -1,4 +1,4 @@
-<%@page import="java.text.SimpleDateFormat"%>
+<%@page import="common.DateUtil"%>
 <%@page import="common.AuthCheck"%>
 <%@page import="common.RoleUtil"%>
 <%@page import="common.Paging"%>
@@ -160,7 +160,6 @@
     }
     
  	// 실행 시간 출력 형식
-    SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
     
  	request.setAttribute("pageTitle", "사용자 활동 기록");
 %>    
@@ -263,7 +262,7 @@
                 <%=bean.getDescription() == null ? "-" : HtmlUtil.escape(bean.getDescription())%>
             </td>
 
-            <td><%=bean.getCreated_at() == null ? "-" : sdf.format(bean.getCreated_at())%></td>
+            <td><%=DateUtil.dateTime(bean.getCreated_at())%></td>
         </tr>
 
     <%

@@ -1,3 +1,4 @@
+<%@page import="common.DateUtil"%>
 <%@ page import="common.StorageUtil" %>
 <%@page import="user.dao.StorageManagerDAO"%>
 <%@page import="common.AuthCheck"%>
@@ -143,8 +144,8 @@
         <th>창고명</th>
         <th>상품 번호</th>
         <th>상품명</th>
-        <th>현재 재고</th>
-        <th>안전 재고</th>
+        <th class="num-cell">현재 재고 (켤레)</th>
+        <th class="num-cell">안전 재고 (켤레)</th>
         <th>재고 상태</th>
         <th>갱신 일시</th>
         <th>상세 조회</th>
@@ -169,26 +170,16 @@
 
     <tr>
         <td><%=ib.getStorage_id()%></td>
-        <td><span class="storage-label <%=StorageUtil.colorClass(ib.getStorage_id())%>"><%=HtmlUtil.escape(StorageUtil.label(ib.getStorage_name(), ib.getStorage_id()))%></span></td>
+        <td><span class="<%=isAdmin ? "storage-label " + StorageUtil.colorClass(ib.getStorage_id()) : ""%>"><%=HtmlUtil.escape(StorageUtil.label(ib.getStorage_name(), ib.getStorage_id()))%></span></td>
         <td><%=ib.getProduct_id()%></td>
         <td><%=HtmlUtil.escape(ib.getProduct_name())%></td>
-        <td><%=ib.getQuantity()%></td>
-        <td><%=ib.getSafety_stock()%></td>
+        <td class="num-cell"><%=String.format("%,d", ib.getQuantity())%></td>
+        <td class="num-cell"><%=String.format("%,d", ib.getSafety_stock())%></td>
         <td>
-<%
-            if(lowStock){
-%>
-                <span style="color:red;">부족</span>
-<%
-            }else{
-%>
-                정상
-<%
-            }
-%>
+<span class="badge <%=lowStock ? "no" : "ok"%>"><%=lowStock ? "부족" : "정상"%></span>
         </td>
 
-        <td><%=ib.getUpdated_at()%></td>
+        <td><%=DateUtil.dateTime(ib.getUpdated_at())%></td>
 
         <td>
             <a href="inventoryDetail.jsp?storage_id=<%=ib.getStorage_id()%>&amp;product_id=<%=ib.getProduct_id()%>">

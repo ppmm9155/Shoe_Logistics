@@ -76,21 +76,22 @@
         boolean hasHistory = pDao.hasTradeHistory(productId);
         boolean canManage = permission == 1 || permission == 2;
 %>
-<%@ include file="/common/top.jsp" %> 
+<%@ include file="/common/top.jsp" %>
+<div class="detail-container"> 
     <h2>신발 상품 상세정보</h2>
 
-    <div class="form-box">
-        <table border="1">
+    <div class="detail-section">
+        <table class="detail-table" border="1">
             <tbody>
                 <tr>
-                    <th style="width: 180px;">상품번호</th>
+                    <th>상품번호</th>
                     <td><%= p.getProduct_id() %></td>
-                    <th style="width: 180px;">상태</th>
+                    <th>상태</th>
                     <td>
                         <% if ("Y".equals(p.getStatus())) { %>
-                            <span class="badge ok">사용중 (Y)</span>
+                            <span class="badge ok">사용 중</span>
                         <% } else { %>
-                            <span class="badge no">비활성 (N)</span>
+                            <span class="badge no">비활성</span>
                         <% } %>
                     </td>
                 </tr>
@@ -98,7 +99,7 @@
                     <th>SKU 코드</th>
                     <td><strong><%= HtmlUtil.escape(p.getSku_code()) %></strong></td>
                     <th>공급업체</th>
-                    <td><span class="supplier-label <%=SupplierUtil.colorClass(p.getSupply_id())%>"><%=HtmlUtil.escape(SupplierUtil.label(supplyName, p.getSupply_id()))%></span></td>
+                    <td><span class="<%=permission != 2 ? "supplier-label " + SupplierUtil.colorClass(p.getSupply_id()) : ""%>"><%=HtmlUtil.escape(SupplierUtil.label(supplyName, p.getSupply_id()))%></span></td>
                 </tr>
                 <tr>
                     <th>브랜드</th>
@@ -133,7 +134,7 @@
             </tbody>
         </table>
 
-        <div style="display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px;">
+        <div class="detail-footer">
             <a href="productList.jsp" class="btn line">목록으로</a>
 
             <% if (canManage && "Y".equals(p.getStatus())) { %>
@@ -143,13 +144,14 @@
                     <form method="post" action="productDeactivatePro.jsp" style="display: inline;"
                           onsubmit="return confirm('이 상품을 비활성화(사용 중지)하시겠습니까?\n기존 발주·재고 이력은 유지되며 신규 발주만 제한됩니다.');">
                         <input type="hidden" name="product_id" value="<%= p.getProduct_id() %>">
-                        <button type="submit" class="btn line">비활성화</button>
+                        <button type="submit" class="btn danger">비활성화</button>
                     </form>
                 <% } %>
             <% } %>
         </div>
     </div>
-    <%@ include file="/common/bottom.jsp" %>
+    </div>
+<%@ include file="/common/bottom.jsp" %>
 <% } else { %>
 <script type="text/javascript">
     alert("<%=msg%>");

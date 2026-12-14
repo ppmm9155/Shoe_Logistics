@@ -1,3 +1,6 @@
+<%@page import="common.DateUtil"%>
+<%@page import="common.OrderStatusUtil"%>
+<%@page import="common.ShipmentStatusUtil"%>
 <%@ page import="common.StorageUtil" %>
 <%@page import="java.util.ArrayList"%>
 <%@page import="user.bean.StorageManagerBean"%>
@@ -114,7 +117,7 @@
         <th>발주 번호</th>
         <th>상품명</th>
         <th>창고명</th>
-        <th>발주 수량</th>
+        <th class="num-cell">발주 수량 (켤레)</th>
         <th>발주 상태</th>
         <th>배송 상태</th>
         <th>운송장 번호</th>
@@ -148,17 +151,17 @@
 
         <td><%=HtmlUtil.escape(rb.getProduct_name())%></td>
 
-        <td><span class="storage-label <%=StorageUtil.colorClass(rb.getStorage_id())%>"><%=HtmlUtil.escape(StorageUtil.label(rb.getStorage_name(), rb.getStorage_id()))%></span></td>
+        <td><span class="<%=isAdmin ? "storage-label " + StorageUtil.colorClass(rb.getStorage_id()) : ""%>"><%=HtmlUtil.escape(StorageUtil.label(rb.getStorage_name(), rb.getStorage_id()))%></span></td>
 
-        <td><%=rb.getOrder_quantity()%></td>
+        <td class="num-cell"><%=String.format("%,d", rb.getOrder_quantity())%></td>
 
-        <td><%=HtmlUtil.escape(rb.getOrder_status())%></td>
+        <td><%=HtmlUtil.escape(OrderStatusUtil.getStatusName(rb.getOrder_status()))%></td>
 
-        <td><%=HtmlUtil.escape(rb.getShipment_status())%></td>
+        <td><span class="badge <%= ShipmentStatusUtil.getStatusClass(rb.getShipment_status()) %>"><%=HtmlUtil.escape(ShipmentStatusUtil.getStatusName(rb.getShipment_status()))%></span></td>
 
         <td><%=HtmlUtil.escape(rb.getTracking_number())%></td>
 
-        <td><%=rb.getDelivered_at()%></td>
+        <td><%=DateUtil.dateTime(rb.getDelivered_at())%></td>
 
         <td>
             <a href="receiptDetail.jsp?po_id=<%=rb.getPo_id()%>">

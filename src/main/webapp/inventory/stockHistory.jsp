@@ -1,3 +1,4 @@
+<%@page import="common.DateUtil"%>
 <%@ page import="common.StorageUtil" %>
 <%@page import="common.AuthCheck"%>
 <%@page import="common.Paging"%>
@@ -326,7 +327,7 @@
         <th>창고명</th>
         <th>상품명</th>
         <th>입출고 유형</th>
-        <th>수량</th>
+        <th class="num-cell">수량 (켤레)</th>
         <th>발주 번호</th>
         <th>처리 담당자</th>
         <th>목적지</th>
@@ -352,9 +353,9 @@
 
             <td><%=sb.getIo_id()%></td>
 
-            <td><%=sb.getCreated_at()%></td>
+            <td><%=DateUtil.dateTime(sb.getCreated_at())%></td>
 
-            <td><span class="storage-label <%=StorageUtil.colorClass(sb.getStorage_id())%>"><%=HtmlUtil.escape(StorageUtil.label(sb.getStorage_name(), sb.getStorage_id()))%></span></td>
+            <td><span class="<%=isAdmin ? "storage-label " + StorageUtil.colorClass(sb.getStorage_id()) : ""%>"><%=HtmlUtil.escape(StorageUtil.label(sb.getStorage_name(), sb.getStorage_id()))%></span></td>
 
             <td><%=HtmlUtil.escape(sb.getProduct_name())%></td>
 
@@ -364,13 +365,13 @@
                 if("IN".equals(sb.getIo_type())){
 %>
 
-                    <span style="color:blue;">입고</span>
+                    <span class="badge shipping">입고</span>
 
 <%
                 }else{
 %>
 
-                    <span style="color:red;">출고</span>
+                    <span class="badge stock-out">출고</span>
 
 <%
                 }
@@ -378,7 +379,7 @@
 
             </td>
 
-            <td><%=sb.getQuantity()%></td>
+            <td class="num-cell"><%=String.format("%,d", sb.getQuantity())%></td>
 
             <td>
                 <%=sb.getPo_id() == null

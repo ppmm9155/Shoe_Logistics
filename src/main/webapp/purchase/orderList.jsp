@@ -1,10 +1,11 @@
+<%@page import="common.DateUtil"%>
+<%@page import="common.OrderStatusUtil"%>
 <%@ page import="common.SupplierUtil" %>
 <%@ page import="common.StorageUtil" %>
 <%@ page language="java" contentType="text/html; charset=UTF-8"
     pageEncoding="UTF-8"%>
 <%@ page import="java.util.ArrayList" %>
 <%@ page import="java.util.Map" %>
-<%@ page import="java.text.SimpleDateFormat" %>
 <%@ page import="common.AuthCheck" %>
 <%@ page import="common.Paging" %>
 <%@ page import="common.HtmlUtil" %>
@@ -239,7 +240,7 @@ if (msg == null) {
 <% if (permission == 1 && filterSupplier != null) { %>
 
     <h2>
-        <span class="supplier-label <%=SupplierUtil.colorClass(filterSupplier.getSupply_id())%>"><%=HtmlUtil.escape(SupplierUtil.label(filterSupplier.getSupply_name(), filterSupplier.getSupply_id()))%></span>
+        <%=HtmlUtil.escape(SupplierUtil.label(filterSupplier.getSupply_name(), filterSupplier.getSupply_id()))%>
         거래 이력
     </h2>
 
@@ -263,15 +264,15 @@ if (msg == null) {
     </a>
 
     <a href="<%=statusLinkPrefix%>REQUESTED" class="<%="REQUESTED".equals(status) ? "btn" : "btn line"%>">
-        요청 (<%=statusCounts.get("REQUESTED")%>)
+        <%=OrderStatusUtil.getStatusName("REQUESTED")%> (<%=statusCounts.get("REQUESTED")%>)
     </a>
 
     <a href="<%=statusLinkPrefix%>APPROVED" class="<%="APPROVED".equals(status) ? "btn" : "btn line"%>">
-        승인 (<%=statusCounts.get("APPROVED")%>)
+        <%=OrderStatusUtil.getStatusName("APPROVED")%> (<%=statusCounts.get("APPROVED")%>)
     </a>
 
     <a href="<%=statusLinkPrefix%>PREPARING" class="<%="PREPARING".equals(status) ? "btn" : "btn line"%>">
-        준비 (<%=statusCounts.get("PREPARING")%>)
+        <%=OrderStatusUtil.getStatusName("PREPARING")%> (<%=statusCounts.get("PREPARING")%>)
     </a>
 
     <% if("DELIVERY_PENDING".equals(status)){ %>
@@ -279,19 +280,19 @@ if (msg == null) {
     <% } %>
 
     <a href="<%=statusLinkPrefix%>SHIPPED" class="<%="SHIPPED".equals(status) ? "btn" : "btn line"%>">
-        발송 (<%=statusCounts.get("SHIPPED")%>)
+        <%=OrderStatusUtil.getStatusName("SHIPPED")%> (<%=statusCounts.get("SHIPPED")%>)
     </a>
 
     <a href="<%=statusLinkPrefix%>RECEIVED" class="<%="RECEIVED".equals(status) ? "btn" : "btn line"%>">
-        입고완료 (<%=statusCounts.get("RECEIVED")%>)
+        <%=OrderStatusUtil.getStatusName("RECEIVED")%> (<%=statusCounts.get("RECEIVED")%>)
     </a>
 
     <a href="<%=statusLinkPrefix%>REJECTED" class="<%="REJECTED".equals(status) ? "btn" : "btn line"%>">
-        반려/거절 (<%=statusCounts.get("REJECTED")%>)
+        <%=OrderStatusUtil.getStatusName("REJECTED")%> (<%=statusCounts.get("REJECTED")%>)
     </a>
 
     <a href="<%=statusLinkPrefix%>CANCELLED" class="<%="CANCELLED".equals(status) ? "btn" : "btn line"%>">
-        취소/종료 (<%=statusCounts.get("CANCELLED")%>)
+        <%=OrderStatusUtil.getStatusName("CANCELLED")%> (<%=statusCounts.get("CANCELLED")%>)
     </a>
 
 </div>
@@ -314,17 +315,17 @@ if (msg == null) {
 
         <option value="REQUESTED"
             <%="REQUESTED".equals(status) ? "selected" : ""%>>
-            발주 요청
+            <%=OrderStatusUtil.getStatusName("REQUESTED")%>
         </option>
 
         <option value="APPROVED"
             <%="APPROVED".equals(status) ? "selected" : ""%>>
-            승인
+            <%=OrderStatusUtil.getStatusName("APPROVED")%>
         </option>
 
         <option value="PREPARING"
             <%="PREPARING".equals(status) ? "selected" : ""%>>
-            상품 준비
+            <%=OrderStatusUtil.getStatusName("PREPARING")%>
         </option>
 
         <option value="DELIVERY_PENDING"
@@ -334,22 +335,22 @@ if (msg == null) {
 
         <option value="SHIPPED"
             <%="SHIPPED".equals(status) ? "selected" : ""%>>
-            발송
+            <%=OrderStatusUtil.getStatusName("SHIPPED")%>
         </option>
 
         <option value="RECEIVED"
             <%="RECEIVED".equals(status) ? "selected" : ""%>>
-            입고 완료
+            <%=OrderStatusUtil.getStatusName("RECEIVED")%>
         </option>
 
         <option value="REJECTED"
             <%="REJECTED".equals(status) ? "selected" : ""%>>
-            반려 / 공급 불가
+            <%=OrderStatusUtil.getStatusName("REJECTED")%>
         </option>
 
         <option value="CANCELLED"
             <%="CANCELLED".equals(status) ? "selected" : ""%>>
-            취소 / 종료
+            <%=OrderStatusUtil.getStatusName("CANCELLED")%>
         </option>
 
     </select>
@@ -417,8 +418,8 @@ if (msg == null) {
             <th>상품</th>
             <th>공급업체</th>
             <th>담당 창고</th>
-            <th>수량</th>
-            <th>발주 단가</th>
+            <th class="num-cell">수량 (켤레)</th>
+            <th class="num-cell">발주 단가</th>
             <th>요청일</th>
             <th>납품 예정일</th>
             <th>상태</th>
@@ -468,8 +469,7 @@ if (msg == null) {
 
             String requestedAt =
                 order.getRequested_at() != null
-                    ? new SimpleDateFormat("yyyy-MM-dd HH:mm")
-                        .format(order.getRequested_at())
+                    ? DateUtil.dateTime(order.getRequested_at())
                     : "-";
 
             String expectedAt = "미정";
@@ -510,18 +510,18 @@ if (msg == null) {
             </td>
 
             <td>
-                <span class="supplier-label <%=SupplierUtil.colorClass(order.getSupply_id())%>"><%=HtmlUtil.escape(SupplierUtil.label(supplierName, order.getSupply_id()))%></span>
+                <span class="<%=permission == 3 ? "supplier-label " + SupplierUtil.colorClass(order.getSupply_id()) : ""%>"><%=HtmlUtil.escape(SupplierUtil.label(supplierName, order.getSupply_id()))%></span>
             </td>
 
             <td>
-                <span class="storage-label <%=StorageUtil.colorClass(order.getStorage_id())%>"><%=HtmlUtil.escape(StorageUtil.label(storageName, order.getStorage_id()))%></span>
+                <span class="<%=permission != 3 ? "storage-label " + StorageUtil.colorClass(order.getStorage_id()) : ""%>"><%=HtmlUtil.escape(StorageUtil.label(storageName, order.getStorage_id()))%></span>
             </td>
 
-            <td>
-                <%=order.getOrder_quantity()%>
+            <td class="num-cell">
+                <%=String.format("%,d", order.getOrder_quantity())%>
             </td>
 
-            <td>
+            <td class="num-cell">
                 <%=order.getOrder_unit_price() != null
                     ? String.format("%,d원", order.getOrder_unit_price())
                     : "미정"%>
@@ -540,7 +540,7 @@ if (msg == null) {
             </td>
 
             <td>
-                <%=HtmlUtil.escape(order.getOrder_status())%>
+                <span class="badge <%=OrderStatusUtil.getStatusClass(order.getOrder_status())%>"><%=HtmlUtil.escape(OrderStatusUtil.getStatusName(order.getOrder_status()))%></span>
             </td>
         </tr>
     <%

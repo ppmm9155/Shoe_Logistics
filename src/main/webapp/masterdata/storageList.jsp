@@ -128,8 +128,7 @@
             </td>
 
             <td>
-                <%= "Y".equals(bean.getStatus())
-                    ? "운영 중" : "운영 중지" %>
+                <span class="badge <%="Y".equals(bean.getStatus()) ? "ok" : "no"%>"><%="Y".equals(bean.getStatus()) ? "운영 중" : "운영 중지"%></span>
             </td>
 
         </tr>

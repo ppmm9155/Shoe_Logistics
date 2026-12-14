@@ -1,8 +1,9 @@
+<%@page import="common.DateUtil"%>
+<%@page import="common.OrderStatusUtil"%>
 <%@ page import="common.SupplierUtil" %>
 <%@ page import="common.StorageUtil" %>
 <%@ page language="java" contentType="text/html; charset=UTF-8"
 	pageEncoding="UTF-8"%>
-<%@ page import="java.text.SimpleDateFormat"%>
 <%@ page import="common.AuthCheck"%>
 <%@ page import="common.HtmlUtil"%>
 <%@ page import="purchase.bean.PurchaseOrderBean"%>
@@ -114,15 +115,16 @@ if(msg == null) {
         ("APPROVED".equals(status) || "PREPARING".equals(status) || "SHIPPED".equals(status));
 %>
 <%@ include file="/common/top.jsp" %>
+<div class="detail-container">
 	<h2>발주 상세정보</h2>
-	<div class="form-box">
-		<table border="1" width="100%">
+	<div class="detail-section">
+		<table class="detail-table" border="1">
 			<tbody>
 				<tr>
 					<th>발주번호</th>
 					<td><%=order.getPo_id()%></td>
 					<th>발주 상태</th>
-					<td><strong><%=HtmlUtil.escape(status)%></strong></td>
+					<td><span class="badge <%=OrderStatusUtil.getStatusClass(status)%>"><%=HtmlUtil.escape(OrderStatusUtil.getStatusName(status))%></span></td>
 				</tr>
 				<tr>
 					<th>상품명</th>
@@ -138,13 +140,13 @@ if(msg == null) {
 				</tr>
 				<tr>
 					<th>공급업체</th>
-					<td><span class="supplier-label <%=SupplierUtil.colorClass(order.getSupply_id())%>"><%=HtmlUtil.escape(SupplierUtil.label(supplier != null ? supplier.getSupply_name() : "공급업체", order.getSupply_id()))%></span></td>
+					<td><span class="<%=permission == 3 ? "supplier-label " + SupplierUtil.colorClass(order.getSupply_id()) : ""%>"><%=HtmlUtil.escape(SupplierUtil.label(supplier != null ? supplier.getSupply_name() : "공급업체", order.getSupply_id()))%></span></td>
 					<th>담당 창고</th>
-					<td><span class="storage-label <%=StorageUtil.colorClass(order.getStorage_id())%>"><%=HtmlUtil.escape(StorageUtil.label(storage != null ? storage.getStorage_name() : "창고", order.getStorage_id()))%></span></td>
+					<td><span class="<%=permission != 3 ? "storage-label " + StorageUtil.colorClass(order.getStorage_id()) : ""%>"><%=HtmlUtil.escape(StorageUtil.label(storage != null ? storage.getStorage_name() : "창고", order.getStorage_id()))%></span></td>
 				</tr>
 				<tr>
 					<th>발주 수량</th>
-					<td><%=order.getOrder_quantity()%></td>
+					<td><%=String.format("%,d", order.getOrder_quantity())%>켤레</td>
 					<th>발주 당시 단가</th>
 					<td><%=order.getOrder_unit_price() != null ? String.format("%,d원", order.getOrder_unit_price()) : "미정"%></td>
 				</tr>
@@ -152,17 +154,17 @@ if(msg == null) {
 					<th>요청자</th>
 					<td><%=HtmlUtil.escape(order.getRequest_user_id())%></td>
 					<th>요청일</th>
-					<td><%=order.getRequested_at() != null ? new SimpleDateFormat("yyyy-MM-dd HH:mm").format(order.getRequested_at()) : "-"%></td>
+					<td><%=DateUtil.dateTime(order.getRequested_at())%></td>
 				</tr>
 				<tr>
 					<th>승인자</th>
 					<td><%=order.getApprove_user_id() != null ? HtmlUtil.escape(order.getApprove_user_id()) : "-"%></td>
 					<th>승인일</th>
-					<td><%=order.getApproved_at() != null ? new SimpleDateFormat("yyyy-MM-dd HH:mm").format(order.getApproved_at()) : "-"%></td>
+					<td><%=DateUtil.dateTime(order.getApproved_at())%></td>
 				</tr>
 				<tr>
 					<th>납품 예정일</th>
-					<td colspan="3"><%=order.getExpected_at() != null ? new SimpleDateFormat("yyyy-MM-dd").format(order.getExpected_at()) : "미정"%></td>
+					<td colspan="3"><%=order.getExpected_at() != null ? DateUtil.date(order.getExpected_at()) : "미정"%></td>
 				</tr>
 				<tr>
 					<th>처리 사유</th>
@@ -172,7 +174,7 @@ if(msg == null) {
 		</table>
 	</div>
 
-	<h3>발주 업무 처리</h3>
+	<h3 class="action-section">발주 업무 처리</h3>
 
 	<% if(canEditQuantity) { %>
 	<p>
@@ -183,78 +185,78 @@ if(msg == null) {
 	<% } %>
 
 	<% if(canApprove) { %>
-	<form method="post" action="orderStatusPro.jsp" class="form-box">
+	<form method="post" action="orderStatusPro.jsp" class="action-form">
 		<input type="hidden" name="action" value="APPROVE">
 		<input type="hidden" name="po_id" value="<%=order.getPo_id()%>">
 		<label>납품 예정일 *</label>
 		<input type="date" name="expected_at" required>
-		<button type="submit" class="btn">발주 승인</button>
+		<div class="action-buttons"><button type="submit" class="btn">발주 승인</button></div>
 	</form>
 
-	<form method="post" action="orderStatusPro.jsp" class="form-box">
+	<form method="post" action="orderStatusPro.jsp" class="action-form">
 		<input type="hidden" name="action" value="REJECT">
 		<input type="hidden" name="po_id" value="<%=order.getPo_id()%>">
 		<label>반려 사유 *</label>
-		<textarea name="decision_reason" rows="3" maxlength="500" required></textarea>
-		<button type="submit" class="btn line">발주 반려</button>
+		<textarea name="decision_reason" rows="3" maxlength="500" required placeholder="처리 사유를 입력하세요."></textarea>
+		<div class="action-buttons"><button type="submit" class="btn danger">발주 반려</button></div>
 	</form>
 	<% } %>
 	
 	<% if(canPrepare) { %>
-	<form method="post" action="orderStatusPro.jsp" class="form-box">
+	<form method="post" action="orderStatusPro.jsp" class="action-form">
 		<input type="hidden" name="action" value="PREPARE">
 		<input type="hidden" name="po_id" value="<%=order.getPo_id()%>">
 		<p>해당 발주 상품의 준비를 시작할 수 있습니다.</p>
-		<button type="submit" class="btn">상품 준비 시작</button>
+		<div class="action-buttons"><button type="submit" class="btn">상품 준비 시작</button></div>
 	</form>
 	<% } %>
 
 	<% if(canSupplierReject) { %>
-	<form method="post" action="orderStatusPro.jsp" class="form-box">
+	<form method="post" action="orderStatusPro.jsp" class="action-form">
 		<input type="hidden" name="action" value="SUPPLIER_REJECT">
 		<input type="hidden" name="po_id" value="<%=order.getPo_id()%>">
 		<label>공급 불가 사유 *</label>
-		<textarea name="decision_reason" rows="3" maxlength="500" required></textarea>
-		<button type="submit" class="btn line">공급 불가 거절</button>
+		<textarea name="decision_reason" rows="3" maxlength="500" required placeholder="처리 사유를 입력하세요."></textarea>
+		<div class="action-buttons"><button type="submit" class="btn danger">공급 불가 거절</button></div>
 	</form>
 	<% } else if(permission == 2 && ("APPROVED".equals(status) || "PREPARING".equals(status)) && (hasActiveShipment || hasShippedHistory)) { %>
-	<p class="form-box">유효 배송 또는 발송 이력이 있어 공급 불가 거절을 할 수 없습니다.</p>
+	<p class="detail-notice">유효 배송 또는 발송 이력이 있어 공급 불가 거절을 할 수 없습니다.</p>
 	<% } %>
 
 	<% if(canUpdateExpected) { %>
-	<form method="post" action="orderStatusPro.jsp" class="form-box">
+	<form method="post" action="orderStatusPro.jsp" class="action-form">
 		<input type="hidden" name="action" value="UPDATE_EXPECTED">
 		<input type="hidden" name="po_id" value="<%=order.getPo_id()%>">
 		<label>변경할 납품 예정일 *</label>
 		<input type="date" name="expected_at"
-			value="<%=order.getExpected_at() != null ? new SimpleDateFormat("yyyy-MM-dd").format(order.getExpected_at()) : ""%>"
+			value="<%=order.getExpected_at() != null ? DateUtil.date(order.getExpected_at()) : ""%>"
 			required>
-		<button type="submit" class="btn">납품 예정일 변경</button>
+		<div class="action-buttons"><button type="submit" class="btn">납품 예정일 변경</button></div>
 	</form>
 	<% } %>
 
 	<% if(canCancel) { %>
-	<form method="post" action="orderStatusPro.jsp" class="form-box">
+	<form method="post" action="orderStatusPro.jsp" class="action-form">
 		<input type="hidden" name="action" value="CANCEL">
 		<input type="hidden" name="po_id" value="<%=order.getPo_id()%>">
 		<label>발주 취소 사유 (발송 전) *</label>
-		<textarea name="decision_reason" rows="3" maxlength="500" required></textarea>
-		<button type="submit" class="btn line">발주 취소</button>
+		<textarea name="decision_reason" rows="3" maxlength="500" required placeholder="처리 사유를 입력하세요."></textarea>
+		<div class="action-buttons"><button type="submit" class="btn danger">발주 취소</button></div>
 	</form>
 	<% } else if(permission == 1 && ("REQUESTED".equals(status) || "APPROVED".equals(status) || "PREPARING".equals(status)) && hasActiveShipment) { %>
-	<p class="form-box">유효 배송 또는 발송 이력이 있어 발송 전 발주 취소를 할 수 없습니다.</p>
+	<p class="detail-notice">유효 배송 또는 발송 이력이 있어 발송 전 발주 취소를 할 수 없습니다.</p>
 	<% } %>
 
 	<% if(canClose) { %>
-	<form method="post" action="orderStatusPro.jsp" class="form-box">
+	<form method="post" action="orderStatusPro.jsp" class="action-form">
 		<input type="hidden" name="action" value="CLOSE">
 		<input type="hidden" name="po_id" value="<%=order.getPo_id()%>">
 		<label>발주 종료 사유 (발송 후) *</label>
-		<textarea name="decision_reason" rows="3" maxlength="500" required></textarea>
-		<button type="submit" class="btn line">발주 종료</button>
+		<textarea name="decision_reason" rows="3" maxlength="500" required placeholder="처리 사유를 입력하세요."></textarea>
+		<div class="action-buttons"><button type="submit" class="btn danger">발주 종료</button></div>
 	</form>
 	<% } else if(permission == 1 && ("SHIPPED".equals(status) || ("PREPARING".equals(status) && hasShippedHistory))) { %>
-	<p class="form-box">
+	<p class="detail-notice">
 		발송 후 발주 종료는 <strong>기존 배송이 모두 취소(CANCELLED)</strong>되고 <strong>미해결 업무 문제가 없을 때</strong>만 가능합니다.
 	</p>
 	<% } %>
@@ -268,6 +270,7 @@ if(msg == null) {
 	<p>
 		<a href="orderList.jsp" class="btn line">발주 목록</a>
 	</p>
+</div>
 <%@ include file="/common/bottom.jsp" %>
 <%
 } else {

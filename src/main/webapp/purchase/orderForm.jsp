@@ -144,7 +144,7 @@ function checkOrderForm() {
         <label>요청 창고</label>
 
         <input type="text"
-               class="storage-label <%=StorageUtil.colorClass(storage.getStorage_id())%>"
+               
                value="<%=HtmlUtil.escape(StorageUtil.label(storage.getStorage_name(), storage.getStorage_id()))%>"
                readonly>
 

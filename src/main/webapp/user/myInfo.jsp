@@ -1,3 +1,5 @@
+<%@page import="common.DateUtil"%>
+<%@page import="common.RoleUtil"%>
 <%@ page import="common.SupplierUtil" %>
 <%@ page import="common.StorageUtil" %>
 <%@page import="common.AuthCheck"%>
@@ -97,9 +99,11 @@
     }
 %>
 <%@ include file="/common/top.jsp" %>
-<h2>사용자 상세정보</h2>
+<div class="detail-container">
+<h2>내 정보</h2>
 
-<table border="1" cellpadding="10" cellspacing="0">
+<section class="detail-section">
+<table class="detail-table" border="1">
 
     <tr>
         <th>아이디</th>
@@ -123,40 +127,30 @@
 
     <tr>
         <th>권한</th>
-        <td><%=permissionName%></td>
+        <td><span class="role-label <%=RoleUtil.roleClass(ub.getPermission())%>"><%=RoleUtil.roleName(ub.getPermission())%></span></td>
     </tr>
 
     <tr>
         <th>소속</th>
-        <td><span class="<%=affiliationStorageId > 0 ? "storage-label " + StorageUtil.colorClass(affiliationStorageId) : (affiliationSupplyId > 0 ? "supplier-label " + SupplierUtil.colorClass(affiliationSupplyId) : "")%>"><%=HtmlUtil.escape(affiliation)%></span></td>
+        <td><%=HtmlUtil.escape(affiliation)%></td>
     </tr>
 
     <tr>
         <th>계정 상태</th>
-        <td><%=statusName%></td>
+        <td><span class="badge <%="Y".equals(ub.getStatus()) ? "ok" : "no"%>"><%="Y".equals(ub.getStatus()) ? "활성" : "비활성"%></span></td>
     </tr>
 
     <tr>
         <th>가입일</th>
-        <td><%=ub.getCreated_at()%></td>
-    </tr>
-	    <tr>
-        <td colspan="2" style="text-align:center;">
-			<input type="button" value="정보 수정" onclick="location.href='myInfoUpdate.jsp'">
-            <% if(ub.getPermission()==1){ %>
-
-                <input type="button" value="홈으로"
-                    onclick="location.href='../common/adminMenu.jsp'">
-
-            <% }else{ %>
-
-                <input type="button" value="홈으로"
-                    onclick="location.href='../common/dashboard.jsp'">
-
-            <% } %>
-
-        </td>
+        <td><%=DateUtil.dateTime(ub.getCreated_at())%></td>
     </tr>
 </table>
+<div class="detail-footer">
+			<input type="button" class="btn" value="정보 수정" onclick="location.href='myInfoUpdate.jsp'">
+            <input type="button" class="btn line" value="홈으로"
+                onclick="location.href='../common/dashboard.jsp'">
 
+</div>
+</section>
+</div>
 <%@ include file="/common/bottom.jsp" %>

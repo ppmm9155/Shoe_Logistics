@@ -36,10 +36,15 @@
  table { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid #d9dee5; }
  th, td { padding: 10px 12px; border-bottom: 1px solid #eee; text-align: left; font-size: 13px; }
  th { background: #f7f9fc; color: #555; font-weight: bold; }
- .badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 12px; background: #eef2f7; color: #555; }
- .badge.ok { background: #e3f4e8; color: #2e7d4f; }
- .badge.wait { background: #fff4dc; color: #a06a00; }
- .badge.no { background: #fdecec; color: #c0392b; }
+ .badge { display: inline-block; padding: 3px 8px; border-radius: 4px; font-size: 13px; font-weight: 600; background: #eef2f7; color: #555; }
+ .badge.ok { background: #248047; color: #fff; }
+ .badge.wait { background: #ffe082; color: #694500; }
+ .badge.no { background: #c0392b; color: #fff; }
+ .badge.shipping { background: #2563b5; color: #fff; }
+ .badge.cancelled { background: #68717d; color: #fff; }
+ .badge.approved { background: #7950b2; color: #fff; }
+ .badge.preparing { background: #b45309; color: #fff; }
+ .badge.stock-out { background: #b45309; color: #fff; }
  .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 22px; }
  .card { background: #fff; border: 1px solid #d9dee5; border-radius: 6px; padding: 18px; }
  .card .t { font-size: 12px; color: #888; }
@@ -169,28 +174,76 @@ input[type="submit"], input[type="button"], input[type="reset"] { cursor: pointe
 }
 
 /* ===== 권한별 표시 ===== */
-.role-label { display: inline-block; padding: 3px 8px; border-radius: 4px; font-size: 12px; font-weight: bold; }
+.role-label { display: inline-block; padding: 3px 8px; border-radius: 4px; font-size: 13px; font-weight: 600; }
 .role-admin { background: #eee5fa; color: #7040a0; }
 .role-supplier { background: #e2f3e8; color: #26734a; }
 .role-storage { background: #e6eefa; color: #2f5d9f; }
 .role-unknown { background: #eef0f3; color: #555; }
 
 /* ===== 창고별 식별 ===== */
-.storage-label { display: inline-block; padding: 3px 8px; border-radius: 4px; font-weight: bold; font-size: 12px; }
-.storage-color-1 { background: #e6eefa; color: #2f5d9f; }
-.storage-color-2 { background: #e2f3e8; color: #26734a; }
-.storage-color-3 { background: #eee5fa; color: #7040a0; }
-.storage-color-4 { background: #fff0dc; color: #935d12; }
-.storage-color-5 { background: #dff2f1; color: #176c70; }
-.storage-color-6 { background: #f5e5ee; color: #97466d; }
-.storage-unknown { background: #eef0f3; color: #555; }
+.storage-color-1 { --org-color: #2563b5; color: #2f5d9f; }
+.storage-color-2 { --org-color: #248047; color: #26734a; }
+.storage-color-3 { --org-color: #7950b2; color: #7040a0; }
+.storage-color-4 { --org-color: #b45309; color: #935d12; }
+.storage-color-5 { --org-color: #087f8c; color: #176c70; }
+.storage-color-6 { --org-color: #be185d; color: #97466d; }
+.storage-unknown { --org-color: #68717d; color: #555; }
 
 /* ===== 공급업체별 식별 ===== */
-.supplier-label { display: inline-block; padding: 3px 8px; border-radius: 4px; font-weight: bold; font-size: 12px; }
-.supplier-color-1 { background: #fff0dc; color: #935d12; }
-.supplier-color-2 { background: #dff2f1; color: #176c70; }
-.supplier-color-3 { background: #f5e5ee; color: #97466d; }
-.supplier-color-4 { background: #eee5fa; color: #7040a0; }
-.supplier-color-5 { background: #e6eefa; color: #2f5d9f; }
-.supplier-color-6 { background: #e2f3e8; color: #26734a; }
-.supplier-unknown { background: #eef0f3; color: #555; }
+.supplier-color-1 { --org-color: #b45309; color: #935d12; }
+.supplier-color-2 { --org-color: #087f8c; color: #176c70; }
+.supplier-color-3 { --org-color: #be185d; color: #97466d; }
+.supplier-color-4 { --org-color: #7950b2; color: #7040a0; }
+.supplier-color-5 { --org-color: #2563b5; color: #2f5d9f; }
+.supplier-color-6 { --org-color: #248047; color: #26734a; }
+.supplier-unknown { --org-color: #68717d; color: #555; }
+
+/* ===== 소속 식별 표시 ===== */
+.storage-label, .supplier-label {
+    display: inline-block;
+    padding: 3px 8px;
+    border-left: 4px solid var(--org-color, #68717d);
+    border-radius: 2px;
+    background: transparent;
+    color: #333;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+/* ===== 수량 및 금액 표시 ===== */
+th.num-cell, td.num-cell { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* ===== 주의가 필요한 업무 처리 버튼 ===== */
+.btn.danger { background: #fff; border-color: #c0392b; color: #c0392b; }
+.btn.danger:hover { background: #fdecec; }
+
+/* ===== 상세 화면 공통 레이아웃 ===== */
+.detail-container { width: 100%; max-width: 1200px; }
+.detail-container h2 { margin: 0 0 18px; }
+.detail-container h3 { font-size: 16px; margin: 0 0 12px; }
+.detail-section { background: #fff; border: 1px solid #d9dee5; border-radius: 6px; padding: 20px; margin-bottom: 16px; min-width: 0; overflow-x: auto; }
+.detail-section > h3 { border-left: 3px solid #2f5d9f; padding-left: 8px; }
+.detail-table { width: 100%; table-layout: fixed; }
+.detail-table th { width: 20%; vertical-align: top; }
+.detail-table td { vertical-align: top; overflow-wrap: anywhere; }
+.detail-table th, .detail-table td { padding: 10px 12px; }
+.detail-history { overflow-wrap: anywhere; }
+.action-section { margin: 20px 0 16px; }
+.action-form { background: #fff; border: 1px solid #d9dee5; border-radius: 6px; padding: 20px; margin: 0 0 16px; min-width: 0; }
+.action-form > label { display: block; margin-bottom: 8px; font-size: 13px; font-weight: 600; }
+.action-form textarea, .action-form input:not([type="hidden"]):not([type="submit"]):not([type="button"]):not([type="reset"]), .action-form select { border: 1px solid #ccc; border-radius: 4px; padding: 8px 10px; max-width: 100%; }
+.action-form textarea { display: block; width: 100%; min-height: 80px; resize: vertical; }
+.action-form input[type="date"] { width: 240px; }
+.action-form table { margin-bottom: 12px; }
+.action-buttons { display: flex; justify-content: flex-end; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.detail-footer { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 16px; }
+.detail-footer form { margin: 0; }
+.detail-container .form-box { max-width: 100%; }
+.detail-notice { padding: 12px 16px; margin: 0 0 16px; border: 1px solid #d9dee5; border-radius: 4px; background: #fff; overflow-wrap: anywhere; }
+@media (max-width: 760px) {
+    .detail-section, .action-form { padding: 14px; }
+    .detail-table { table-layout: auto; }
+    .detail-table th { width: auto; }
+    .detail-table th, .detail-table td { padding: 8px; }
+    .action-form input[type="date"] { width: 100%; }
+}

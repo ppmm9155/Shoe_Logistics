@@ -198,8 +198,6 @@
     .stat-table th, .stat-table td { border: 1px solid #ddd; padding: 9px 10px; text-align: center; }
     .stat-table th { background: #f1f3f5; }
     .stat-table td.left { text-align: left; }
-    .badge-low { background: #ffe3e3; color: #c92a2a; padding: 2px 7px; border-radius: 4px; font-weight: bold; font-size: 12px; }
-    .badge-ok { background: #ebfbee; color: #2b8a3e; padding: 2px 7px; border-radius: 4px; font-size: 12px; }
     @media (max-width: 900px) {
         .stat-summary-grid { grid-template-columns: repeat(2, 1fr); }
     }
@@ -386,8 +384,8 @@
         <thead>
             <tr>
                 <th>일자</th>
-                <th>입고 수량</th>
-                <th>출고 수량</th>
+                <th>입고 수량 (켤레)</th>
+                <th>출고 수량 (켤레)</th>
                 <th>순변동 (입고 - 출고)</th>
             </tr>
         </thead>
@@ -422,10 +420,10 @@
                 <th>상품명</th>
                 <th>사이즈</th>
                 <th>색상</th>
-                <th>입고(건/수량)</th>
-                <th>출고(건/수량)</th>
-                <th>현재 재고</th>
-                <th>안전 재고</th>
+                <th>입고(건/켤레)</th>
+                <th>출고(건/켤레)</th>
+                <th>현재 재고 (켤레)</th>
+                <th>안전 재고 (켤레)</th>
                 <th>재고 상태</th>
             </tr>
         </thead>
@@ -451,9 +449,9 @@
                     <td><%= String.format("%,d", safetyQty) %></td>
                     <td>
                         <% if (isLow) { %>
-                            <span class="badge-low">부족</span>
+                            <span class="badge no">부족</span>
                         <% } else { %>
-                            <span class="badge-ok">정상</span>
+                            <span class="badge ok">정상</span>
                         <% } %>
                     </td>
                 </tr>

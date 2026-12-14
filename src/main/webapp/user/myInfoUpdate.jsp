@@ -1,3 +1,5 @@
+<%@page import="common.DateUtil"%>
+<%@page import="common.RoleUtil"%>
 <%@ page import="common.SupplierUtil" %>
 <%@ page import="common.StorageUtil" %>
 <%@page import="common.HtmlUtil"%>
@@ -147,34 +149,34 @@
 
     <tr>
         <th>권한</th>
-        <td><%=permissionName%></td>
+        <td><span class="role-label <%=RoleUtil.roleClass(ub.getPermission())%>"><%=RoleUtil.roleName(ub.getPermission())%></span></td>
     </tr>
 
     <tr>
         <th>소속</th>
         <td>
-           <span class="<%=affiliationStorageId > 0 ? "storage-label " + StorageUtil.colorClass(affiliationStorageId) : (affiliationSupplyId > 0 ? "supplier-label " + SupplierUtil.colorClass(affiliationSupplyId) : "")%>"><%=HtmlUtil.escape(affiliationName)%></span>
+           <%=HtmlUtil.escape(affiliationName)%>
         </td>
     </tr>
 
     <tr>
         <th>계정 상태</th>
-        <td><%=statusName%></td>
+        <td><span class="badge <%="Y".equals(ub.getStatus()) ? "ok" : "no"%>"><%="Y".equals(ub.getStatus()) ? "활성" : "비활성"%></span></td>
     </tr>
 
     <tr>
         <th>가입일</th>
-        <td><%=ub.getCreated_at()%></td>
+        <td><%=DateUtil.dateTime(ub.getCreated_at())%></td>
     </tr>
 
     <tr>
         <td colspan="2" style="text-align:center;">
 
-            <input type="submit" value="정보 수정">
+            <input type="submit" class="btn" value="정보 수정">
 
-            <input type="reset" value="초기화">
+            <input type="reset" class="btn line" value="초기화">
 
-            <input type="button" value="취소"
+            <input type="button" class="btn line" value="취소"
                 onclick="location.href='myInfo.jsp'">
 
         </td>

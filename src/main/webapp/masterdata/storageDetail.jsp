@@ -1,10 +1,10 @@
+<%@page import="common.DateUtil"%>
 <%@ page import="common.StorageUtil" %>
 <%@page import="common.AuthCheck"%>
 <%@page import="common.HtmlUtil"%>
 <%@page import="inventory.bean.InventoryBean"%>
 <%@page import="inventory.dao.InventoryDAO"%>
 <%@page import="java.util.ArrayList"%>
-<%@page import="java.text.SimpleDateFormat"%>
 <%@page import="masterdata.bean.StorageBean"%>
 <%@page import="masterdata.dao.StorageDAO"%>
 <%@page import="user.dao.StorageManagerDAO"%>
@@ -50,12 +50,13 @@
 	InventoryDAO invendao = InventoryDAO.getInstance();
 	ArrayList<InventoryBean> lists = invendao.selectInvenByStorage(storage_id);
 
-	SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm");
 %>
 <%@ include file="/common/top.jsp" %>
-<h2><span class="storage-label <%=StorageUtil.colorClass(storage.getStorage_id())%>"><%=HtmlUtil.escape(StorageUtil.label(storage.getStorage_name(), storage.getStorage_id()))%></span> 상세보기</h2>
+<div class="detail-container">
+<h2><%=HtmlUtil.escape(StorageUtil.label(storage.getStorage_name(), storage.getStorage_id()))%> 상세보기</h2>
 
-<table border="1" width="100%">
+<section class="detail-section">
+<table class="detail-table" border="1">
     <tr>
         <th>창고 번호</th>
         <td><%=storage.getStorage_id()%></td>
@@ -63,7 +64,7 @@
 
     <tr>
         <th>창고 이름</th>
-        <td><span class="storage-label <%=StorageUtil.colorClass(storage.getStorage_id())%>"><%=HtmlUtil.escape(StorageUtil.label(storage.getStorage_name(), storage.getStorage_id()))%></span></td>
+        <td><%=HtmlUtil.escape(StorageUtil.label(storage.getStorage_name(), storage.getStorage_id()))%></td>
     </tr>
 
     <tr>
@@ -79,12 +80,12 @@
     <tr>
         <th>운영 상태</th>
         <td>
-            <%= "Y".equals(storage.getStatus()) ? "운영 중" : "운영 중지" %>
+            <span class="badge <%="Y".equals(storage.getStatus()) ? "ok" : "no"%>"><%="Y".equals(storage.getStatus()) ? "운영 중" : "운영 중지"%></span>
         </td>
     </tr>
 </table>
 
-<div style="display:flex; gap:8px; margin:15px 0;">
+<div class="detail-footer">
 
     <% if("Y".equals(storage.getStatus())) { %>
 
@@ -101,7 +102,7 @@
                    name="storage_id"
                    value="<%=storage.getStorage_id()%>">
 
-            <button type="submit" class="btn line">
+            <button type="submit" class="btn danger">
                 창고 비활성화
             </button>
         </form>
@@ -113,8 +114,11 @@
     </a>
 </div>
 
+</section>
+<section class="detail-section">
+<h3>창고 재고 정보</h3>
 <form name="storage_detail">
-	<table border="1">
+	<table class="detail-history" border="1">
 		<tr>
 			<td>창고 담당자</td>
 			<td colspan="4"><%=HtmlUtil.escape(managers)%></td>
@@ -123,8 +127,8 @@
 		<tr>
 			<th>상품번호</th>
 			<th>상품명</th>
-			<th>재고수량</th>
-			<th>안전재고</th>
+			<th class="num-cell">재고수량 (켤레)</th>
+			<th class="num-cell">안전재고 (켤레)</th>
 			<th>최종수정일</th>
 		</tr>
 
@@ -143,13 +147,12 @@
 			<tr>
 			    <td><%=invenbean.getProduct_id()%></td>
 			    <td><%=HtmlUtil.escape(invenbean.getProduct_name())%></td>
-			    <td <%= lowStock ? "style='color:red; font-weight:bold;'" : "" %>>
-			        <%=invenbean.getQuantity()%>
+			    <td class="num-cell" <%= lowStock ? "style='color:red; font-weight:bold;'" : "" %>>
+			        <%=String.format("%,d", invenbean.getQuantity())%>
 			    </td>
-		<td><%=invenbean.getSafety_stock()%></td>
+		<td class="num-cell"><%=String.format("%,d", invenbean.getSafety_stock())%></td>
 		<td>
-			<%=invenbean.getUpdated_at() != null ?
-			sdf.format(invenbean.getUpdated_at()) : "-"%>
+			<%=DateUtil.dateTime(invenbean.getUpdated_at())%>
 		</td>
 	</tr>
 	<%
@@ -158,4 +161,6 @@
 	%>
 	</table>
 </form>
+</section>
+</div>
 <%@ include file="/common/bottom.jsp" %>

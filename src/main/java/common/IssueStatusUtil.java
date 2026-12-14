@@ -29,6 +29,21 @@ public class IssueStatusUtil {
 		}
 	}
 
+	// 업무 문제 상태별 색상
+	public static String statusClass(String status) {
+
+		if(status == null){
+			return "";
+		}
+
+		switch(status){
+			case "OPEN": return "no";
+			case "IN_PROGRESS": return "wait";
+			case "RESOLVED": return "ok";
+			default: return "";
+		}
+	}//statusClass
+
 	// 유형별 처리 담당 안내
 	public static String ownerName(String type) {
 		if (type == null) return "-";

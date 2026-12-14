@@ -152,7 +152,7 @@
         </tr>
         <tr>
             <th>현재 소속</th>
-            <td><span class="<%=affiliationStorageId > 0 ? "storage-label " + StorageUtil.colorClass(affiliationStorageId) : (affiliationSupplyId > 0 ? "supplier-label " + SupplierUtil.colorClass(affiliationSupplyId) : "")%>"><%=HtmlUtil.escape(affiliationName)%></span></td>
+            <td><%=HtmlUtil.escape(affiliationName)%></td>
         </tr>
         <tr>
             <th>변경할 권한</th>

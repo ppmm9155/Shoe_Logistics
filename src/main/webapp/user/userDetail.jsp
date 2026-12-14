@@ -1,3 +1,5 @@
+<%@page import="common.DateUtil"%>
+<%@page import="common.RoleUtil"%>
 <%@ page import="common.SupplierUtil" %>
 <%@ page import="common.StorageUtil" %>
 <%@page import="common.AuthCheck"%>
@@ -109,9 +111,11 @@
     }
 %>
 <%@ include file="/common/top.jsp" %>
+<div class="detail-container">
 <h2>사용자 상세정보</h2>
 
-<table border="1" cellpadding="10" cellspacing="0">
+<section class="detail-section">
+<table class="detail-table" border="1">
 
     <tr>
         <th>아이디</th>
@@ -135,33 +139,31 @@
 
     <tr>
         <th>권한</th>
-        <td><%=permissionName%></td>
+        <td><span class="role-label <%=RoleUtil.roleClass(ub.getPermission())%>"><%=RoleUtil.roleName(ub.getPermission())%></span></td>
     </tr>
 
     <tr>
         <th>소속</th>
-        <td><span class="<%=affiliationStorageId > 0 ? "storage-label " + StorageUtil.colorClass(affiliationStorageId) : (affiliationSupplyId > 0 ? "supplier-label " + SupplierUtil.colorClass(affiliationSupplyId) : "")%>"><%=HtmlUtil.escape(affiliation)%></span></td>
+        <td><%=HtmlUtil.escape(affiliation)%></td>
     </tr>
 
     <tr>
         <th>계정 상태</th>
-        <td><%=statusName%></td>
+        <td><span class="badge <%="Y".equals(ub.getStatus()) ? "ok" : "no"%>"><%="Y".equals(ub.getStatus()) ? "활성" : "비활성"%></span></td>
     </tr>
 
     <tr>
         <th>가입일</th>
-        <td><%=ub.getCreated_at()%></td>
+        <td><%=DateUtil.dateTime(ub.getCreated_at())%></td>
     </tr>
 
 </table>
-
-<br>
-<div class="toolbar">
+<div class="detail-footer">
 
 	<form action="userForm.jsp" method="post">
 		<input type="hidden" name="user_id"
 			value="<%=HtmlUtil.escape(ub.getUser_id())%>"> <input
-			type="submit" value="정보 수정">
+			type="submit" class="btn" value="정보 수정">
 	</form>
 
 	<%
@@ -171,7 +173,7 @@
 	<form action="roleForm.jsp" method="post">
 		<input type="hidden" name="user_id"
 			value="<%=HtmlUtil.escape(ub.getUser_id())%>"> <input
-			type="submit" value="권한 및 소속 변경">
+			type="submit" class="btn" value="권한 및 소속 변경">
 	</form>
 
 	<%
@@ -186,7 +188,7 @@
 		onsubmit="return confirm('이 계정을 비활성화하시겠습니까?');">
 		<input type="hidden" name="user_id"
 			value="<%=HtmlUtil.escape(ub.getUser_id())%>"> <input
-			type="submit" value="계정 비활성화">
+			type="submit" class="btn danger" value="계정 비활성화">
 	</form>
 	<%
 	} else if ("N".equals(ub.getStatus())) {
@@ -197,7 +199,7 @@
 
 		<input type="hidden" name="user_id"
 			value="<%=HtmlUtil.escape(ub.getUser_id())%>"> <input
-			type="submit" value="계정 활성화">
+			type="submit" class="btn" value="계정 활성화">
 
 	</form>
 	<%
@@ -208,8 +210,8 @@
 	}
 	%>
 
-	<p>
-		<br><a href="userList.jsp">목록으로</a>
-	</p>
+	<a href="userList.jsp" class="btn line">목록으로</a>
+</div>
+</section>
 </div>
 <%@ include file="/common/bottom.jsp" %>

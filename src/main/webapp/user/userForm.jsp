@@ -1,3 +1,4 @@
+<%@page import="common.RoleUtil"%>
 <%@ page import="common.SupplierUtil" %>
 <%@ page import="common.StorageUtil" %>
 <%@page import="user.bean.StorageManagerBean"%>
@@ -168,11 +169,11 @@
         </tr>
         <tr>
             <th>권한</th>
-            <td><%=permissionName%></td>
+            <td><span class="role-label <%=RoleUtil.roleClass(ub.getPermission())%>"><%=RoleUtil.roleName(ub.getPermission())%></span></td>
         </tr>
         <tr>
             <th>소속</th>
-            <td><span class="<%=affiliationStorageId > 0 ? "storage-label " + StorageUtil.colorClass(affiliationStorageId) : (affiliationSupplyId > 0 ? "supplier-label " + SupplierUtil.colorClass(affiliationSupplyId) : "")%>"><%=HtmlUtil.escape(affiliationName)%></span></td>
+            <td><%=HtmlUtil.escape(affiliationName)%></td>
         </tr>
     </table>
 <%
@@ -281,9 +282,9 @@
 %>
     <br>
 
-    <input type="submit" value="저장하기">
-    <input type="reset" value="초기화">
-    <input type="button" value="목록으로"
+    <input type="submit" class="btn" value="저장하기">
+    <input type="reset" class="btn line" value="초기화">
+    <input type="button" class="btn line" value="목록으로"
         onclick="location.href='userList.jsp'">
 </form>
 

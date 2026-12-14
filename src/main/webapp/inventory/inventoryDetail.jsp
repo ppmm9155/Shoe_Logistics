@@ -1,3 +1,4 @@
+<%@page import="common.DateUtil"%>
 <%@ page import="common.StorageUtil" %>
 <%@page import="user.dao.StorageManagerDAO"%>
 <%@page import="user.bean.StorageManagerBean"%>
@@ -138,6 +139,7 @@
 %>
 
 <%@ include file="/common/top.jsp" %>
+<div class="detail-container">
 
 <!-- 공통 유효성 검사 JS -->
 <script src="<%=getContextPath%>/assets/js/validation.js"></script>
@@ -167,7 +169,8 @@
 
 <h2>재고 상세정보</h2>
 
-<table border="1">
+<section class="detail-section">
+<table class="detail-table" border="1">
 
     <tr>
         <th>창고 번호</th>
@@ -176,7 +179,7 @@
 
     <tr>
         <th>창고명</th>
-        <td><span class="storage-label <%=StorageUtil.colorClass(ib.getStorage_id())%>"><%=HtmlUtil.escape(StorageUtil.label(ib.getStorage_name(), ib.getStorage_id()))%></span></td>
+        <td><span class="<%=isAdmin ? "storage-label " + StorageUtil.colorClass(ib.getStorage_id()) : ""%>"><%=HtmlUtil.escape(StorageUtil.label(ib.getStorage_name(), ib.getStorage_id()))%></span></td>
     </tr>
 
     <tr>
@@ -191,43 +194,30 @@
 
     <tr>
         <th>현재 재고</th>
-        <td><%=ib.getQuantity()%></td>
+        <td><%=String.format("%,d", ib.getQuantity())%>켤레</td>
     </tr>
 
     <tr>
         <th>안전 재고</th>
-        <td><%=ib.getSafety_stock()%></td>
+        <td><%=String.format("%,d", ib.getSafety_stock())%>켤레</td>
     </tr>
 
     <tr>
         <th>재고 상태</th>
         <td>
 
-<%
-            if(lowStock){
-%>
-
-                <span style="color:red;">부족</span>
-
-<%
-            }else{
-%>
-
-                정상
-
-<%
-            }
-%>
+<span class="badge <%=lowStock ? "no" : "ok"%>"><%=lowStock ? "부족" : "정상"%></span>
 
         </td>
     </tr>
 
     <tr>
         <th>갱신 일시</th>
-        <td><%=ib.getUpdated_at()%></td>
+        <td><%=DateUtil.dateTime(ib.getUpdated_at())%></td>
     </tr>
 
 </table>
+</section>
 
 <%
 
@@ -236,9 +226,9 @@
 
 %>
 
-    <h2>안전 재고 기준 변경</h2>
+    <h3 class="action-section">안전 재고 기준 변경</h3>
 
-    <form action="safetyStockPro.jsp"
+    <form class="action-form" action="safetyStockPro.jsp"
           method="post"
           onsubmit="return safetyStockCheck(this)">
 
@@ -248,7 +238,7 @@
         <input type="hidden" name="product_id"
                value="<%=ib.getProduct_id()%>">
 
-        <table border="1">
+        <table class="detail-table" border="1">
 
             <tr>
                 <th>안전 재고</th>
@@ -263,7 +253,7 @@
 
         </table>
 
-        <input type="submit" value="안전 재고 변경">
+        <div class="action-buttons"><input type="submit" class="btn" value="안전 재고 변경"></div>
 
     </form>
 
@@ -273,9 +263,10 @@
 
 %>
 
-<button type="button"
+<button type="button" class="btn line"
         onclick="location.href='inventoryList.jsp'">
     목록
 </button>
 
+</div>
 <%@ include file="/common/bottom.jsp" %>
