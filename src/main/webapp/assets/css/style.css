@@ -98,3 +98,6 @@ input[type="submit"], input[type="button"], input[type="reset"] { cursor: pointe
     .toolbar { flex-wrap: wrap; }
     .login-box { width: min(360px, calc(100% - 32px)); }
 }
+
+/* ===== 공통 페이징 ===== */
+.pagination { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px; margin: 20px 0; }
