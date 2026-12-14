@@ -61,21 +61,19 @@ public class SupplierDAO {
             }
         } catch (SQLException e) {
             e.printStackTrace();
-        } finally {
+        }finally{
             try {
-                if (rs != null) rs.close();
-            } catch (SQLException e) {
-                e.printStackTrace();
-            }
-            try {
-                if (pstmt != null) pstmt.close();
-            } catch (SQLException e) {
-                e.printStackTrace();
-            }
-            try {
-                if (conn != null) conn.close();
-            } catch (SQLException e) {
-                e.printStackTrace();
+            	if(rs!= null) {
+            		rs.close();
+            	}
+            	if(pstmt != null){
+            		pstmt.close();
+            	}
+            	if(conn != null) {
+            		conn.close();
+            	}
+            }catch(SQLException e) {
+            	e.printStackTrace();
             }
         }
         return lists;
@@ -142,21 +140,19 @@ public class SupplierDAO {
             }
         } catch (SQLException e) {
             e.printStackTrace();
-        } finally {
+        }finally{
             try {
-                if (rs != null) rs.close();
-            } catch (SQLException e) {
-                e.printStackTrace();
-            }
-            try {
-                if (pstmt != null) pstmt.close();
-            } catch (SQLException e) {
-                e.printStackTrace();
-            }
-            try {
-                if (conn != null) conn.close();
-            } catch (SQLException e) {
-                e.printStackTrace();
+            	if(rs!= null) {
+            		rs.close();
+            	}
+            	if(pstmt != null){
+            		pstmt.close();
+            	}
+            	if(conn != null) {
+            		conn.close();
+            	}
+            }catch(SQLException e) {
+            	e.printStackTrace();
             }
         }
         return lists;
@@ -276,24 +272,19 @@ public class SupplierDAO {
                 }
             }
             return -1;
-        } finally {
+        }finally{
             try {
-                if (rs != null) rs.close();
-            } catch (SQLException e) {
-                e.printStackTrace();
-            }
-            try {
-                if (pstmt != null) pstmt.close();
-            } catch (SQLException e) {
-                e.printStackTrace();
-            }
-            try {
-                if (conn != null) {
-                    conn.setAutoCommit(oldAutoCommit);
-                    conn.close();
-                }
-            } catch (SQLException e) {
-                e.printStackTrace();
+            	if(rs!= null) {
+            		rs.close();
+            	}
+            	if(pstmt != null){
+            		pstmt.close();
+            	}
+            	if(conn != null) {
+            		conn.close();
+            	}
+            }catch(SQLException e) {
+            	e.printStackTrace();
             }
         }
     }
@@ -323,16 +314,16 @@ public class SupplierDAO {
             cnt = pstmt.executeUpdate();
         } catch (SQLException e) {
             e.printStackTrace();
-        } finally {
+        }finally{
             try {
-                if (pstmt != null) pstmt.close();
-            } catch (SQLException e) {
-                e.printStackTrace();
-            }
-            try {
-                if (conn != null) conn.close();
-            } catch (SQLException e) {
-                e.printStackTrace();
+            	if(pstmt != null){
+            		pstmt.close();
+            	}
+            	if(conn != null) {
+            		conn.close();
+            	}
+            }catch(SQLException e) {
+            	e.printStackTrace();
             }
         }
         return cnt;
@@ -364,21 +355,19 @@ public class SupplierDAO {
             }
         } catch (SQLException e) {
             e.printStackTrace();
-        } finally {
+        }finally{
             try {
-                if (rs != null) rs.close();
-            } catch (SQLException e) {
-                e.printStackTrace();
-            }
-            try {
-                if (pstmt != null) pstmt.close();
-            } catch (SQLException e) {
-                e.printStackTrace();
-            }
-            try {
-                if (conn != null) conn.close();
-            } catch (SQLException e) {
-                e.printStackTrace();
+            	if(rs!= null) {
+            		rs.close();
+            	}
+            	if(pstmt != null){
+            		pstmt.close();
+            	}
+            	if(conn != null) {
+            		conn.close();
+            	}
+            }catch(SQLException e) {
+            	e.printStackTrace();
             }
         }
         return sb;
@@ -511,24 +500,19 @@ public class SupplierDAO {
 
             return -1;
 
-        } finally {
+        }finally{
             try {
-                if (rs != null) rs.close();
-            } catch (SQLException e) {
-                e.printStackTrace();
-            }
-            try {
-                if (pstmt != null) pstmt.close();
-            } catch (SQLException e) {
-                e.printStackTrace();
-            }
-            try {
-                if (conn != null) {
-                    conn.setAutoCommit(oldAutoCommit);
-                    conn.close();
-                }
-            } catch (SQLException e) {
-                e.printStackTrace();
+            	if(rs!= null) {
+            		rs.close();
+            	}
+            	if(pstmt != null){
+            		pstmt.close();
+            	}
+            	if(conn != null) {
+            		conn.close();
+            	}
+            }catch(SQLException e) {
+            	e.printStackTrace();
             }
         }
     }
@@ -649,24 +633,19 @@ public class SupplierDAO {
          }
          return -1;
          
-     } finally {
+     }finally{
          try {
-             if (rs != null) rs.close();
-         } catch (SQLException e) {
-             e.printStackTrace();
-         }
-         try {
-             if (pstmt != null) pstmt.close();
-         } catch (SQLException e) {
-             e.printStackTrace();
-         }
-         try {
-             if (conn != null) {
-                 conn.setAutoCommit(oldAutoCommit);
-                 conn.close();
-             }
-         } catch (SQLException e) {
-             e.printStackTrace();
+         	if(rs!= null) {
+         		rs.close();
+         	}
+         	if(pstmt != null){
+         		pstmt.close();
+         	}
+         	if(conn != null) {
+         		conn.close();
+         	}
+         }catch(SQLException e) {
+         	e.printStackTrace();
          }
      }
  }
@@ -764,24 +743,19 @@ public class SupplierDAO {
              }
          }
          return -1;
-     } finally {
+     }finally{
          try {
-             if (rs != null) rs.close();
-         } catch (SQLException e) {
-             e.printStackTrace();
-         }
-         try {
-             if (pstmt != null) pstmt.close();
-         } catch (SQLException e) {
-             e.printStackTrace();
-         }
-         try {
-             if (conn != null) {
-                 conn.setAutoCommit(true);
-                 conn.close();
-             }
-         } catch (SQLException e) {
-             e.printStackTrace();
+         	if(rs!= null) {
+         		rs.close();
+         	}
+         	if(pstmt != null){
+         		pstmt.close();
+         	}
+         	if(conn != null) {
+         		conn.close();
+         	}
+         }catch(SQLException e) {
+         	e.printStackTrace();
          }
      }
  }
@@ -818,23 +792,175 @@ public class SupplierDAO {
             }
         } catch (SQLException e) {
             e.printStackTrace();
-        } finally {
+        }finally{
             try {
-                if (rs != null) rs.close();
-            } catch (SQLException e) {
-                e.printStackTrace();
-            }
-            try {
-                if (pstmt != null) pstmt.close();
-            } catch (SQLException e) {
-                e.printStackTrace();
-            }
-            try {
-                if (conn != null) conn.close();
-            } catch (SQLException e) {
-                e.printStackTrace();
+            	if(rs!= null) {
+            		rs.close();
+            	}
+            	if(pstmt != null){
+            		pstmt.close();
+            	}
+            	if(conn != null) {
+            		conn.close();
+            	}
+            }catch(SQLException e) {
+            	e.printStackTrace();
             }
         }
         return list;
     }
+    
+ // 공급업체 검색 결과 전체 건수 조회
+    public int getSupplierCount(String keyword, String contractStatus){
+
+        Connection conn = null;
+        PreparedStatement pstmt = null;
+        ResultSet rs = null;
+
+        int count = -1;
+
+        String sql = "select count(*) as cnt "
+                   + "from suppliers where 1=1 ";
+
+        if(keyword != null && !keyword.trim().equals("")){
+            sql += "and (to_char(supply_id) like ? "
+                 + "or upper(supply_name) like upper(?)) ";
+        }
+
+        if("ACTIVE".equals(contractStatus) ||
+           "TERMINATED".equals(contractStatus)){
+
+            sql += "and status = ? ";
+        }
+
+        try{
+            conn = DBConnection.getInstance().getConnection();
+            pstmt = conn.prepareStatement(sql);
+
+            int idx = 1;
+
+            if(keyword != null && !keyword.trim().equals("")){
+                pstmt.setString(idx++, "%" + keyword.trim() + "%");
+                pstmt.setString(idx++, "%" + keyword.trim() + "%");
+            }
+
+            if("ACTIVE".equals(contractStatus) ||
+               "TERMINATED".equals(contractStatus)){
+
+                pstmt.setString(idx++, contractStatus);
+            }
+
+            rs = pstmt.executeQuery();
+
+            if(rs.next()){
+                count = rs.getInt("cnt");
+            }
+
+        }catch(SQLException e){
+            e.printStackTrace();
+
+        }finally{
+            try {
+            	if(rs!= null) {
+            		rs.close();
+            	}
+            	if(pstmt != null){
+            		pstmt.close();
+            	}
+            	if(conn != null) {
+            		conn.close();
+            	}
+            }catch(SQLException e) {
+            	e.printStackTrace();
+            }
+        }
+
+        return count;
+
+    }//getSupplierCount
+    
+ // 공급업체 목록 페이지별 조회
+    public ArrayList<SupplierBean> getSupplierList(
+            String keyword, String contractStatus,
+            int startRow, int endRow){
+
+        Connection conn = null;
+        PreparedStatement pstmt = null;
+        ResultSet rs = null;
+
+        ArrayList<SupplierBean> lists =
+            new ArrayList<SupplierBean>();
+
+        String sql = "select supply_id, supply_name, address, phone, "
+                   + "email, contract_start_at, contract_end_at, status "
+                   + "from suppliers where 1=1 ";
+
+        if(keyword != null && !keyword.trim().equals("")){
+            sql += "and (to_char(supply_id) like ? "
+                 + "or upper(supply_name) like upper(?)) ";
+        }
+
+        if("ACTIVE".equals(contractStatus) ||
+           "TERMINATED".equals(contractStatus)){
+
+            sql += "and status = ? ";
+        }
+
+        sql += "order by supply_id desc";
+
+        // 페이지별 조회
+        sql = "select * from "
+            + "(select rownum as rank, t.* from (" + sql + ") t) "
+            + "where rank between ? and ? order by rank";
+
+        try{
+            conn = DBConnection.getInstance().getConnection();
+            pstmt = conn.prepareStatement(sql);
+
+            int idx = 1;
+
+            if(keyword != null && !keyword.trim().equals("")){
+                pstmt.setString(idx++, "%" + keyword.trim() + "%");
+                pstmt.setString(idx++, "%" + keyword.trim() + "%");
+            }
+
+            if("ACTIVE".equals(contractStatus) ||
+               "TERMINATED".equals(contractStatus)){
+
+                pstmt.setString(idx++, contractStatus);
+            }
+
+            pstmt.setInt(idx++, startRow);
+            pstmt.setInt(idx, endRow);
+
+            rs = pstmt.executeQuery();
+
+            while(rs.next()){
+                SupplierBean sb = makeSupplierBean(rs);
+                lists.add(sb);
+            }
+
+        }catch(SQLException e){
+            e.printStackTrace();
+            return null;
+
+        }finally{
+            try {
+            	if(rs!= null) {
+            		rs.close();
+            	}
+            	if(pstmt != null){
+            		pstmt.close();
+            	}
+            	if(conn != null) {
+            		conn.close();
+            	}
+            }catch(SQLException e) {
+            	e.printStackTrace();
+            }
+        }
+
+        return lists;
+
+    }//getSupplierList
 }
