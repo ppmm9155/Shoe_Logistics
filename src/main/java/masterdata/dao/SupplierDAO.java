@@ -281,6 +281,7 @@ public class SupplierDAO {
             		pstmt.close();
             	}
             	if(conn != null) {
+            		conn.setAutoCommit(oldAutoCommit);
             		conn.close();
             	}
             }catch(SQLException e) {
@@ -509,6 +510,7 @@ public class SupplierDAO {
             		pstmt.close();
             	}
             	if(conn != null) {
+            		conn.setAutoCommit(oldAutoCommit);
             		conn.close();
             	}
             }catch(SQLException e) {
@@ -642,6 +644,7 @@ public class SupplierDAO {
          		pstmt.close();
          	}
          	if(conn != null) {
+         		conn.setAutoCommit(oldAutoCommit);
          		conn.close();
          	}
          }catch(SQLException e) {
@@ -752,6 +755,7 @@ public class SupplierDAO {
          		pstmt.close();
          	}
          	if(conn != null) {
+         		conn.setAutoCommit(true);
          		conn.close();
          	}
          }catch(SQLException e) {
