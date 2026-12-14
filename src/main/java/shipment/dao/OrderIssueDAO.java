@@ -36,6 +36,13 @@ public class OrderIssueDAO {
 
 	// 업무 문제 목록 (내 알림 읽음 여부 포함, 안 읽은 것 먼저)
 	public ArrayList<OrderIssueBean> selectIssueList(String userId) {
+		return selectIssueList(userId, false);
+	}//selectIssueList
+
+	public ArrayList<OrderIssueBean> selectIssueList(String userId, boolean unresolvedOnly) {
+		Connection conn = null;
+		PreparedStatement pstmt = null;
+		ResultSet rs = null;
 		ArrayList<OrderIssueBean> lists = new ArrayList<OrderIssueBean>();
 
 		String sql = "select oi.issue_id, oi.po_id, oi.issue_type, oi.title, oi.issue_status, "
@@ -44,33 +51,48 @@ public class OrderIssueDAO {
 				+ "join purchase_orders po on oi.po_id = po.po_id "
 				+ "left join notifications n on n.issue_id = oi.issue_id and n.user_id = ? "
 				+ "where " + ACCESS_COND + " "
+				+ (unresolvedOnly ? "and oi.issue_status in ('OPEN', 'IN_PROGRESS') " : "")
 				+ "order by case when n.is_read = 'N' then 0 else 1 end, oi.issue_id desc";
 
-		try (Connection conn = DBConnection.getInstance().getConnection();
-				PreparedStatement pstmt = conn.prepareStatement(sql)) {
+		try {
+			conn = DBConnection.getInstance().getConnection();
+			pstmt = conn.prepareStatement(sql);
 			pstmt.setString(1, userId);
 			pstmt.setString(2, userId);
+			rs = pstmt.executeQuery();
 
-			try (ResultSet rs = pstmt.executeQuery()) {
-				while (rs.next()) {
-					OrderIssueBean bean = new OrderIssueBean();
-					bean.setIssue_id(rs.getLong("issue_id"));
-					bean.setPo_id(rs.getLong("po_id"));
-					bean.setIssue_type(rs.getString("issue_type"));
-					bean.setTitle(rs.getString("title"));
-					bean.setIssue_status(rs.getString("issue_status"));
-					bean.setReported_by(rs.getString("reported_by"));
-					bean.setDetected_at(rs.getTimestamp("detected_at"));
-					bean.setResolved_at(rs.getTimestamp("resolved_at"));
-					bean.setIs_read(rs.getString("is_read"));
-					lists.add(bean);
-				}
+			while (rs.next()) {
+				OrderIssueBean bean = new OrderIssueBean();
+				bean.setIssue_id(rs.getLong("issue_id"));
+				bean.setPo_id(rs.getLong("po_id"));
+				bean.setIssue_type(rs.getString("issue_type"));
+				bean.setTitle(rs.getString("title"));
+				bean.setIssue_status(rs.getString("issue_status"));
+				bean.setReported_by(rs.getString("reported_by"));
+				bean.setDetected_at(rs.getTimestamp("detected_at"));
+				bean.setResolved_at(rs.getTimestamp("resolved_at"));
+				bean.setIs_read(rs.getString("is_read"));
+				lists.add(bean);
 			}
 		} catch (SQLException e) {
 			e.printStackTrace();
+		} finally {
+			try {
+				if (rs != null) {
+					rs.close();
+				}
+				if (pstmt != null) {
+					pstmt.close();
+				}
+				if (conn != null) {
+					conn.close();
+				}
+			} catch (SQLException e) {
+				e.printStackTrace();
+			}
 		}
 		return lists;
-	}
+	}//selectIssueList
 
 	// 업무 문제 상세 (권한 없으면 null)
 	public OrderIssueBean selectIssueDetail(long issueId, String userId) {

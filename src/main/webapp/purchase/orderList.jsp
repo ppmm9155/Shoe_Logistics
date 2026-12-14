@@ -232,13 +232,13 @@ if (msg == null) {
         거래 이력
     </h2>
 
-<% } else if (permission == 2) { %>
-
-    <h2>내 업체 발주 및 거래 이력</h2>
-
 <% } else if (isScheduleView) { %>
 
     <h2>납품 일정 조회</h2>
+
+<% } else if (permission == 2) { %>
+
+    <h2>내 업체 발주 및 거래 이력</h2>
 
 <% } else { %>
 

@@ -19,14 +19,14 @@
     }
 
     // 문의 번호 확인
-    int inquiry_id = 0;
+    long inquiry_id = 0;
     if (msg == null) {
         try {
-            inquiry_id = Integer.parseInt(request.getParameter("inquiry_id"));
+            inquiry_id = Long.parseLong(request.getParameter("inquiry_id"));
         } catch (NumberFormatException e) {
             inquiry_id = 0;
         }
-        if (inquiry_id <= 0) {
+        if (inquiry_id <= 0 || inquiry_id > 9_999_999_999L) {
             msg = "문의사항 번호를 확인해 주세요.";
             url = "inquiryList.jsp";
         }
@@ -35,10 +35,13 @@
     // 문의 조회
     InquiryBean ibean = null;
     if (msg == null) {
-        ibean = InquiryDAO.getInstance().selectByinquiryId(inquiry_id);
+        ibean = InquiryDAO.getInstance().selectByinquiryId(inquiry_id, user_id);
         if (ibean == null) {
             msg = "문의사항을 찾을 수 없습니다.";
             url = "inquiryList.jsp";
+        }else if(!"PENDING".equals(ibean.getStatus()) && !"ANSWERED".equals(ibean.getStatus())){
+            msg = "답변을 등록하거나 수정할 수 없는 문의사항입니다.";
+            url = "inquiryDetail.jsp?inquiry_id=" + inquiry_id;
         }
     }
 
@@ -52,9 +55,10 @@
         return;
     }
 
-    // 이미 답변이 있으면 수정 모드 (기존 답변을 textarea에 채움)
-    boolean isEdit = ibean.getAnswer() != null;
-    String oldAnswer = isEdit ? HtmlUtil.escape(ibean.getAnswer()) : "";
+    // 기존 답변이 있는 경우 수정 모드
+    boolean isEdit = "ANSWERED".equals(ibean.getStatus());
+    String oldAnswer = ibean.getAnswer() == null ? "" : HtmlUtil.escape(ibean.getAnswer());
+
 %>
 
 <%@ include file="/common/top.jsp" %>
@@ -99,7 +103,7 @@
 
 <br>
 
-<h2><%= isEdit ? "답변 수정" : "답변 입력" %></h2>
+<h2><%=isEdit ? "답변 수정" : "답변 입력"%></h2>
 
 <form name="AnswerInquiry" method="post" action="inquiryAnswerPro.jsp" onsubmit="return checkAnswer();">
     <input type="hidden" name="inquiry_id" value="<%= inquiry_id %>">
@@ -112,13 +116,13 @@
         <tr>
             <th>답변 내용</th>
             <td>
-                <textarea name="answer" rows="8" cols="60" maxlength="1000"
-                          placeholder="답변 내용을 입력하세요"><%= oldAnswer %></textarea>
+                <textarea name="answer" rows="8" cols="60" maxlength="<%= InquiryDAO.ANSWER_MAX_LENGTH %>"
+                          placeholder="답변 내용을 입력하세요" required><%=oldAnswer%></textarea>
             </td>
         </tr>
         <tr>
             <td colspan="2" align="center">
-                <input type="submit" value="<%= isEdit ? "답변 수정" : "답변 등록" %>">
+                <input type="submit" value="<%=isEdit ? "답변 수정" : "답변 등록"%>">
                 <input type="button" value="취소"
                        onclick="location.href='inquiryDetail.jsp?inquiry_id=<%= inquiry_id %>'">
             </td>

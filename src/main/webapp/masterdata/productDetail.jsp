@@ -61,15 +61,12 @@
     SupplierBean supplier = null;
 
     if (msg == null) {
-        p = pDao.getProduct(productId);
+        p = pDao.getProduct(productId, permission == 3);
         if (p == null || (permission == 2 && p.getSupply_id() != supplyId)) {
-            msg = "상품을 찾을 수 없거나 조회 권한이 없습니다.";
+            msg = permission == 3 ? "발주 가능한 상품만 조회할 수 있습니다."
+                    : "상품을 찾을 수 없거나 조회 권한이 없습니다.";
         } else {
             supplier = SupplierDAO.getInstance().getSupplier(p.getSupply_id());
-            if (permission == 3 && (!"Y".equals(p.getStatus())
-                    || supplier == null || !"ACTIVE".equals(supplier.getStatus()))) {
-                msg = "발주 가능한 상품만 조회할 수 있습니다.";
-            }
         }
     }
 

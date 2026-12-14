@@ -188,12 +188,8 @@
 
                 <a href="<%= HtmlUtil.escape(layoutContextPath + "/masterdata/productList.jsp") %>"
                     data-nav-prefix="<%= HtmlUtil.escape(layoutContextPath + "/masterdata/product") %>">
-                    상품조회
+                    상품 관리
                 </a>
-
-                <span class="menu-disabled" role="link" aria-disabled="true">
-                    물품조회
-                </span>
 
                 <a href="<%= HtmlUtil.escape(layoutContextPath + "/purchase/orderList.jsp") %>">
                     발주관리

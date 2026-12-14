@@ -37,6 +37,7 @@
     String url = "../common/dashboard.jsp";
     String userId = (String) session.getAttribute("user_id");
     int permission = 0;
+    boolean shippingOnly = "SHIPPING".equals(request.getParameter("status"));
 
     // 세션 아이디로 현재 계정의 권한을 확인
     if (userId == null || userId.isBlank()) {
@@ -53,11 +54,12 @@
     }
 
     if (msg == null) {
+        ShipmentDAO shipdao = ShipmentDAO.getInstance();
+        ArrayList<ShipmentBean> lists = shippingOnly
+                ? shipdao.selectShippingList(userId) : shipdao.selectAll(userId);
+        String shipmentTitle = shippingOnly ? "배송 중인 목록" : "배송 목록";
+        request.setAttribute("pageTitle", shipmentTitle);
 %>
-	<%
-	ShipmentDAO shipdao = ShipmentDAO.getInstance();
-	ArrayList<ShipmentBean> lists = shipdao.selectAll(userId);
-	%>
 
 <%@ include file="/common/top.jsp"%>
 
@@ -93,6 +95,13 @@
 		location.href = "shipmentForm.jsp";
 	}
 </script>
+
+<h2><%=shipmentTitle%></h2>
+<div class="toolbar">
+    <a href="shipmentList.jsp" class="btn line">전체 배송</a>
+    <a href="shipmentList.jsp?status=SHIPPING" class="btn line">배송 중</a>
+</div>
+<p>전체 <%=lists.size()%>건</p>
 
 <form name="shipmentlist">
     <table border="1" align="center" width="90%">

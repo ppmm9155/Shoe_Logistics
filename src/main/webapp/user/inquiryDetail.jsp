@@ -25,14 +25,14 @@
     }
 
     // 잘못된 문의 번호는 DAO로 전달하지 않음
-    int inquiry_id = 0;
+    long inquiry_id = 0;
     if (msg == null) {
         try {
-            inquiry_id = Integer.parseInt(request.getParameter("inquiry_id"));
+            inquiry_id = Long.parseLong(request.getParameter("inquiry_id"));
         } catch (NumberFormatException e) {
             inquiry_id = 0;
         }
-        if (inquiry_id <= 0) {
+        if (inquiry_id <= 0 || inquiry_id > 9_999_999_999L) {
             msg = "문의사항 번호를 확인해 주세요.";
             url = "inquiryList.jsp";
         }
@@ -40,10 +40,10 @@
 
     InquiryBean ibean = null;
     if (msg == null) {
-        ibean = InquiryDAO.getInstance().selectByinquiryId(inquiry_id);
+        ibean = InquiryDAO.getInstance().selectByinquiryId(inquiry_id, user_id);
 
         // 관리자 외에는 본인이 작성한 문의만 볼 수 있음
-        if (ibean == null || (!isAdmin && !user_id.equals(ibean.getUser_id()))) {
+        if (ibean == null) {
             msg = "문의사항을 찾을 수 없거나 조회 권한이 없습니다.";
             url = "inquiryList.jsp";
         }
@@ -68,7 +68,8 @@
 	}
 	
 	//답변 테이블을 만들기 위한 사전 준비
-	String AnswerTime = String.valueOf(ibean.getAnswered_at());
+	String AnswerTime = ibean.getAnswered_at() == null ? ""
+	        : new SimpleDateFormat("yyyy-MM-dd HH:mm").format(ibean.getAnswered_at());
 	if(ibean.getAnswer() == null) {
 		ibean.setAnswer("관리자가 대답하지 않았습니다");
 		ibean.setAnswered_by("답변이 등록되지 않았습니다");
@@ -169,9 +170,9 @@
 <input type="button" value="목록보기"
        onclick="location.href='inquiryList.jsp'">
        
-<% if (isAdmin) { %>
+<% if(isAdmin && ("PENDING".equals(ibean.getStatus()) || "ANSWERED".equals(ibean.getStatus()))){ %>
     <input type="button"
-           value="<%= ibean.getAnswered_at() == null ? "문의 답변하기" : "답변 수정하기" %>"
+           value="<%="ANSWERED".equals(ibean.getStatus()) ? "답변 수정하기" : "문의 답변하기"%>"
            onclick="location.href='inquiryAnswer.jsp?inquiry_id=<%= inquiry_id %>'">
 <% } %>
 <%@ include file="/common/bottom.jsp" %>
