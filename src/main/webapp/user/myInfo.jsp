@@ -145,17 +145,8 @@
 	    <tr>
         <td colspan="2" style="text-align:center;">
 			<input type="button" class="btn" value="정보 수정" onclick="location.href='myInfoUpdate.jsp'">
-            <% if(ub.getPermission()==1){ %>
-
-                <input type="button" class="btn line" value="홈으로"
-                    onclick="location.href='../common/adminMenu.jsp'">
-
-            <% }else{ %>
-
-                <input type="button" class="btn line" value="홈으로"
-                    onclick="location.href='../common/dashboard.jsp'">
-
-            <% } %>
+            <input type="button" class="btn line" value="홈으로"
+                onclick="location.href='../common/dashboard.jsp'">
 
         </td>
     </tr>
