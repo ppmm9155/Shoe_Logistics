@@ -282,9 +282,9 @@
 %>
     <br>
 
-    <input type="submit" value="저장하기">
-    <input type="reset" value="초기화">
-    <input type="button" value="목록으로"
+    <input type="submit" class="btn" value="저장하기">
+    <input type="reset" class="btn line" value="초기화">
+    <input type="button" class="btn line" value="목록으로"
         onclick="location.href='userList.jsp'">
 </form>
 

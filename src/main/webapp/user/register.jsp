@@ -39,8 +39,8 @@
 		</tr>
 		<tr>
 			<td colspan="2" align="center">
-				<input type="submit" value="회원가입">			
-				<input type="reset" value="초기화">			
+				<input type="submit" class="btn" value="회원가입">			
+				<input type="reset" class="btn line" value="초기화">			
 			</td>
 		</tr>
 	</table>

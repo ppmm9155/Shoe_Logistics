@@ -148,7 +148,7 @@
 <jsp:include page="/common/paging.jsp" />
 
 <% if (permission == 2 || permission == 3) { %>
-<input type="button" value="업무 문제 등록" onclick="location.href='issueForm.jsp'">
+<input type="button" class="btn" value="업무 문제 등록" onclick="location.href='issueForm.jsp'">
 <% } %>
 
 <% if (!unresolvedOnly) { %>
@@ -177,7 +177,7 @@
 		<td><%=day(pb.getExpected_at())%></td>
 		<% if (permission == 2 || permission == 3) { %>
 		<td>
-			<input type="button" value="지연 신고"
+			<input type="button" class="btn" value="지연 신고"
 				onclick="location.href='issueForm.jsp?po_id=<%=pb.getPo_id()%>&type=DELIVERY_DELAY'">
 		</td>
 		<% } %>

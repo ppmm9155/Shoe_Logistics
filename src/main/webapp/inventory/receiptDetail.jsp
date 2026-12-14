@@ -466,7 +466,7 @@
                name="actual_quantity"
                value="<%=previewQuantity%>">
 
-        <input type="submit"
+        <input type="submit" class="btn danger"
                value="실제 불일치 확정 및 문제 등록">
 
     </form>
@@ -557,7 +557,7 @@
         </table>
 
 
-        <input type="submit"
+        <input type="submit" class="btn"
                value="<%=mismatchPreview
                    ? "재검수 및 입고 확정"
                    : "입고 검수 및 확정"%>">
@@ -569,7 +569,7 @@
 %>
 
 
-<button type="button"
+<button type="button" class="btn line"
         onclick="location.href='receiptList.jsp'">
     목록
 </button>

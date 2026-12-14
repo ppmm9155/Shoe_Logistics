@@ -250,7 +250,7 @@
 
         </table>
 
-        <input type="submit" value="안전 재고 변경">
+        <input type="submit" class="btn" value="안전 재고 변경">
 
     </form>
 
@@ -260,7 +260,7 @@
 
 %>
 
-<button type="button"
+<button type="button" class="btn line"
         onclick="location.href='inventoryList.jsp'">
     목록
 </button>

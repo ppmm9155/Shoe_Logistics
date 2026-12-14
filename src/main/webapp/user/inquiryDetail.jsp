@@ -152,11 +152,11 @@
 <br>
 <br>
 
-<input type="button" value="목록보기"
+<input type="button" class="btn line" value="목록보기"
        onclick="location.href='inquiryList.jsp'">
        
 <% if(isAdmin && ("PENDING".equals(ibean.getStatus()) || "ANSWERED".equals(ibean.getStatus()))){ %>
-    <input type="button"
+    <input type="button" class="btn"
            value="<%="ANSWERED".equals(ibean.getStatus()) ? "답변 수정하기" : "문의 답변하기"%>"
            onclick="location.href='inquiryAnswer.jsp?inquiry_id=<%= inquiry_id %>'">
 <% } %>

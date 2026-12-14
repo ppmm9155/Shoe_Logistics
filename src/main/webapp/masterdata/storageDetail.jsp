@@ -100,7 +100,7 @@
                    name="storage_id"
                    value="<%=storage.getStorage_id()%>">
 
-            <button type="submit" class="btn line">
+            <button type="submit" class="btn danger">
                 창고 비활성화
             </button>
         </form>

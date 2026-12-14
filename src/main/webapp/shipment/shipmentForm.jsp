@@ -90,7 +90,7 @@ ArrayList<PurchaseOrderBean> lists3 = purchasedao.selectNotShipment(user_id);
 
 			<tr>
 				<td colspan="2" align="center">
-					<input type="submit" value="배송 등록">
+					<input type="submit" class="btn" value="배송 등록">
 				</td>
 
 			</tr>

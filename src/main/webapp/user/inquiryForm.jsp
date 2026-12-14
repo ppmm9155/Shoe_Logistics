@@ -80,7 +80,7 @@ function checkInquiry(form) {
 	</tr>
 	
 	<tr>
-		<td colspan="2" align="center"><input type = "submit" value = "문의 사항 등록"></td>
+		<td colspan="2" align="center"><input type = "submit" class="btn" value = "문의 사항 등록"></td>
 	</tr>
 </table>
 </form>

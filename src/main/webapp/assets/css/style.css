@@ -212,3 +212,7 @@ input[type="submit"], input[type="button"], input[type="reset"] { cursor: pointe
 
 /* ===== 수량 및 금액 표시 ===== */
 th.num-cell, td.num-cell { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* ===== 주의가 필요한 업무 처리 버튼 ===== */
+.btn.danger { background: #fff; border-color: #c0392b; color: #c0392b; }
+.btn.danger:hover { background: #fdecec; }

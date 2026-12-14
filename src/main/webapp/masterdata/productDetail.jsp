@@ -143,7 +143,7 @@
                     <form method="post" action="productDeactivatePro.jsp" style="display: inline;"
                           onsubmit="return confirm('이 상품을 비활성화(사용 중지)하시겠습니까?\n기존 발주·재고 이력은 유지되며 신규 발주만 제한됩니다.');">
                         <input type="hidden" name="product_id" value="<%= p.getProduct_id() %>">
-                        <button type="submit" class="btn line">비활성화</button>
+                        <button type="submit" class="btn danger">비활성화</button>
                     </form>
                 <% } %>
             <% } %>

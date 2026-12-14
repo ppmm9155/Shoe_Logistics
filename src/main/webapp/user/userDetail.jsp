@@ -163,7 +163,7 @@
 	<form action="userForm.jsp" method="post">
 		<input type="hidden" name="user_id"
 			value="<%=HtmlUtil.escape(ub.getUser_id())%>"> <input
-			type="submit" value="정보 수정">
+			type="submit" class="btn" value="정보 수정">
 	</form>
 
 	<%
@@ -173,7 +173,7 @@
 	<form action="roleForm.jsp" method="post">
 		<input type="hidden" name="user_id"
 			value="<%=HtmlUtil.escape(ub.getUser_id())%>"> <input
-			type="submit" value="권한 및 소속 변경">
+			type="submit" class="btn" value="권한 및 소속 변경">
 	</form>
 
 	<%
@@ -188,7 +188,7 @@
 		onsubmit="return confirm('이 계정을 비활성화하시겠습니까?');">
 		<input type="hidden" name="user_id"
 			value="<%=HtmlUtil.escape(ub.getUser_id())%>"> <input
-			type="submit" value="계정 비활성화">
+			type="submit" class="btn danger" value="계정 비활성화">
 	</form>
 	<%
 	} else if ("N".equals(ub.getStatus())) {
@@ -199,7 +199,7 @@
 
 		<input type="hidden" name="user_id"
 			value="<%=HtmlUtil.escape(ub.getUser_id())%>"> <input
-			type="submit" value="계정 활성화">
+			type="submit" class="btn" value="계정 활성화">
 
 	</form>
 	<%

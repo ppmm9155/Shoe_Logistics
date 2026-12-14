@@ -172,11 +172,11 @@
     <tr>
         <td colspan="2" style="text-align:center;">
 
-            <input type="submit" value="정보 수정">
+            <input type="submit" class="btn" value="정보 수정">
 
-            <input type="reset" value="초기화">
+            <input type="reset" class="btn line" value="초기화">
 
-            <input type="button" value="취소"
+            <input type="button" class="btn line" value="취소"
                 onclick="location.href='myInfo.jsp'">
 
         </td>

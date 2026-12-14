@@ -94,8 +94,8 @@
 		</tr>
 		<tr>
 			<td colspan="2" align="center">
-				<input type="submit" value="등록">
-				<input type="button" value="목록으로" onclick="location.href='issueList.jsp'">
+				<input type="submit" class="btn" value="등록">
+				<input type="button" class="btn line" value="목록으로" onclick="location.href='issueList.jsp'">
 			</td>
 		</tr>
 	</table>

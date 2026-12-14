@@ -157,7 +157,7 @@ if(latest && permission == 2 && preparing && "READY".equals(st)) {
 <form method="post" action="shipmentStatusPro.jsp">
     <input type="hidden" name="check" value="4">
     <input type="hidden" name="shipment_id" value="<%=d.getShipment_id()%>">
-    <button type="submit">배송 시작</button>
+    <button type="submit" class="btn">배송 시작</button>
 </form>
 <%
 }
@@ -168,7 +168,7 @@ if(latest && permission == 1 && shipped && "SHIPPING".equals(st)) {
 <form method="post" action="shipmentStatusPro.jsp">
     <input type="hidden" name="check" value="5">
     <input type="hidden" name="shipment_id" value="<%=d.getShipment_id()%>">
-    <button type="submit">배송 완료</button>
+    <button type="submit" class="btn">배송 완료</button>
 </form>
 <%
 }
@@ -182,7 +182,7 @@ if(latest && permission == 1
     <input type="hidden" name="shipment_id" value="<%=d.getShipment_id()%>">
     <label>배송 취소 사유</label>
     <textarea name="reason" maxlength="200" required></textarea>
-    <button type="submit">배송 취소</button>
+    <button type="submit" class="btn danger">배송 취소</button>
 </form>
 <%
 }
@@ -195,7 +195,7 @@ if(latest && permission == 1 && shipped
     <input type="hidden" name="shipment_id" value="<%=d.getShipment_id()%>">
     <label>배송 문제 사유</label>
     <textarea name="reason" maxlength="200" required></textarea>
-    <button type="submit">배송 문제</button>
+    <button type="submit" class="btn danger">배송 문제</button>
 </form>
 <%
 }
@@ -204,7 +204,7 @@ if(latest && permission == 1 && shipped
 if(latest && (permission == 2 || permission == 3) && shipped
         && ("SHIPPING".equals(st) || "DELIVERED".equals(st))) {
 %>
-<input type="button" value="배송 문제 신고"
+<input type="button" class="btn danger" value="배송 문제 신고"
     onclick="location.href='issueForm.jsp?po_id=<%=d.getPo_id()%>&type=DELIVERY_PROBLEM'">
 <%
 }
@@ -218,7 +218,7 @@ if(latest && permission == 1
     <input type="hidden" name="shipment_id" value="<%=d.getShipment_id()%>">
     <label>재배송 결정 사유 및 기존 물품 처리 확인 내용</label>
     <textarea name="reason" maxlength="200" required></textarea>
-    <button type="submit">재배송 결정</button>
+    <button type="submit" class="btn">재배송 결정</button>
 </form>
 <%
 }
@@ -234,7 +234,7 @@ if(latest && permission == 1
     <input type="hidden" name="shipment_id" value="<%=d.getShipment_id()%>">
     <label>재배송 철회 사유</label>
     <textarea name="reason" maxlength="200" required></textarea>
-    <button type="submit">재배송 결정 철회</button>
+    <button type="submit" class="btn danger">재배송 결정 철회</button>
 </form>
 <%
 }
@@ -259,7 +259,7 @@ if(latest && permission == 1
 
 <br>
 
-<input type="button" value="목록으로"
+<input type="button" class="btn line" value="목록으로"
 	onclick="location.href='shipmentList.jsp'">
 
 <%@ include file="/common/bottom.jsp"%>

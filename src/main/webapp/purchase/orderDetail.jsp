@@ -197,7 +197,7 @@ if(msg == null) {
 		<input type="hidden" name="po_id" value="<%=order.getPo_id()%>">
 		<label>반려 사유 *</label>
 		<textarea name="decision_reason" rows="3" maxlength="500" required></textarea>
-		<button type="submit" class="btn line">발주 반려</button>
+		<button type="submit" class="btn danger">발주 반려</button>
 	</form>
 	<% } %>
 	
@@ -216,7 +216,7 @@ if(msg == null) {
 		<input type="hidden" name="po_id" value="<%=order.getPo_id()%>">
 		<label>공급 불가 사유 *</label>
 		<textarea name="decision_reason" rows="3" maxlength="500" required></textarea>
-		<button type="submit" class="btn line">공급 불가 거절</button>
+		<button type="submit" class="btn danger">공급 불가 거절</button>
 	</form>
 	<% } else if(permission == 2 && ("APPROVED".equals(status) || "PREPARING".equals(status)) && (hasActiveShipment || hasShippedHistory)) { %>
 	<p class="form-box">유효 배송 또는 발송 이력이 있어 공급 불가 거절을 할 수 없습니다.</p>
@@ -240,7 +240,7 @@ if(msg == null) {
 		<input type="hidden" name="po_id" value="<%=order.getPo_id()%>">
 		<label>발주 취소 사유 (발송 전) *</label>
 		<textarea name="decision_reason" rows="3" maxlength="500" required></textarea>
-		<button type="submit" class="btn line">발주 취소</button>
+		<button type="submit" class="btn danger">발주 취소</button>
 	</form>
 	<% } else if(permission == 1 && ("REQUESTED".equals(status) || "APPROVED".equals(status) || "PREPARING".equals(status)) && hasActiveShipment) { %>
 	<p class="form-box">유효 배송 또는 발송 이력이 있어 발송 전 발주 취소를 할 수 없습니다.</p>
@@ -252,7 +252,7 @@ if(msg == null) {
 		<input type="hidden" name="po_id" value="<%=order.getPo_id()%>">
 		<label>발주 종료 사유 (발송 후) *</label>
 		<textarea name="decision_reason" rows="3" maxlength="500" required></textarea>
-		<button type="submit" class="btn line">발주 종료</button>
+		<button type="submit" class="btn danger">발주 종료</button>
 	</form>
 	<% } else if(permission == 1 && ("SHIPPED".equals(status) || ("PREPARING".equals(status) && hasShippedHistory))) { %>
 	<p class="form-box">

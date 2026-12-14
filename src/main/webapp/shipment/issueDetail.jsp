@@ -107,16 +107,16 @@
 <h3>관련 화면</h3>
 <p>처리 담당: <strong><%=IssueStatusUtil.ownerName(type)%></strong></p>
 
-<input type="button" value="발주 상세"
+<input type="button" class="btn line" value="발주 상세"
 	onclick="location.href='../purchase/orderDetail.jsp?po_id=<%=d.getPo_id()%>'">
 
 <% if (d.getShipment_id() > 0) { %>
-<input type="button" value="배송 상세"
+<input type="button" class="btn line" value="배송 상세"
 	onclick="location.href='shipmentDetail.jsp?shipment_id=<%=d.getShipment_id()%>'">
 <% } %>
 
 <% if ("RECEIPT_MISMATCH".equals(type)) { %>
-<input type="button" value="입고 화면"
+<input type="button" class="btn line" value="입고 화면"
 	onclick="location.href='../inventory/receiptList.jsp'">
 <% } %>
 
@@ -142,7 +142,7 @@
 <form method="post" action="issuePro.jsp">
 	<input type="hidden" name="check" value="2">
 	<input type="hidden" name="issue_id" value="<%=d.getIssue_id()%>">
-	<input type="submit" value="확인 (처리 시작)">
+	<input type="submit" class="btn" value="확인 (처리 시작)">
 </form>
 <% } %>
 
@@ -164,7 +164,7 @@
 			<td><textarea name="resolution" rows="5" cols="70" placeholder="조치 내용을 입력하세요"></textarea></td>
 		</tr>
 	</table>
-	<input type="submit" value="해결 완료">
+	<input type="submit" class="btn" value="해결 완료">
 </form>
 
 <script src="<%=request.getContextPath()%>/assets/js/validation.js"></script>
@@ -179,7 +179,7 @@
 <% } %>
 
 <br>
-<input type="button" value="목록으로" onclick="location.href='issueList.jsp'">
+<input type="button" class="btn line" value="목록으로" onclick="location.href='issueList.jsp'">
 
 <%@ include file="/common/bottom.jsp"%>
 

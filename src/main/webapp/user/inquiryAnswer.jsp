@@ -122,8 +122,8 @@
         </tr>
         <tr>
             <td colspan="2" align="center">
-                <input type="submit" value="<%=isEdit ? "답변 수정" : "답변 등록"%>">
-                <input type="button" value="취소"
+                <input type="submit" class="btn" value="<%=isEdit ? "답변 수정" : "답변 등록"%>">
+                <input type="button" class="btn line" value="취소"
                        onclick="location.href='inquiryDetail.jsp?inquiry_id=<%= inquiry_id %>'">
             </td>
         </tr>
