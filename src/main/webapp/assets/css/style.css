@@ -40,6 +40,8 @@
  .badge.ok { background: #e3f4e8; color: #2e7d4f; }
  .badge.wait { background: #fff4dc; color: #a06a00; }
  .badge.no { background: #fdecec; color: #c0392b; }
+ .badge.shipping { background: #e6eefa; color: #2f5d9f; }
+ .badge.cancelled { background: #eef0f3; color: #666; }
  .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 22px; }
  .card { background: #fff; border: 1px solid #d9dee5; border-radius: 6px; padding: 18px; }
  .card .t { font-size: 12px; color: #888; }

@@ -1,3 +1,4 @@
+<%@page import="common.ShipmentStatusUtil"%>
 <%@ page import="common.SupplierUtil" %>
 <%@ page import="common.StorageUtil" %>
 <%@page import="common.AuthCheck"%>
@@ -72,7 +73,7 @@ ShipmentDetailBean d = lists.get(0);
 		<th>배송번호</th>
 		<td><%=d.getShipment_id()%></td>
 		<th>배송 상태</th>
-		<td><%=d.getShipment_status()%></td>
+		<td><span class="badge <%=ShipmentStatusUtil.getStatusClass(d.getShipment_status())%>"><%=HtmlUtil.escape(ShipmentStatusUtil.getStatusName(d.getShipment_status()))%></span></td>
 	</tr>
 	<tr>
 		<th>택배사</th>
@@ -246,7 +247,7 @@ if(latest && permission == 1
         <td><a href="shipmentDetail.jsp?shipment_id=<%=h.getShipment_id()%>"><%=h.getShipment_id()%></a></td>
         <td><%=nv(h.getCarrier_id())%></td>
         <td><%=nv(h.getTracking_number())%></td>
-        <td><%=nv(h.getShipment_status())%></td>
+        <td><span class="badge <%=ShipmentStatusUtil.getStatusClass(h.getShipment_status())%>"><%=HtmlUtil.escape(ShipmentStatusUtil.getStatusName(h.getShipment_status()))%></span></td>
         <td><%=dt(h.getCancelled_at())%></td>
     </tr>
     <% } %>

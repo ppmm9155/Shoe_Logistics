@@ -1,3 +1,4 @@
+<%@page import="common.ShipmentStatusUtil"%>
 <%@page import="common.AuthCheck"%>
 <%@page import="common.Paging"%>
 <%@page import="java.text.SimpleDateFormat"%>
@@ -86,18 +87,6 @@
         return t == null ? "-" : sdf.format(t);
     }
 
-    // 배송 상태 한글 변환
-    String statusName(String s) {
-        if (s == null) return "-";
-        switch (s) {
-            case "READY":     return "출고 대기";
-            case "SHIPPING":   return "배송 중";
-            case "DELIVERED": return "배송 완료";
-            case "PROBLEM":   return "배송 문제";
-            case "CANCELLED": return "취소";
-            default:          return HtmlUtil.escape(s);
-        }
-    }
 %>
 
 <script type = "text/javascript">
@@ -142,7 +131,7 @@
                 <td><%=sb.getPo_id()%></td>
                 <td><%=txt(sb.getCarrier_id())%></td>
                 <td><%=txt(sb.getTracking_number())%></td>
-                <td><%=statusName(sb.getShipment_status())%></td>
+                <td><span class="badge <%=ShipmentStatusUtil.getStatusClass(sb.getShipment_status())%>"><%=HtmlUtil.escape(ShipmentStatusUtil.getStatusName(sb.getShipment_status()))%></span></td>
                 <td><%=txt(sb.getRegistered_by())%></td>
                 <td><%=date(sb.getCreated_at())%></td>
                 <td><%=date(sb.getShipped_at())%></td>
