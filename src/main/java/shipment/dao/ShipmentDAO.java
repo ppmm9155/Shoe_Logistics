@@ -117,6 +117,134 @@ public class ShipmentDAO {
 		return lists;
 	}
 
+    // 배송 목록 전체 건수
+    public int getShipmentCount(
+            long po_id, String userId, boolean shippingOnly) {
+
+		Connection conn = null;
+		PreparedStatement pstmt = null;
+		ResultSet rs = null;
+		int count = -1;
+
+		try {
+			conn = DBConnection.getInstance().getConnection();
+
+			String sql = "select count(*) as cnt from shipments s "
+					+ "join purchase_orders po on s.po_id = po.po_id "
+					+ "where exists (select 1 from users u "
+					+ "where u.user_id = ? and u.status = 'Y' and ("
+					+ "u.permission = 1 "
+					+ "or (u.permission = 2 and exists (select 1 from supply_manager sm "
+					+ "where sm.user_id = u.user_id and sm.supply_id = po.supply_id)) "
+					+ "or (u.permission = 3 and exists (select 1 from storage_manager stm "
+					+ "where stm.user_id = u.user_id and stm.storage_id = po.storage_id)))) "
+					+ (po_id > 0 ? "and s.po_id = ? " : "")
+                    + (shippingOnly ? "and s.shipment_status = 'SHIPPING' " : "");
+
+			pstmt = conn.prepareStatement(sql);
+
+			pstmt.setString(1, userId);
+            if(po_id > 0) pstmt.setLong(2, po_id);
+
+			rs = pstmt.executeQuery();
+
+			if(rs.next()){
+                count = rs.getInt("cnt");
+            }
+
+		} catch (SQLException e) {
+			e.printStackTrace();
+		} finally {
+			try {
+				if(rs!=null)
+					rs.close();
+				if(pstmt!=null)
+					pstmt.close();
+				if(conn!=null)
+					conn.close();
+			} catch (SQLException e) {
+				e.printStackTrace();
+			}
+		}
+
+		return count;
+	}
+
+    // 배송 목록 페이지 조회
+    public ArrayList<ShipmentBean> selectShipmentHistory(
+            long po_id, String userId, boolean shippingOnly, int startRow, int endRow) {
+
+		Connection conn = null;
+		PreparedStatement pstmt = null;
+		ResultSet rs = null;
+		ArrayList<ShipmentBean> lists = new ArrayList<ShipmentBean>();
+
+		try {
+			conn = DBConnection.getInstance().getConnection();
+
+			String sql = "select s.* from shipments s "
+					+ "join purchase_orders po on s.po_id = po.po_id "
+					+ "where exists (select 1 from users u "
+					+ "where u.user_id = ? and u.status = 'Y' and ("
+					+ "u.permission = 1 "
+					+ "or (u.permission = 2 and exists (select 1 from supply_manager sm "
+					+ "where sm.user_id = u.user_id and sm.supply_id = po.supply_id)) "
+					+ "or (u.permission = 3 and exists (select 1 from storage_manager stm "
+					+ "where stm.user_id = u.user_id and stm.storage_id = po.storage_id)))) "
+					+ (po_id > 0 ? "and s.po_id = ? " : "")
+                    + (shippingOnly ? "and s.shipment_status = 'SHIPPING' " : "")
+                    + "order by s.shipment_id";
+
+			pstmt = conn.prepareStatement("select * from (select rownum as rank, t.* from ("
+                + sql + ") t) where rank between ? and ? order by rank");
+
+			pstmt.setString(1, userId);
+            if(po_id > 0) pstmt.setLong(2, po_id);
+
+			int idx = po_id > 0 ? 3 : 2;
+            pstmt.setInt(idx++, startRow);
+            pstmt.setInt(idx, endRow);
+            rs = pstmt.executeQuery();
+
+			while(rs.next()) {
+
+				ShipmentBean shipbean = new ShipmentBean();
+
+				shipbean.setShipment_id(rs.getLong("shipment_id"));
+				shipbean.setPo_id(rs.getLong("po_id"));
+				shipbean.setCarrier_id(rs.getString("carrier_id"));
+				shipbean.setTracking_number(rs.getString("tracking_number"));
+				shipbean.setShipment_status(rs.getString("shipment_status"));
+				shipbean.setRegistered_by(rs.getString("registered_by"));
+				shipbean.setCreated_at(rs.getTimestamp("created_at"));
+				shipbean.setShipped_at(rs.getTimestamp("shipped_at"));
+				shipbean.setDelivered_at(rs.getTimestamp("delivered_at"));
+				shipbean.setLast_checked_at(rs.getTimestamp("last_checked_at"));
+				shipbean.setApi_status(rs.getString("api_status"));
+				shipbean.setCancelled_at(rs.getTimestamp("cancelled_at"));
+
+				lists.add(shipbean);
+			}
+
+		} catch (SQLException e) {
+            e.printStackTrace();
+            return null;
+		} finally {
+			try {
+				if(rs!=null)
+					rs.close();
+				if(pstmt!=null)
+					pstmt.close();
+				if(conn!=null)
+					conn.close();
+			} catch (SQLException e) {
+				e.printStackTrace();
+			}
+		}
+
+		return lists;
+	}
+
 	// 배송 상세 조회
 	public ArrayList<ShipmentDetailBean> selectDetail(String shipment_id, String user_id) {
 		Connection conn = null;
