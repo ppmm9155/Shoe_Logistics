@@ -60,8 +60,13 @@ public class ActivityLogDAO {
         }
     }
 
-    // 권한별 활동 로그 조회 및 사용자 아이디 검색
+    // 기존 활동 로그 검색
     public ArrayList<ActivityLogBean> searchActivityLog(String permission, String keyword) {
+        return searchActivityLog(permission, keyword, "ALL");
+    } //searchActivityLog
+
+    // 권한, 사용자 아이디 및 활동 유형별 검색
+    public ArrayList<ActivityLogBean> searchActivityLog(String permission, String keyword, String action) {
     	Connection conn=null;
     	PreparedStatement pstmt=null;
     	ResultSet rs=null;
@@ -69,6 +74,7 @@ public class ActivityLogDAO {
     	ArrayList<ActivityLogBean> lists=new ArrayList<ActivityLogBean>();
     	String sql="select a.* from activity_logs a join users u on a.user_id = u.user_id\r\n"
     	           + " where (? = '0' or u.permission = ?) and upper(a.user_id) like upper(?)\r\n"
+    	           + " and (? = 'ALL' or a.action = ?) "
     	           + " order by a.created_at desc, a.log_id desc";
     	try {
     		conn = DBConnection.getInstance().getConnection();
@@ -77,6 +83,8 @@ public class ActivityLogDAO {
     		pstmt.setString(1, permission);
     		pstmt.setString(2, permission);
     		pstmt.setString(3, "%" + (keyword == null ? "" : keyword.trim()) + "%");
+            pstmt.setString(4, action);
+            pstmt.setString(5, action);
 
     		rs = pstmt.executeQuery();
 			while(rs.next()) {

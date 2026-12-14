@@ -84,6 +84,20 @@
     // 검색 조건 받기
     String keyword = request.getParameter("keyword");
     String permission = request.getParameter("permission");
+    String action = request.getParameter("action");
+
+    // 활동 유형 목록 및 유효성 검사
+    String[] actions = { "ALL", "LOGIN", "LOGOUT", "USER_CREATE", "USER_UPDATE", "USER_ROLE_UPDATE", "USER_ACTIVATE", "USER_DEACTIVATE", "SUPPLIER_ACTIVATE", "SUPPLIER_TERMINATE", "SUPPLIER_AUTO_TERMINATE", "SUPPLIER_CONTRACT_UPDATE", "ORDER_REQUEST", "APPROVE", "REJECT", "CANCEL", "SHIP", "RECEIVE", "STOCK_IN", "STOCK_OUT", "RESOLVE" };
+    boolean validAction = false;
+    for(String actionType : actions){
+        if(actionType.equals(action)){
+            validAction = true;
+            break;
+        }
+    }
+    if(!validAction){
+        action = "ALL";
+    }
 
     if(keyword == null) keyword = "";
 
@@ -108,7 +122,7 @@
     
  	// 권한별 활동 로그 조회 및 사용자 아이디 검색
     ActivityLogDAO dao = ActivityLogDAO.getInstance();
-    ArrayList<ActivityLogBean> lists = dao.searchActivityLog(permission, keyword);
+    ArrayList<ActivityLogBean> lists = dao.searchActivityLog(permission, keyword, action);
     
  	// 실행 시간 출력 형식
     SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
@@ -140,6 +154,20 @@
 
     <input type="text" name="keyword" placeholder="사용자 아이디 검색"
         value="<%=HtmlUtil.escape(keyword)%>" style="width:260px;">
+
+    <select name="action">
+<%
+        for(String actionType : actions){
+            String actionName = "ALL".equals(actionType) ? "전체 활동 유형" : getActionName(actionType);
+            if("RECEIVE".equals(actionType) || "STOCK_IN".equals(actionType)){
+                actionName += " (" + actionType + ")";
+            }
+%>
+        <option value="<%=actionType%>" <%=actionType.equals(action) ? "selected" : ""%>><%=HtmlUtil.escape(actionName)%></option>
+<%
+        }
+%>
+    </select>
 
     <button type="submit" class="btn line">검색</button>
 
