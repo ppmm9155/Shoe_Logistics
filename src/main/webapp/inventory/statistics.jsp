@@ -4,6 +4,8 @@
 <%@ page import="common.AuthCheck" %>
 <%@ page import="common.HtmlUtil" %>
 <%@ page import="common.StorageUtil" %>
+<%@ page import="masterdata.bean.StorageBean" %>
+<%@ page import="masterdata.dao.StorageDAO" %>
 <%@ page import="inventory.dao.StockIODAO" %>
 <%@ page import="user.dao.StorageManagerDAO" %>
 <%@ page import="user.bean.StorageManagerBean" %>
@@ -33,6 +35,8 @@
     // 2. 권한별 조회 대상 창고(storageId) 결정
     long storageId = 0L;
     String scopeLabel = "전체 창고";
+    StorageDAO storageDao = StorageDAO.getInstance();
+    ArrayList<StorageBean> storageList = new ArrayList<StorageBean>();
 
     if (isStorageManager) {
         StorageManagerBean smb = StorageManagerDAO.getInstance().getStorageManager(userId);
@@ -46,17 +50,38 @@
             return;
         }
         storageId = smb.getStorage_id();
-        scopeLabel = "담당 창고 (창고번호: " + storageId + ")";
+        StorageBean assignedStorage = storageDao.getStorage(storageId);
+        scopeLabel = StorageUtil.label(assignedStorage == null ? "담당 창고" : assignedStorage.getStorage_name(), storageId);
     } else if (isAdmin) {
         String storageParam = request.getParameter("storageId");
         if (storageParam != null && !storageParam.trim().isEmpty()) {
             try {
                 storageId = Long.parseLong(storageParam.trim());
+                if(storageId < 0 || storageId > 9999999999L){
+                    throw new NumberFormatException();
+                }
             } catch (NumberFormatException e) {
-                storageId = 0L;
+                response.sendError(400, "창고 번호를 확인해 주세요.");
+                return;
             }
         }
-        scopeLabel = (storageId > 0) ? ("선택 창고 (창고번호: " + storageId + ")") : "전체 창고";
+
+        // 운영중지 창고도 과거 물류 이력 조회 가능
+        storageList = storageDao.searchStorage("", "");
+        if(storageId > 0){
+            StorageBean selectedStorage = null;
+            for(StorageBean sb : storageList){
+                if(sb.getStorage_id() == storageId){
+                    selectedStorage = sb;
+                    break;
+                }
+            }
+            if(selectedStorage == null){
+                response.sendError(400, "선택한 창고를 확인해 주세요.");
+                return;
+            }
+            scopeLabel = StorageUtil.label(selectedStorage.getStorage_name(), storageId);
+        }
     }
 
     // 3. 조회 기간 설정 (기본값: 오늘 기준 최근 30일)
@@ -157,7 +182,7 @@
     .stat-filter-box { background: #f8f9fa; border: 1px solid #ddd; padding: 14px; border-radius: 6px; margin-bottom: 20px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
     .stat-period-buttons { display: flex; flex-wrap: wrap; gap: 8px; width: 100%; }
     .stat-filter-box label { font-weight: bold; }
-    .stat-filter-box input { padding: 6px 10px; }
+    .stat-filter-box input, .stat-filter-box select { padding: 6px 10px; }
     .stat-summary-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 24px; }
     .stat-card { border: 1px solid #ddd; border-radius: 8px; padding: 16px; background: #fff; }
     .stat-card-title { font-size: 13px; color: #666; margin-bottom: 8px; }
@@ -182,7 +207,7 @@
 
 <h2>입출고 및 재고 통계</h2>
 <div class="stat-sub-info">
-    조회 범위: <strong><%= HtmlUtil.escape(scopeLabel) %></strong> |
+    조회 범위: <strong class="<%=storageId > 0 ? "storage-label " + StorageUtil.colorClass(storageId) : ""%>"><%= HtmlUtil.escape(scopeLabel) %></strong> |
     조회 기간: <strong><%= HtmlUtil.escape(startDate) %> ~ <%= HtmlUtil.escape(endDate) %></strong>
 </div>
 
@@ -206,8 +231,15 @@
 
     <% if (isAdmin) { %>
         <div>
-            <label for="storageId">창고 번호 (0=전체)</label>
-            <input type="number" id="storageId" name="storageId" value="<%= storageId %>" min="0" style="width: 90px;">
+            <label for="storageId">창고 선택</label>
+            <select id="storageId" name="storageId">
+                <option value="0" <%=storageId == 0 ? "selected" : ""%>>전체 창고</option>
+                <% for(StorageBean sb : storageList){ %>
+                    <option value="<%=sb.getStorage_id()%>" <%=storageId == sb.getStorage_id() ? "selected" : ""%>>
+                        <%=HtmlUtil.escape(StorageUtil.label(sb.getStorage_name(), sb.getStorage_id()))%><%="N".equals(sb.getStatus()) ? " (운영중지)" : ""%>
+                    </option>
+                <% } %>
+            </select>
         </div>
     <% } %>
 
