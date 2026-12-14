@@ -58,6 +58,7 @@ if(lists.isEmpty()) {
 %>
 
 <%@ include file="/common/top.jsp"%>
+<div class="detail-container">
 
 <%
 if (lists.isEmpty()) {
@@ -68,8 +69,10 @@ if (lists.isEmpty()) {
 ShipmentDetailBean d = lists.get(0);
 %>
 
+<h2>배송 상세정보</h2>
+<section class="detail-section">
 <h3>배송 정보</h3>
-<table border="1">
+<table class="detail-table" border="1">
 	<tr>
 		<th>배송번호</th>
 		<td><%=d.getShipment_id()%></td>
@@ -95,9 +98,11 @@ ShipmentDetailBean d = lists.get(0);
 		<td><%=dt(d.getDelivered_at())%></td>
 	</tr>
 </table>
+</section>
 
+<section class="detail-section">
 <h3>발주 정보</h3>
-<table border="1">
+<table class="detail-table" border="1">
 	<tr>
 		<th>발주번호</th>
 		<td><%=d.getPo_id()%></td>
@@ -115,9 +120,11 @@ ShipmentDetailBean d = lists.get(0);
 		<td colspan="3"><%=String.format("%,d", d.getOrder_quantity())%>켤레</td>
 	</tr>
 </table>
+</section>
 
+<section class="detail-section">
 <h3>상품 정보</h3>
-<table border="1">
+<table class="detail-table" border="1">
 	<tr>
 		<th>상품명</th>
 		<td><%=nv(d.getProduct_name())%></td>
@@ -131,9 +138,11 @@ ShipmentDetailBean d = lists.get(0);
 		<td><%=d.getShoe_size()%>mm / <%=nv(d.getColor())%></td>
 	</tr>
 </table>
+</section>
 
+<section class="detail-section">
 <h3>공급업체 / 창고</h3>
-<table border="1">
+<table class="detail-table" border="1">
 	<tr>
 		<th>공급업체</th>
 		<td><span class="<%=permission == 3 ? "supplier-label " + SupplierUtil.colorClass(d.getSupply_id()) : ""%>"><%=HtmlUtil.escape(SupplierUtil.label(d.getSupply_name(), d.getSupply_id()))%></span></td>
@@ -141,6 +150,7 @@ ShipmentDetailBean d = lists.get(0);
 		<td><span class="<%=permission != 3 ? "storage-label " + StorageUtil.colorClass(d.getStorage_id()) : ""%>"><%=nv(StorageUtil.label(d.getStorage_name(), d.getStorage_id()))%></span></td>
 	</tr>
 </table>
+</section>
 <%
 String st = d.getShipment_status();
 String orderStatus = d.getOrder_status();
@@ -154,10 +164,10 @@ boolean latest = !history.isEmpty()
 // 발송은 소속 공급업체
 if(latest && permission == 2 && preparing && "READY".equals(st)) {
 %>
-<form method="post" action="shipmentStatusPro.jsp">
+<form method="post" action="shipmentStatusPro.jsp" class="action-form">
     <input type="hidden" name="check" value="4">
     <input type="hidden" name="shipment_id" value="<%=d.getShipment_id()%>">
-    <button type="submit" class="btn">배송 시작</button>
+    <div class="action-buttons"><button type="submit" class="btn">배송 시작</button></div>
 </form>
 <%
 }
@@ -165,10 +175,10 @@ if(latest && permission == 2 && preparing && "READY".equals(st)) {
 // 수동 배송 완료·문제 변경 권한은 협의 전까지 관리자만 허용
 if(latest && permission == 1 && shipped && "SHIPPING".equals(st)) {
 %>
-<form method="post" action="shipmentStatusPro.jsp">
+<form method="post" action="shipmentStatusPro.jsp" class="action-form">
     <input type="hidden" name="check" value="5">
     <input type="hidden" name="shipment_id" value="<%=d.getShipment_id()%>">
-    <button type="submit" class="btn">배송 완료</button>
+    <div class="action-buttons"><button type="submit" class="btn">배송 완료</button></div>
 </form>
 <%
 }
@@ -177,12 +187,12 @@ if(latest && permission == 1
         && ((preparing && "READY".equals(st))
         || (shipped && ("SHIPPING".equals(st) || "PROBLEM".equals(st))))) {
 %>
-<form method="post" action="shipmentStatusPro.jsp">
+<form method="post" action="shipmentStatusPro.jsp" class="action-form">
     <input type="hidden" name="check" value="3">
     <input type="hidden" name="shipment_id" value="<%=d.getShipment_id()%>">
     <label>배송 취소 사유</label>
-    <textarea name="reason" maxlength="200" required></textarea>
-    <button type="submit" class="btn danger">배송 취소</button>
+    <textarea name="reason" maxlength="200" required placeholder="처리 사유를 입력하세요."></textarea>
+    <div class="action-buttons"><button type="submit" class="btn danger">배송 취소</button></div>
 </form>
 <%
 }
@@ -190,12 +200,12 @@ if(latest && permission == 1
 if(latest && permission == 1 && shipped
         && ("SHIPPING".equals(st) || "DELIVERED".equals(st))) {
 %>
-<form method="post" action="shipmentStatusPro.jsp">
+<form method="post" action="shipmentStatusPro.jsp" class="action-form">
     <input type="hidden" name="check" value="6">
     <input type="hidden" name="shipment_id" value="<%=d.getShipment_id()%>">
     <label>배송 문제 사유</label>
-    <textarea name="reason" maxlength="200" required></textarea>
-    <button type="submit" class="btn danger">배송 문제</button>
+    <textarea name="reason" maxlength="200" required placeholder="처리 사유를 입력하세요."></textarea>
+    <div class="action-buttons"><button type="submit" class="btn danger">배송 문제</button></div>
 </form>
 <%
 }
@@ -213,12 +223,12 @@ if(latest && (permission == 2 || permission == 3) && shipped
 if(latest && permission == 1
         && shipdao.canDecideRedelivery(d.getPo_id(), d.getShipment_id(), user_id)) {
 %>
-<form method="post" action="shipmentStatusPro.jsp">
+<form method="post" action="shipmentStatusPro.jsp" class="action-form">
     <input type="hidden" name="check" value="7">
     <input type="hidden" name="shipment_id" value="<%=d.getShipment_id()%>">
     <label>재배송 결정 사유 및 기존 물품 처리 확인 내용</label>
-    <textarea name="reason" maxlength="200" required></textarea>
-    <button type="submit" class="btn">재배송 결정</button>
+    <textarea name="reason" maxlength="200" required placeholder="처리 사유를 입력하세요."></textarea>
+    <div class="action-buttons"><button type="submit" class="btn">재배송 결정</button></div>
 </form>
 <%
 }
@@ -229,19 +239,20 @@ if(latest && permission == 1
 if(latest && permission == 1
         && shipdao.canWithdrawRedelivery(d.getPo_id(), d.getShipment_id(), user_id)) {
 %>
-<form method="post" action="shipmentStatusPro.jsp">
+<form method="post" action="shipmentStatusPro.jsp" class="action-form">
     <input type="hidden" name="check" value="8">
     <input type="hidden" name="shipment_id" value="<%=d.getShipment_id()%>">
     <label>재배송 철회 사유</label>
-    <textarea name="reason" maxlength="200" required></textarea>
-    <button type="submit" class="btn danger">재배송 결정 철회</button>
+    <textarea name="reason" maxlength="200" required placeholder="처리 사유를 입력하세요."></textarea>
+    <div class="action-buttons"><button type="submit" class="btn danger">재배송 결정 철회</button></div>
 </form>
 <%
 }
 %>
 
+<section class="detail-section">
 <h3>배송 이력</h3>
-<table border="1">
+<table class="detail-history" border="1">
     <tr><th>배송번호</th><th>택배사</th><th>운송장 번호</th><th>배송 상태</th><th>취소일</th></tr>
     <% for(shipment.bean.ShipmentBean h : history) { %>
     <tr>
@@ -253,6 +264,7 @@ if(latest && permission == 1
     </tr>
     <% } %>
 </table>
+</section>
 <%
 }
 %>
@@ -262,4 +274,5 @@ if(latest && permission == 1
 <input type="button" class="btn line" value="목록으로"
 	onclick="location.href='shipmentList.jsp'">
 
+</div>
 <%@ include file="/common/bottom.jsp"%>
