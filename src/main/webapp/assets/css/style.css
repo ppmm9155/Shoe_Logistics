@@ -167,3 +167,10 @@ input[type="submit"], input[type="button"], input[type="reset"] { cursor: pointe
     border-color: #e0e3e8;
     cursor: default;
 }
+
+/* ===== 권한별 표시 ===== */
+.role-label { display: inline-block; padding: 3px 8px; border-radius: 4px; font-size: 12px; font-weight: bold; }
+.role-admin { background: #eee5fa; color: #7040a0; }
+.role-supplier { background: #e2f3e8; color: #26734a; }
+.role-storage { background: #e6eefa; color: #2f5d9f; }
+.role-unknown { background: #eef0f3; color: #555; }
