@@ -95,7 +95,7 @@
 <h3>관련 발주</h3>
 <table border="1">
 	<tr><th>발주 번호</th><td><%=d.getPo_id()%></td></tr>
-	<tr><th>발주 상태</th><td><span class="badge <%=OrderStatusUtil.getStatusClass(d.getOrder_status())%>"><%=HtmlUtil.escape(OrderStatusUtil.getStatusName(d.getOrder_status()))%></span></td></tr>
+	<tr><th>발주 상태</th><td><%=HtmlUtil.escape(OrderStatusUtil.getStatusName(d.getOrder_status()))%></td></tr>
 	<tr><th>상품 / 수량</th><td><%=nv(d.getProduct_name())%> / <%=d.getOrder_quantity()%></td></tr>
 	<tr><th>공급업체</th><td><%=nv(d.getSupply_name())%></td></tr>
 	<tr><th>창고</th><td><%=nv(d.getStorage_name())%></td></tr>

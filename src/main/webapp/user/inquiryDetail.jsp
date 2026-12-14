@@ -111,7 +111,7 @@
 
     <tr>
         <th>작성자 권한</th>
-        <td><span class="role-label <%=RoleUtil.roleClass(ibean.getPermission())%>"><%=role%></span></td>
+        <td><span class="<%=isAdmin ? "role-label " + RoleUtil.roleClass(ibean.getPermission()) : ""%>"><%=role%></span></td>
     </tr>
 
     <tr>
