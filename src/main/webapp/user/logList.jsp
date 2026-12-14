@@ -37,6 +37,19 @@
             case "STOCK_IN": return "입고 처리";
             case "STOCK_OUT": return "출고 처리";
 
+            case "PREPARE": return "상품 준비";
+            case "SUPPLIER_REJECT": return "공급 불가";
+            case "CLOSE": return "발주 종료";
+            case "UPDATE_EXPECTED": return "납품 예정일 수정";
+            case "DELIVER": return "배송 완료";
+            case "DELIVERY_PROBLEM": return "배송 문제";
+            case "CANCEL_SHIPMENT": return "배송 취소";
+            case "REDELIVERY": return "재배송";
+            case "REDELIVERY_WITHDRAW": return "재배송 철회";
+            case "ISSUE_CREATE": return "업무 문제 등록";
+            case "ISSUE_START": return "업무 문제 처리 시작";
+            case "ISSUE_REPEAT": return "업무 문제 재발";
+            case "EXPECTED_DATE_UPDATE": return "업무 문제 납품 예정일 변경";
             case "RESOLVE": return "업무 문제 해결";
 
             default: return action;
@@ -88,7 +101,22 @@
     String action = request.getParameter("action");
 
     // 활동 유형 목록 및 유효성 검사
-    String[] actions = { "ALL", "LOGIN", "LOGOUT", "USER_CREATE", "USER_UPDATE", "USER_ROLE_UPDATE", "USER_ACTIVATE", "USER_DEACTIVATE", "SUPPLIER_ACTIVATE", "SUPPLIER_TERMINATE", "SUPPLIER_AUTO_TERMINATE", "SUPPLIER_CONTRACT_UPDATE", "ORDER_REQUEST", "APPROVE", "REJECT", "CANCEL", "SHIP", "RECEIVE", "STOCK_IN", "STOCK_OUT", "RESOLVE" };
+    String[] defaultActions = { "ALL", "LOGIN", "LOGOUT", "USER_CREATE", "USER_UPDATE", "USER_ROLE_UPDATE", "USER_ACTIVATE", "USER_DEACTIVATE", "SUPPLIER_ACTIVATE", "SUPPLIER_TERMINATE", "SUPPLIER_AUTO_TERMINATE", "SUPPLIER_CONTRACT_UPDATE", "ORDER_REQUEST", "APPROVE", "REJECT", "CANCEL", "SHIP", "RECEIVE", "STOCK_IN", "STOCK_OUT", "RESOLVE", "PREPARE", "SUPPLIER_REJECT", "CLOSE", "UPDATE_EXPECTED", "DELIVER", "DELIVERY_PROBLEM", "CANCEL_SHIPMENT", "REDELIVERY", "REDELIVERY_WITHDRAW", "ISSUE_CREATE", "ISSUE_START", "ISSUE_REPEAT", "EXPECTED_DATE_UPDATE" };
+    ArrayList<String> actions = new ArrayList<String>();
+    for(String actionType : defaultActions){
+        actions.add(actionType);
+    }
+
+    // DB에 실제로 등록된 활동 유형도 검색 목록에 포함
+    ActivityLogDAO dao = ActivityLogDAO.getInstance();
+    ArrayList<String> savedActions = dao.getActionTypes(loginUserId);
+    if(savedActions != null){
+        for(String actionType : savedActions){
+            if(actionType != null && !actionType.isBlank() && !actions.contains(actionType)){
+                actions.add(actionType);
+            }
+        }
+    }
     boolean validAction = false;
     for(String actionType : actions){
         if(actionType.equals(action)){
@@ -122,7 +150,6 @@
     }
     
  	// 권한별 활동 로그 조회 및 사용자 아이디 검색
-    ActivityLogDAO dao = ActivityLogDAO.getInstance();
     int count = dao.getActivityLogCount(permission, keyword, action);
     Paging logPaging = new Paging(request.getParameter("pageNum"), count);
     ArrayList<ActivityLogBean> lists = count < 0 ? null :
@@ -170,7 +197,7 @@
                 actionName += " (" + actionType + ")";
             }
 %>
-        <option value="<%=actionType%>" <%=actionType.equals(action) ? "selected" : ""%>><%=HtmlUtil.escape(actionName)%></option>
+        <option value="<%=HtmlUtil.escape(actionType)%>" <%=actionType.equals(action) ? "selected" : ""%>><%=HtmlUtil.escape(actionName)%></option>
 <%
         }
 %>

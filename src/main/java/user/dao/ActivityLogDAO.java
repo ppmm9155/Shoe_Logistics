@@ -60,6 +60,50 @@ public class ActivityLogDAO {
         }
     }
 
+    // 관리자용 실제 활동 유형 목록 조회
+    public ArrayList<String> getActionTypes(String user_id){
+        if(!AuthCheck.hasPermission(user_id, 1)){
+            return null;
+        }
+
+        Connection conn = null;
+        PreparedStatement pstmt = null;
+        ResultSet rs = null;
+        ArrayList<String> lists = new ArrayList<String>();
+
+        String sql = "select distinct action from activity_logs order by action";
+
+        try{
+            conn = DBConnection.getInstance().getConnection();
+            pstmt = conn.prepareStatement(sql);
+            rs = pstmt.executeQuery();
+            while(rs.next()){
+                lists.add(rs.getString("action"));
+            }
+        }catch(SQLException e){
+            e.printStackTrace();
+            return null;
+        }finally{
+            try{
+                if(rs != null) rs.close();
+            }catch(SQLException e){
+                e.printStackTrace();
+            }
+            try{
+                if(pstmt != null) pstmt.close();
+            }catch(SQLException e){
+                e.printStackTrace();
+            }
+            try{
+                if(conn != null) conn.close();
+            }catch(SQLException e){
+                e.printStackTrace();
+            }
+        }
+
+        return lists;
+    } //getActionTypes
+
     // 기존 활동 로그 검색
     public ArrayList<ActivityLogBean> searchActivityLog(String permission, String keyword) {
         return searchActivityLog(permission, keyword, "ALL");
