@@ -203,21 +203,7 @@
         <th>재고 상태</th>
         <td>
 
-<%
-            if(lowStock){
-%>
-
-                <span style="color:red;">부족</span>
-
-<%
-            }else{
-%>
-
-                정상
-
-<%
-            }
-%>
+<span class="badge <%=lowStock ? "no" : "ok"%>"><%=lowStock ? "부족" : "정상"%></span>
 
         </td>
     </tr>

@@ -1,3 +1,5 @@
+<%@page import="common.OrderStatusUtil"%>
+<%@page import="common.ShipmentStatusUtil"%>
 <%@ page import="common.StorageUtil" %>
 <%@page import="user.bean.StorageManagerBean"%>
 <%@page import="user.dao.StorageManagerDAO"%>
@@ -303,7 +305,7 @@
 
     <tr>
         <th>발주 상태</th>
-        <td><%=HtmlUtil.escape(rb.getOrder_status())%></td>
+        <td><span class="badge <%= OrderStatusUtil.getStatusClass(rb.getOrder_status()) %>"><%=HtmlUtil.escape(OrderStatusUtil.getStatusName(rb.getOrder_status()))%></span></td>
     </tr>
 
     <tr>
@@ -313,7 +315,7 @@
 
     <tr>
         <th>배송 상태</th>
-        <td><%=HtmlUtil.escape(rb.getShipment_status())%></td>
+        <td><span class="badge <%= ShipmentStatusUtil.getStatusClass(rb.getShipment_status()) %>"><%=HtmlUtil.escape(ShipmentStatusUtil.getStatusName(rb.getShipment_status()))%></span></td>
     </tr>
 
     <tr>
@@ -370,11 +372,11 @@
 
                 <% if(rb.getProduct_id() == previewProductId){ %>
 
-                    <span style="color:blue;">일치</span>
+                    <span class="badge ok">일치</span>
 
                 <% }else{ %>
 
-                    <span style="color:red;">불일치</span>
+                    <span class="badge no">불일치</span>
 
                 <% } %>
 
@@ -396,11 +398,11 @@
 
                 <% if(rb.getStorage_id() == previewStorageId){ %>
 
-                    <span style="color:blue;">일치</span>
+                    <span class="badge ok">일치</span>
 
                 <% }else{ %>
 
-                    <span style="color:red;">불일치</span>
+                    <span class="badge no">불일치</span>
 
                 <% } %>
 
@@ -422,11 +424,11 @@
 
                 <% if(rb.getOrder_quantity() == previewQuantity){ %>
 
-                    <span style="color:blue;">일치</span>
+                    <span class="badge ok">일치</span>
 
                 <% }else{ %>
 
-                    <span style="color:red;">불일치</span>
+                    <span class="badge no">불일치</span>
 
                 <% } %>
 

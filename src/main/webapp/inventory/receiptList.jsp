@@ -1,3 +1,5 @@
+<%@page import="common.OrderStatusUtil"%>
+<%@page import="common.ShipmentStatusUtil"%>
 <%@ page import="common.StorageUtil" %>
 <%@page import="java.util.ArrayList"%>
 <%@page import="user.bean.StorageManagerBean"%>
@@ -152,9 +154,9 @@
 
         <td><%=rb.getOrder_quantity()%></td>
 
-        <td><%=HtmlUtil.escape(rb.getOrder_status())%></td>
+        <td><span class="badge <%= OrderStatusUtil.getStatusClass(rb.getOrder_status()) %>"><%=HtmlUtil.escape(OrderStatusUtil.getStatusName(rb.getOrder_status()))%></span></td>
 
-        <td><%=HtmlUtil.escape(rb.getShipment_status())%></td>
+        <td><span class="badge <%= ShipmentStatusUtil.getStatusClass(rb.getShipment_status()) %>"><%=HtmlUtil.escape(ShipmentStatusUtil.getStatusName(rb.getShipment_status()))%></span></td>
 
         <td><%=HtmlUtil.escape(rb.getTracking_number())%></td>
 

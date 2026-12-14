@@ -175,17 +175,7 @@
         <td><%=ib.getQuantity()%></td>
         <td><%=ib.getSafety_stock()%></td>
         <td>
-<%
-            if(lowStock){
-%>
-                <span style="color:red;">부족</span>
-<%
-            }else{
-%>
-                정상
-<%
-            }
-%>
+<span class="badge <%=lowStock ? "no" : "ok"%>"><%=lowStock ? "부족" : "정상"%></span>
         </td>
 
         <td><%=ib.getUpdated_at()%></td>

@@ -364,13 +364,13 @@
                 if("IN".equals(sb.getIo_type())){
 %>
 
-                    <span style="color:blue;">입고</span>
+                    <span class="badge shipping">입고</span>
 
 <%
                 }else{
 %>
 
-                    <span style="color:red;">출고</span>
+                    <span class="badge stock-out">출고</span>
 
 <%
                 }
