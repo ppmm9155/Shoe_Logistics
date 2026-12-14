@@ -15,7 +15,7 @@ public class OrderIssueBean {
 
 	// 발주 정보 (상세 화면용)
 	private String order_status, product_name, supply_name, storage_name;
-	private long order_quantity;
+	private long order_quantity, supply_id, storage_id;
 	private Timestamp expected_at;
 
 	// 관련 배송 번호 (상세 화면 이동용, 없으면 0)
@@ -117,6 +117,18 @@ public class OrderIssueBean {
 	}
 	public void setStorage_name(String storage_name) {
 		this.storage_name = storage_name;
+	}
+	public long getSupply_id() {
+		return supply_id;
+	}
+	public void setSupply_id(long supply_id) {
+		this.supply_id = supply_id;
+	}
+	public long getStorage_id() {
+		return storage_id;
+	}
+	public void setStorage_id(long storage_id) {
+		this.storage_id = storage_id;
 	}
 	public long getOrder_quantity() {
 		return order_quantity;

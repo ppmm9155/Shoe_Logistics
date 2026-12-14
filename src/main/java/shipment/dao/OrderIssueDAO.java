@@ -200,7 +200,7 @@ public class OrderIssueDAO {
 	// 업무 문제 상세 (권한 없으면 null)
 	public OrderIssueBean selectIssueDetail(long issueId, String userId) {
 		String sql = "select oi.*, po.order_status, po.order_quantity, po.expected_at, "
-				+ "p.product_name, sp.supply_name, st.storage_name, "
+				+ "p.product_name, sp.supply_name, st.storage_name, po.supply_id, po.storage_id, "
 				+ "(select max(s.shipment_id) from shipments s where s.po_id = po.po_id) as shipment_id "
 				+ "from order_issues oi "
 				+ "join purchase_orders po on oi.po_id = po.po_id "
@@ -235,6 +235,8 @@ public class OrderIssueDAO {
 					bean.setProduct_name(rs.getString("product_name"));
 					bean.setSupply_name(rs.getString("supply_name"));
 					bean.setStorage_name(rs.getString("storage_name"));
+					bean.setSupply_id(rs.getLong("supply_id"));
+					bean.setStorage_id(rs.getLong("storage_id"));
 					bean.setShipment_id(rs.getLong("shipment_id"));   // 배송 없으면 0
 					return bean;
 				}
