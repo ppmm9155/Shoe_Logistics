@@ -22,6 +22,7 @@ public class ActivityLogDAO {
     	ActivityLogBean bean=new ActivityLogBean();
     	bean.setLog_id(rs.getLong("log_id"));
         bean.setUser_id(rs.getString("user_id"));
+        bean.setPermission(rs.getInt("permission"));
         bean.setAction(rs.getString("action"));
         bean.setTarget_type(rs.getString("target_type"));
         bean.setTarget_id(rs.getString("target_id"));
@@ -116,7 +117,7 @@ public class ActivityLogDAO {
     	ResultSet rs=null;
     	
     	ArrayList<ActivityLogBean> lists=new ArrayList<ActivityLogBean>();
-    	String sql="select a.* from activity_logs a join users u on a.user_id = u.user_id\r\n"
+    	String sql="select a.*, u.permission from activity_logs a join users u on a.user_id = u.user_id\r\n"
     	           + " where (? = '0' or u.permission = ?) and upper(a.user_id) like upper(?)\r\n"
     	           + " and (? = 'ALL' or a.action = ?) "
     	           + " order by a.created_at desc, a.log_id desc";
@@ -213,7 +214,7 @@ public class ActivityLogDAO {
     	ResultSet rs=null;
     	
     	ArrayList<ActivityLogBean> lists=new ArrayList<ActivityLogBean>();
-    	String sql="select * from (select rownum as rank, t.* from (select a.* from activity_logs a join users u on a.user_id = u.user_id\r\n"
+    	String sql="select * from (select rownum as rank, t.* from (select a.*, u.permission from activity_logs a join users u on a.user_id = u.user_id\r\n"
     	           + " where (? = '0' or u.permission = ?) and upper(a.user_id) like upper(?)\r\n"
     	           + " and (? = 'ALL' or a.action = ?) "
     	           + " order by a.created_at desc, a.log_id desc) t) where rank between ? and ? order by rank";
@@ -266,7 +267,7 @@ public class ActivityLogDAO {
         PreparedStatement pstmt = null;
         ResultSet rs = null;
         ArrayList<ActivityLogBean> lists = new ArrayList<>();
-        String sql = "select * from activity_logs order by created_at desc, log_id desc fetch first 5 rows only";
+        String sql = "select a.*, u.permission from activity_logs a join users u on a.user_id = u.user_id order by a.created_at desc, a.log_id desc fetch first 5 rows only";
 
         try {
             conn = DBConnection.getInstance().getConnection();

@@ -1,5 +1,6 @@
 <%@page import="java.text.SimpleDateFormat"%>
 <%@page import="common.AuthCheck"%>
+<%@page import="common.RoleUtil"%>
 <%@page import="common.Paging"%>
 <%@page import="common.HtmlUtil" %>
 <%@page import="user.bean.ActivityLogBean"%>
@@ -164,6 +165,7 @@
  	request.setAttribute("pageTitle", "사용자 활동 기록");
 %>    
 <%@ include file="/common/top.jsp" %>
+<h2>사용자 활동 기록</h2>
 <div class="toolbar">
 	<a href="logList.jsp?permission=0" class="<%="0".equals(permission) ? "btn" : "btn line"%>">
     	전체
@@ -246,7 +248,9 @@
         <tr>
             <td><%=bean.getLog_id()%></td>
 
-            <td><%=HtmlUtil.escape(bean.getUser_id())%></td>
+            <td>
+                <span class="role-label <%=RoleUtil.roleClass(bean.getPermission())%>"><%=HtmlUtil.escape(bean.getUser_id())%> (<%=RoleUtil.roleName(bean.getPermission())%>)</span>
+            </td>
 
             <td><%=HtmlUtil.escape(getActionName(bean.getAction()))%></td>
 

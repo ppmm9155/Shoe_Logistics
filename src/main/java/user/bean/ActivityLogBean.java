@@ -4,6 +4,7 @@ import java.sql.Timestamp;
 
 public class ActivityLogBean {
 
+    private int permission;
     private long log_id;
     private String user_id;
     private String action;
@@ -11,6 +12,14 @@ public class ActivityLogBean {
     private String target_id;
     private String description;
     private Timestamp created_at;
+
+    public int getPermission() {
+        return permission;
+    }
+
+    public void setPermission(int permission) {
+        this.permission = permission;
+    }
 
     public long getLog_id() {
         return log_id;
