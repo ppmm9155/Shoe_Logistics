@@ -44,9 +44,9 @@ if (loginUserId == null || loginUserId.trim().equals("")) {
     msg = "발주를 조회할 권한이 없습니다.";
 }
 
-// 화면 모드 및 검색 조건
+// 발주 정렬 및 검색 조건
 String view = request.getParameter("view");
-boolean isScheduleView = "schedule".equals(view);
+boolean scheduleSort = "schedule".equals(view);
 
 String keyword = request.getParameter("keyword");
 String status = request.getParameter("status");
@@ -82,7 +82,7 @@ if (!status.equals("") &&
 //날짜 오류 발생 시 이동할 주소
 String dateErrorUrl = request.getContextPath() + "/purchase/orderList.jsp";
 
-if (isScheduleView) {
+if (scheduleSort) {
  dateErrorUrl += "?view=schedule";
 }
 
@@ -160,7 +160,7 @@ if (msg == null) {
     request.setAttribute("pageTitle",
         filterSupplier != null
             ? filterSupplier.getSupply_name() + " 거래 이력"
-            : (isScheduleView ? "납품 일정" : "발주 목록"));
+            : "발주 관리");
 
     PurchaseOrderDAO orderDAO = PurchaseOrderDAO.getInstance();
 
@@ -187,7 +187,7 @@ if (msg == null) {
             expectedStartDate,
             expectedEndDate,
             delayedOnly,
-            isScheduleView
+            scheduleSort
         );
 
     if (orderList == null) {
@@ -197,7 +197,7 @@ if (msg == null) {
     // 초기화 주소 구성
     String baseListUrl = "orderList.jsp";
 
-    if (isScheduleView) {
+    if (scheduleSort) {
         baseListUrl += "?view=schedule";
     }
 
@@ -210,7 +210,7 @@ if (msg == null) {
     // 상태별 건수 링크 주소 구성
     String statusLinkPrefix = "orderList.jsp?";
 
-    if (isScheduleView) {
+    if (scheduleSort) {
         statusLinkPrefix += "view=schedule&amp;";
     }
 
@@ -232,17 +232,13 @@ if (msg == null) {
         거래 이력
     </h2>
 
-<% } else if (isScheduleView) { %>
-
-    <h2>납품 일정 조회</h2>
-
 <% } else if (permission == 2) { %>
 
     <h2>내 업체 발주 및 거래 이력</h2>
 
 <% } else { %>
 
-    <h2>발주 목록</h2>
+    <h2>발주 관리</h2>
 
 <% } %>
 
@@ -290,11 +286,7 @@ if (msg == null) {
 </div>
 
 <!-- 발주 검색 -->
-<form method="get" action="orderList.jsp" class="toolbar">
-
-    <% if (isScheduleView) { %>
-        <input type="hidden" name="view" value="schedule">
-    <% } %>
+<form method="get" action="orderList.jsp" class="toolbar" style="flex-wrap: wrap; align-items: center;">
 
     <% if (permission == 1 && filterSupplyId != null) { %>
         <input type="hidden" name="supply_id"
@@ -349,6 +341,17 @@ if (msg == null) {
             취소 / 종료
         </option>
 
+    </select>
+
+    <label for="orderSort">정렬 기준</label>
+
+    <select name="view" id="orderSort">
+        <option value="" <%=!scheduleSort ? "selected" : ""%>>
+            발주 요청일 최신순
+        </option>
+        <option value="schedule" <%=scheduleSort ? "selected" : ""%>>
+            납품 예정일 빠른순
+        </option>
     </select>
 
     <label>요청일</label>
