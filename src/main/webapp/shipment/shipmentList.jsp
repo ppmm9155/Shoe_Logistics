@@ -108,8 +108,8 @@
 
 <h2><%=shipmentTitle%></h2>
 <div class="toolbar">
-    <a href="shipmentList.jsp" class="btn line">전체 배송</a>
-    <a href="shipmentList.jsp?status=SHIPPING" class="btn line">배송 중</a>
+    <a href="shipmentList.jsp" class="<%=!shippingOnly ? "btn" : "btn line"%>">전체 배송</a>
+    <a href="shipmentList.jsp?status=SHIPPING" class="<%=shippingOnly ? "btn" : "btn line"%>">배송 중</a>
 </div>
 <p>전체 <%=shipmentQueryError ? 0 : shipmentCount%>건</p>
 
