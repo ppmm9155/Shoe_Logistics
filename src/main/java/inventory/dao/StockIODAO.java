@@ -172,6 +172,162 @@ public class StockIODAO {
 		return lists;
 	}//getReceipt
 
+	// 입고 대상 전체 건수
+	public int getReceiptCount(long storage_id){
+
+		Connection conn = null;
+		PreparedStatement pstmt = null;
+		ResultSet rs = null;
+
+		String sql = "select count(*) as cnt from purchase_orders po "
+				+ "join shipments sh on po.po_id = sh.po_id "
+				+ "join products p on po.product_id = p.product_id "
+				+ "join storage st on po.storage_id = st.storage_id "
+				+ "where po.order_status = 'SHIPPED' "
+				+ "and sh.shipment_status = 'DELIVERED' "
+				+ "and sh.cancelled_at is null "
+				+ "and not exists ("
+				+ "select 1 from stock_io io "
+				+ "where io.po_id = po.po_id "
+				+ "and io.io_type = 'IN') ";
+
+		int count = -1;
+
+		// 담당 창고 조회인 경우에만
+		if(storage_id > 0){
+
+			sql += "and po.storage_id = ? ";
+
+		}
+
+		
+
+		try {
+			conn = DBConnection.getInstance().getConnection();
+
+			pstmt = conn.prepareStatement(sql);
+
+			// 담당 창고 조회인 경우에만 
+			if(storage_id > 0){
+
+				pstmt.setLong(1, storage_id);
+
+			}
+
+			rs = pstmt.executeQuery();
+
+			if(rs.next()){
+                count = rs.getInt("cnt");
+            }
+
+		}catch(Exception e) {
+			e.printStackTrace();
+			return -1;
+		}finally {
+			try {
+				if(rs != null) {
+					rs.close();
+				}
+				if(pstmt != null) {
+					pstmt.close();
+				}
+				if (conn != null) {
+					conn.close();
+				}
+			} catch (SQLException e) {
+				e.printStackTrace();
+			}
+		}
+
+
+		return count;
+	}//getReceiptCount
+
+	// 입고 대상 페이지 조회
+	public ArrayList<ReceiptBean> getReceipt(long storage_id, int startRow, int endRow){
+
+		Connection conn = null;
+		PreparedStatement pstmt = null;
+		ResultSet rs = null;
+
+		String sql = "select po.po_id, po.storage_id, po.product_id, "
+				+ "po.order_quantity, po.order_status, "
+				+ "sh.shipment_id, sh.shipment_status, "
+				+ "sh.tracking_number, sh.delivered_at, "
+				+ "p.product_name, st.storage_name "
+				+ "from purchase_orders po "
+				+ "join shipments sh on po.po_id = sh.po_id "
+				+ "join products p on po.product_id = p.product_id "
+				+ "join storage st on po.storage_id = st.storage_id "
+				+ "where po.order_status = 'SHIPPED' "
+				+ "and sh.shipment_status = 'DELIVERED' "
+				+ "and sh.cancelled_at is null "
+				+ "and not exists ("
+				+ "select 1 from stock_io io "
+				+ "where io.po_id = po.po_id "
+				+ "and io.io_type = 'IN') ";
+
+		ArrayList<ReceiptBean> lists = new ArrayList<ReceiptBean>();
+
+		// 담당 창고 조회인 경우에만
+		if(storage_id > 0){
+
+			sql += "and po.storage_id = ? ";
+
+		}
+
+		sql += "order by sh.delivered_at desc, po.po_id desc, sh.shipment_id desc ";
+
+		try {
+			conn = DBConnection.getInstance().getConnection();
+
+			pstmt = conn.prepareStatement("select * from (select rownum as rank, t.* from ("
+                + sql + ") t) where rank between ? and ? order by rank");
+
+			// 담당 창고 조회인 경우에만 
+			if(storage_id > 0){
+
+				pstmt.setLong(1, storage_id);
+
+			}
+
+			int idx = storage_id > 0 ? 2 : 1;
+            pstmt.setInt(idx++, startRow);
+            pstmt.setInt(idx, endRow);
+            rs = pstmt.executeQuery();
+
+			while(rs.next()) {
+				ReceiptBean rb = new ReceiptBean();
+
+				rb = makeReceiptBean(rs);
+
+				lists.add(rb);
+
+			}
+
+		}catch(Exception e) {
+			e.printStackTrace();
+			return null;
+		}finally {
+			try {
+				if(rs != null) {
+					rs.close();
+				}
+				if(pstmt != null) {
+					pstmt.close();
+				}
+				if (conn != null) {
+					conn.close();
+				}
+			} catch (SQLException e) {
+				e.printStackTrace();
+			}
+		}
+
+
+		return lists;
+	}//getReceipt
+
 	// 담당 창고 입고 상세 조회
 	public ReceiptBean getReceiptDetailByStorage(long po_id, long storage_id) {
 

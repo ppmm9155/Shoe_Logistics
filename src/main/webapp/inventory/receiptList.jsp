@@ -2,6 +2,7 @@
 <%@page import="user.bean.StorageManagerBean"%>
 <%@page import="user.dao.StorageManagerDAO"%>
 <%@page import="common.AuthCheck"%>
+<%@page import="common.Paging"%>
 <%@page import="inventory.bean.ReceiptBean"%>
 <%@page import="inventory.dao.StockIODAO"%>
 <%@page language="java" contentType="text/html; charset=UTF-8"
@@ -62,24 +63,22 @@
 
     }
 
-    // 입고 대상 목록 조회
+    // 권한별 입고 대상 목록 조회
+    int receiptCount = 0;
     if(msg == null){
-
-        // 관리자 : 전체 창고 입고 대상 조회
-        if(isAdmin){
-
-            lists = stockDao.getReceipt(0);
-
+        long storage_id = isAdmin ? 0 : sbean.getStorage_id();
+        receiptCount = stockDao.getReceiptCount(storage_id);
+        Paging receiptPaging = new Paging(request.getParameter("pageNum"), receiptCount);
+        if(receiptCount >= 0){
+            lists = stockDao.getReceipt(storage_id,
+                receiptPaging.getStartRow(), receiptPaging.getEndRow());
         }
-
-        // 창고 관리자 : 담당 창고 입고 대상 조회
-        else if(isStorageManager){
-
-            lists = stockDao.getReceipt(
-                    sbean.getStorage_id());
-
+        if(receiptCount < 0 || lists == null){
+            msg = "입고 대상 조회 중 오류가 발생했습니다";
+            url = getContextPath + "/common/dashboard.jsp";
+        }else{
+            request.setAttribute("paging", receiptPaging);
         }
-
     }
 
     // 오류 메시지 및 화면 이동
@@ -106,7 +105,7 @@
 
 <h2>입고 대상 목록</h2>
 
-전체 <%=lists.size()%>건
+전체 <%=receiptCount%>건
 
 <table border="1">
 
@@ -178,4 +177,5 @@
 
 </table>
 
+<jsp:include page="/common/paging.jsp" />
 <%@ include file="/common/bottom.jsp" %>
