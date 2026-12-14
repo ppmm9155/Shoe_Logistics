@@ -1,5 +1,6 @@
 <%@page import="java.text.SimpleDateFormat"%>
 <%@page import="common.AuthCheck"%>
+<%@page import="common.Paging"%>
 <%@page import="common.HtmlUtil" %>
 <%@page import="user.bean.ActivityLogBean"%>
 <%@page import="java.util.ArrayList"%>
@@ -122,7 +123,13 @@
     
  	// 권한별 활동 로그 조회 및 사용자 아이디 검색
     ActivityLogDAO dao = ActivityLogDAO.getInstance();
-    ArrayList<ActivityLogBean> lists = dao.searchActivityLog(permission, keyword, action);
+    int count = dao.getActivityLogCount(permission, keyword, action);
+    Paging logPaging = new Paging(request.getParameter("pageNum"), count);
+    ArrayList<ActivityLogBean> lists = count < 0 ? null :
+        dao.searchActivityLog(permission, keyword, action, logPaging.getStartRow(), logPaging.getEndRow());
+    if(lists != null){
+        request.setAttribute("paging", logPaging);
+    }
     
  	// 실행 시간 출력 형식
     SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
@@ -176,7 +183,7 @@
 <br>
 
 <h3><%=permissionName %> 활동 기록</h3>
-조회된 활동 기록 : <%=lists == null ? 0 : lists.size()%> 건
+조회된 활동 기록 : <%=lists == null ? 0 : count%> 건
 <table>
     <tr>
         <th>번호</th>
@@ -234,4 +241,5 @@
     %>
 
 </table>
+<jsp:include page="/common/paging.jsp" />
 <%@ include file="/common/bottom.jsp" %>
