@@ -1,3 +1,4 @@
+<%@page import="common.DateUtil"%>
 <%@page import="common.OrderStatusUtil"%>
 <%@page import="common.ShipmentStatusUtil"%>
 <%@ page import="common.StorageUtil" %>
@@ -325,7 +326,7 @@
 
     <tr>
         <th>배송 완료일</th>
-        <td><%=rb.getDelivered_at()%></td>
+        <td><%=DateUtil.dateTime(rb.getDelivered_at())%></td>
     </tr>
 
 </table>

@@ -1,10 +1,10 @@
+<%@page import="common.DateUtil"%>
 <%@ page import="common.StorageUtil" %>
 <%@page import="common.AuthCheck"%>
 <%@page import="common.HtmlUtil"%>
 <%@page import="inventory.bean.InventoryBean"%>
 <%@page import="inventory.dao.InventoryDAO"%>
 <%@page import="java.util.ArrayList"%>
-<%@page import="java.text.SimpleDateFormat"%>
 <%@page import="masterdata.bean.StorageBean"%>
 <%@page import="masterdata.dao.StorageDAO"%>
 <%@page import="user.dao.StorageManagerDAO"%>
@@ -50,7 +50,6 @@
 	InventoryDAO invendao = InventoryDAO.getInstance();
 	ArrayList<InventoryBean> lists = invendao.selectInvenByStorage(storage_id);
 
-	SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm");
 %>
 <%@ include file="/common/top.jsp" %>
 <h2><%=HtmlUtil.escape(StorageUtil.label(storage.getStorage_name(), storage.getStorage_id()))%> 상세보기</h2>
@@ -148,8 +147,7 @@
 			    </td>
 		<td><%=invenbean.getSafety_stock()%></td>
 		<td>
-			<%=invenbean.getUpdated_at() != null ?
-			sdf.format(invenbean.getUpdated_at()) : "-"%>
+			<%=DateUtil.dateTime(invenbean.getUpdated_at())%>
 		</td>
 	</tr>
 	<%

@@ -1,7 +1,7 @@
+<%@page import="common.DateUtil"%>
 <%@page import="common.ShipmentStatusUtil"%>
 <%@page import="common.AuthCheck"%>
 <%@page import="common.Paging"%>
-<%@page import="java.text.SimpleDateFormat"%>
 <%@page import="java.util.ArrayList"%>
 <%@page import="shipment.bean.ShipmentBean"%>
 <%@page import="shipment.dao.ShipmentDAO"%>
@@ -75,7 +75,6 @@
 <%@ include file="/common/top.jsp"%>
 
 <%!
-    SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm");
 
     // 문자열: null이면 "-" / 아니면 escape
     String txt(String s) {
@@ -84,7 +83,7 @@
 
     // 날짜: null이면 "-"
     String date(java.sql.Timestamp t) {
-        return t == null ? "-" : sdf.format(t);
+        return DateUtil.dateTime(t);
     }
 
 %>

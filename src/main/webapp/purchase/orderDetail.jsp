@@ -1,9 +1,9 @@
+<%@page import="common.DateUtil"%>
 <%@page import="common.OrderStatusUtil"%>
 <%@ page import="common.SupplierUtil" %>
 <%@ page import="common.StorageUtil" %>
 <%@ page language="java" contentType="text/html; charset=UTF-8"
 	pageEncoding="UTF-8"%>
-<%@ page import="java.text.SimpleDateFormat"%>
 <%@ page import="common.AuthCheck"%>
 <%@ page import="common.HtmlUtil"%>
 <%@ page import="purchase.bean.PurchaseOrderBean"%>
@@ -153,17 +153,17 @@ if(msg == null) {
 					<th>요청자</th>
 					<td><%=HtmlUtil.escape(order.getRequest_user_id())%></td>
 					<th>요청일</th>
-					<td><%=order.getRequested_at() != null ? new SimpleDateFormat("yyyy-MM-dd HH:mm").format(order.getRequested_at()) : "-"%></td>
+					<td><%=DateUtil.dateTime(order.getRequested_at())%></td>
 				</tr>
 				<tr>
 					<th>승인자</th>
 					<td><%=order.getApprove_user_id() != null ? HtmlUtil.escape(order.getApprove_user_id()) : "-"%></td>
 					<th>승인일</th>
-					<td><%=order.getApproved_at() != null ? new SimpleDateFormat("yyyy-MM-dd HH:mm").format(order.getApproved_at()) : "-"%></td>
+					<td><%=DateUtil.dateTime(order.getApproved_at())%></td>
 				</tr>
 				<tr>
 					<th>납품 예정일</th>
-					<td colspan="3"><%=order.getExpected_at() != null ? new SimpleDateFormat("yyyy-MM-dd").format(order.getExpected_at()) : "미정"%></td>
+					<td colspan="3"><%=order.getExpected_at() != null ? DateUtil.date(order.getExpected_at()) : "미정"%></td>
 				</tr>
 				<tr>
 					<th>처리 사유</th>
@@ -228,7 +228,7 @@ if(msg == null) {
 		<input type="hidden" name="po_id" value="<%=order.getPo_id()%>">
 		<label>변경할 납품 예정일 *</label>
 		<input type="date" name="expected_at"
-			value="<%=order.getExpected_at() != null ? new SimpleDateFormat("yyyy-MM-dd").format(order.getExpected_at()) : ""%>"
+			value="<%=order.getExpected_at() != null ? DateUtil.date(order.getExpected_at()) : ""%>"
 			required>
 		<button type="submit" class="btn">납품 예정일 변경</button>
 	</form>

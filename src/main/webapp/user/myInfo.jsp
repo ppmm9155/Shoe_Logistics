@@ -1,3 +1,4 @@
+<%@page import="common.DateUtil"%>
 <%@page import="common.RoleUtil"%>
 <%@ page import="common.SupplierUtil" %>
 <%@ page import="common.StorageUtil" %>
@@ -139,7 +140,7 @@
 
     <tr>
         <th>가입일</th>
-        <td><%=ub.getCreated_at()%></td>
+        <td><%=DateUtil.dateTime(ub.getCreated_at())%></td>
     </tr>
 	    <tr>
         <td colspan="2" style="text-align:center;">

@@ -1,3 +1,4 @@
+<%@page import="common.DateUtil"%>
 <%@ page import="common.StorageUtil" %>
 <%@page import="user.dao.StorageManagerDAO"%>
 <%@page import="user.bean.StorageManagerBean"%>
@@ -210,7 +211,7 @@
 
     <tr>
         <th>갱신 일시</th>
-        <td><%=ib.getUpdated_at()%></td>
+        <td><%=DateUtil.dateTime(ib.getUpdated_at())%></td>
     </tr>
 
 </table>

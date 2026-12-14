@@ -1,3 +1,4 @@
+<%@page import="common.DateUtil"%>
 <%@page import="common.OrderStatusUtil"%>
 <%@ page import="common.SupplierUtil" %>
 <%@ page import="common.StorageUtil" %>
@@ -5,7 +6,6 @@
     pageEncoding="UTF-8"%>
 <%@ page import="java.util.ArrayList" %>
 <%@ page import="java.util.Map" %>
-<%@ page import="java.text.SimpleDateFormat" %>
 <%@ page import="common.AuthCheck" %>
 <%@ page import="common.Paging" %>
 <%@ page import="common.HtmlUtil" %>
@@ -469,8 +469,7 @@ if (msg == null) {
 
             String requestedAt =
                 order.getRequested_at() != null
-                    ? new SimpleDateFormat("yyyy-MM-dd HH:mm")
-                        .format(order.getRequested_at())
+                    ? DateUtil.dateTime(order.getRequested_at())
                     : "-";
 
             String expectedAt = "미정";

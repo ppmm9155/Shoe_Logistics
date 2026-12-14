@@ -1,3 +1,4 @@
+<%@page import="common.DateUtil"%>
 <%@page import="common.RoleUtil"%>
 <%@page import="common.AuthCheck"%>
 <%@page import="common.Paging"%>
@@ -133,7 +134,7 @@
             <td><%=HtmlUtil.escape(ibean.getName())%></td>
             <td><span class="<%=isAdmin ? "role-label " + RoleUtil.roleClass(ibean.getPermission()) : ""%>"><%=role%></span></td>
             <td><span class="badge <%="PENDING".equals(ibean.getStatus()) ? "wait" : ("ANSWERED".equals(ibean.getStatus()) ? "ok" : "")%>"><%=status%></span></td>
-            <td><%=ibean.getCreated_at()%></td>
+            <td><%=DateUtil.dateTime(ibean.getCreated_at())%></td>
         </tr>
 
 <%

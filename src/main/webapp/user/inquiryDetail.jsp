@@ -1,5 +1,5 @@
+<%@page import="common.DateUtil"%>
 <%@page import="common.RoleUtil"%>
-<%@page import="java.text.SimpleDateFormat"%>
 <%@page import="common.AuthCheck"%>
 <%@page import="common.HtmlUtil"%>
 <%@page import="user.bean.InquiryBean"%>
@@ -55,12 +55,11 @@
 	String role = RoleUtil.roleName(ibean.getPermission());
 	
 	//답변 테이블을 만들기 위한 사전 준비
-	String AnswerTime = ibean.getAnswered_at() == null ? ""
-	        : new SimpleDateFormat("yyyy-MM-dd HH:mm").format(ibean.getAnswered_at());
+	String AnswerTime = DateUtil.dateTime(ibean.getAnswered_at());
 	if(ibean.getAnswer() == null) {
 		ibean.setAnswer("관리자가 대답하지 않았습니다");
 		ibean.setAnswered_by("답변이 등록되지 않았습니다");
-		AnswerTime = "";
+		AnswerTime = "-";
 		
 	}
 	
@@ -79,7 +78,6 @@
 	    status = "알 수 없음";
 	}
 	
-	SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm");
 	
 %>
 
@@ -116,7 +114,7 @@
 
     <tr>
         <th>작성일</th>
-        <td><%=ibean.getCreated_at()%></td>
+        <td><%=DateUtil.dateTime(ibean.getCreated_at())%></td>
     </tr>
 
     <tr>

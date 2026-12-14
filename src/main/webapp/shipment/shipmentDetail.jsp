@@ -1,3 +1,4 @@
+<%@page import="common.DateUtil"%>
 <%@page import="common.OrderStatusUtil"%>
 <%@page import="common.ShipmentStatusUtil"%>
 <%@ page import="common.SupplierUtil" %>
@@ -5,7 +6,6 @@
 <%@page import="common.AuthCheck"%>
 <%@page import="common.HtmlUtil"%>
 <%@page import="java.sql.Timestamp"%>
-<%@page import="java.text.SimpleDateFormat"%>
 <%@page import="java.util.ArrayList"%>
 <%@page import="shipment.dao.ShipmentDAO"%>
 <%@page import="shipment.bean.ShipmentDetailBean"%>
@@ -17,7 +17,7 @@
 	}
 
 	String dt(Timestamp t) {
-		return t == null ? "-" : new SimpleDateFormat("yyyy-MM-dd HH:mm").format(t);
+		return DateUtil.dateTime(t);
 	}%>
 
 <%

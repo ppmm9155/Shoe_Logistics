@@ -1,3 +1,4 @@
+<%@page import="common.DateUtil"%>
 <%@ page import="common.StorageUtil" %>
 <%@page import="common.AuthCheck"%>
 <%@page import="common.Paging"%>
@@ -352,7 +353,7 @@
 
             <td><%=sb.getIo_id()%></td>
 
-            <td><%=sb.getCreated_at()%></td>
+            <td><%=DateUtil.dateTime(sb.getCreated_at())%></td>
 
             <td><span class="<%=isAdmin ? "storage-label " + StorageUtil.colorClass(sb.getStorage_id()) : ""%>"><%=HtmlUtil.escape(StorageUtil.label(sb.getStorage_name(), sb.getStorage_id()))%></span></td>
 

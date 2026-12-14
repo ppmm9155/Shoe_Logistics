@@ -1,3 +1,4 @@
+<%@page import="common.DateUtil"%>
 <%@page import="common.OrderStatusUtil"%>
 <%@page import="common.ShipmentStatusUtil"%>
 <%@ page import="common.StorageUtil" %>
@@ -160,7 +161,7 @@
 
         <td><%=HtmlUtil.escape(rb.getTracking_number())%></td>
 
-        <td><%=rb.getDelivered_at()%></td>
+        <td><%=DateUtil.dateTime(rb.getDelivered_at())%></td>
 
         <td>
             <a href="receiptDetail.jsp?po_id=<%=rb.getPo_id()%>">

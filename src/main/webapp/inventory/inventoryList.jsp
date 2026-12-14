@@ -1,3 +1,4 @@
+<%@page import="common.DateUtil"%>
 <%@ page import="common.StorageUtil" %>
 <%@page import="user.dao.StorageManagerDAO"%>
 <%@page import="common.AuthCheck"%>
@@ -178,7 +179,7 @@
 <span class="badge <%=lowStock ? "no" : "ok"%>"><%=lowStock ? "부족" : "정상"%></span>
         </td>
 
-        <td><%=ib.getUpdated_at()%></td>
+        <td><%=DateUtil.dateTime(ib.getUpdated_at())%></td>
 
         <td>
             <a href="inventoryDetail.jsp?storage_id=<%=ib.getStorage_id()%>&amp;product_id=<%=ib.getProduct_id()%>">
