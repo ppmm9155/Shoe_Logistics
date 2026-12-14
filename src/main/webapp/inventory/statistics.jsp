@@ -3,6 +3,7 @@
 <%@ page import="java.time.LocalDate" %>
 <%@ page import="common.AuthCheck" %>
 <%@ page import="common.HtmlUtil" %>
+<%@ page import="common.StorageUtil" %>
 <%@ page import="inventory.dao.StockIODAO" %>
 <%@ page import="user.dao.StorageManagerDAO" %>
 <%@ page import="user.bean.StorageManagerBean" %>
@@ -108,6 +109,7 @@
     Map<String, Long> summary = stockDao.getStatSummary(storageId, startDate, endDate);
     ArrayList productStats = stockDao.getProductIoStats(storageId, startDate, endDate);
     ArrayList dailyStats = stockDao.getDailyIoStats(storageId, startDate, endDate);
+    ArrayList<HashMap<String, Object>> storageStats = isAdmin ? stockDao.getStorageIoStats(storageId, startDate, endDate) : null;
 
     // Chart.js용 배열 문자열 생성 (차트는 날짜 오름차순으로 표시)
     StringBuilder chartLabels = new StringBuilder("[");
@@ -233,6 +235,46 @@
         <% } %>
     </div>
 </div>
+
+<!-- 창고별 입출고량 비교 (관리자 전용) -->
+<% if(isAdmin){ %>
+<div class="stat-section">
+    <h3>창고별 입출고량 비교</h3>
+    <div class="stat-chart-wrap">
+        <% if(storageStats == null){ %>
+            <p>창고별 통계 조회 중 오류가 발생했습니다.</p>
+        <% }else if(storageStats.isEmpty()){ %>
+            <p>조회된 창고가 없습니다.</p>
+        <% }else{ %>
+            <canvas id="storageIoChart"></canvas>
+        <% } %>
+    </div>
+    <% if(storageStats != null && !storageStats.isEmpty()){ %>
+        <div id="storageIoData" hidden>
+            <% for(HashMap<String, Object> row : storageStats){ 
+                long statStorageId = (Long)row.get("storage_id");
+            %>
+                <span data-label="<%=HtmlUtil.escape(StorageUtil.label((String)row.get("storage_name"), statStorageId))%>"
+                      data-in="<%=row.get("in_qty")%>" data-out="<%=row.get("out_qty")%>"></span>
+            <% } %>
+        </div>
+        <script>
+            var storageRows = Array.from(document.querySelectorAll("#storageIoData span"));
+            new Chart(document.getElementById("storageIoChart"), {
+                type: "bar",
+                data: {
+                    labels: storageRows.map(function(row){ return row.dataset.label; }),
+                    datasets: [
+                        { label: "입고 수량", data: storageRows.map(function(row){ return Number(row.dataset.in); }), backgroundColor: "rgba(25, 113, 194, 0.7)" },
+                        { label: "출고 수량", data: storageRows.map(function(row){ return Number(row.dataset.out); }), backgroundColor: "rgba(232, 89, 12, 0.7)" }
+                    ]
+                },
+                options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } } }
+            });
+        </script>
+    <% } %>
+</div>
+<% } %>
 
 <!-- 3. 일자별 입출고 상세 표 -->
 <div class="stat-section">
