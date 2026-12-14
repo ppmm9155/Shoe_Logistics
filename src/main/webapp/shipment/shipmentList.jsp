@@ -98,6 +98,9 @@
 <div class="toolbar">
     <a href="shipmentList.jsp" class="<%=!shippingOnly ? "btn" : "btn line"%>">전체 배송</a>
     <a href="shipmentList.jsp?status=SHIPPING" class="<%=shippingOnly ? "btn" : "btn line"%>">배송 중</a>
+    <% if (permission == 2) { %>
+        <button type="button" class="btn toolbar-register" onclick="return goInsertForm()">+ 배송 및 재배송</button>
+    <% } %>
 </div>
 <p>전체 <%=shipmentQueryError ? 0 : shipmentCount%>건</p>
 
@@ -147,9 +150,7 @@
     
 </form>
 
-<% if (permission == 2) { %>
-<input type = "button" value = "배송 및 재배송" onclick="return goInsertForm()">
-<% } %>
+
 
 
 

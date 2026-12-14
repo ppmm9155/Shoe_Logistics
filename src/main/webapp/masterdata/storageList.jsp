@@ -73,12 +73,12 @@
 
     </select>
 
-    <button type="submit" class="btn line">검색</button>
+    <button type="submit" class="btn">검색</button>
 
     <a href="storageList.jsp" class="btn line">초기화</a>
 
     <a href="storageForm.jsp?mode=insert"
-        class="btn" style="margin-left: auto;">
+        class="btn toolbar-register">
         + 창고 등록
     </a>
 </form>

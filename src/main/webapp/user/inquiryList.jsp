@@ -73,11 +73,9 @@
     // 공급업체와 창고 관리자만 문의사항 등록 가능
     if(!isAdmin) {
 %>
-    <table id="write">
-        <tr>
-            <th><a href="inquiryForm.jsp">글쓰기</a></th>
-        </tr>
-    </table>
+    <div class="toolbar">
+        <a href="inquiryForm.jsp" class="btn toolbar-register">+ 문의사항 등록</a>
+    </div>
 <%
     }
 %>

@@ -261,3 +261,11 @@ nav.side .nav-unread { display: inline-block; margin-left: 4px; padding: 1px 6px
 .list-table tbody tr:hover > td { background: #edf4fd; }
 .list-table a:not(.btn) { color: #2f5d9f; font-weight: 600; text-decoration: none; }
 .list-table a:not(.btn):hover { text-decoration: underline; }
+
+/* ===== 목록 검색 및 등록 ===== */
+.toolbar { flex-wrap: wrap; align-items: center; }
+.toolbar-register { margin-left: auto; }
+.list-filter { background: #fff; border: 1px solid #d9dee5; border-radius: 6px; padding: 16px; margin-bottom: 16px; }
+.list-filter table { margin-bottom: 12px; }
+.list-filter input:not([type="submit"]):not([type="button"]), .list-filter select { padding: 7px 10px; border: 1px solid #ccc; border-radius: 4px; max-width: 100%; }
+@media (max-width: 760px) { .toolbar-register { margin-left: 0; } }

@@ -122,12 +122,11 @@
 
     </select>
 
-    <button type="submit" class="btn line">검색</button>
+    <button type="submit" class="btn">검색</button>
 
     <a href="supplierList.jsp" class="btn line">초기화</a>
 
-    <a href="supplierForm.jsp" class="btn"
-        style="margin-left: auto;">
+    <a href="supplierForm.jsp" class="btn toolbar-register">
         + 공급업체 등록
     </a>
 

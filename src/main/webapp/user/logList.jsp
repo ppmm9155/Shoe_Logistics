@@ -204,7 +204,7 @@
 %>
     </select>
 
-    <button type="submit" class="btn line">검색</button>
+    <button type="submit" class="btn">검색</button>
 
     <a href="logList.jsp?permission=<%=permission%>" class="btn line">초기화</a>
 </form>

@@ -59,9 +59,9 @@
         <option value="Y" <%= "Y".equals(status) ? "selected" : "" %>>정상 (Y)</option>
         <option value="N" <%= "N".equals(status) ? "selected" : "" %>>비활성 (N)</option>
     </select>
- 	<button type="submit" class="btn line">검색</button>
+ 	<button type="submit" class="btn">검색</button>
  	<a href="userList.jsp" class="btn line">초기화</a>
-	<a href="userForm.jsp" class="btn" style="margin-left: auto;">+ 사용자 등록</a></form>
+	<a href="userForm.jsp" class="btn toolbar-register">+ 사용자 등록</a></form>
 <br>
 조회된 사용자 <%= userQueryError ? 0 : userCount %>명
 

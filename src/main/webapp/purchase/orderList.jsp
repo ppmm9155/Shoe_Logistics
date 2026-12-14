@@ -392,12 +392,12 @@ if (msg == null) {
         예정일 경과(지연)만
     </label>
 
-    <button type="submit" class="btn line">검색</button>
+    <button type="submit" class="btn">검색</button>
 
     <a href="<%=baseListUrl%>" class="btn line">초기화</a>
 
     <% if (permission == 3) { %>
-        <a href="orderForm.jsp?mode=insert" class="btn">
+        <a href="orderForm.jsp?mode=insert" class="btn toolbar-register">
             + 발주 요청
         </a>
     <% } %>

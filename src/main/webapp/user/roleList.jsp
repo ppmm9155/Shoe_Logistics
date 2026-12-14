@@ -93,7 +93,7 @@
         <option value="Y" <%="Y".equals(status) ? "selected" : ""%>> 정상 (Y) </option>
         <option value="N" <%="N".equals(status) ? "selected" : ""%>> 비활성 (N) </option>
     </select>
-    <button type="submit" class="btn line">검색</button>
+    <button type="submit" class="btn">검색</button>
     <a href="roleList.jsp" class="btn line">초기화</a>
 
 </form>

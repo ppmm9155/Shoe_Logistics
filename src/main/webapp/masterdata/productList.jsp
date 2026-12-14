@@ -136,11 +136,11 @@
                 <option value="N" <%= "N".equals(status) ? "selected" : "" %>>비활성</option>
             </select>
         <% } %>
-        <button type="submit" class="btn line">검색</button>
+        <button type="submit" class="btn">검색</button>
         <a href="productList.jsp" class="btn line">초기화</a>
 
         <% if (permission == 1 || permission == 2) { %>
-            <a href="productForm.jsp" class="btn" style="margin-left: auto;">+ 상품 등록</a>
+            <a href="productForm.jsp" class="btn toolbar-register">+ 상품 등록</a>
         <% } %>
     </form>
 

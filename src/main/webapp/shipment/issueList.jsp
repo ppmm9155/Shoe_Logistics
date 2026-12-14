@@ -108,6 +108,9 @@
     <a href="issueList.jsp" class="<%=!unresolvedOnly ? "btn" : "btn line"%>">전체 업무 문제</a>
     <a href="issueList.jsp?status=UNRESOLVED" class="<%=unresolvedOnly ? "btn" : "btn line"%>">미해결 업무 문제</a>
     <a href="notificationList.jsp" class="btn line">내 알림 목록</a>
+    <% if (permission == 2 || permission == 3) { %>
+        <a href="issueForm.jsp" class="btn toolbar-register">+ 업무 문제 등록</a>
+    <% } %>
 </div>
 <p>전체 <%=issueQueryError ? 0 : issueCount%>건</p>
 <div class="list-table-wrap">
@@ -149,9 +152,7 @@
 <% request.setAttribute("paging", issuePaging); %>
 <jsp:include page="/common/paging.jsp" />
 
-<% if (permission == 2 || permission == 3) { %>
-<input type="button" class="btn" value="업무 문제 등록" onclick="location.href='issueForm.jsp'">
-<% } %>
+
 
 <% if (!unresolvedOnly) { %>
 <h3>납품 지연 발주</h3>

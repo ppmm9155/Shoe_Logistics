@@ -123,15 +123,10 @@
 
 <!-- 전체 재고 및 부족 재고 조회 버튼 -->
 
-<button type="button"
-        onclick="location.href='inventoryList.jsp?type=all'">
-    전체 재고
-</button>
-
-<button type="button"
-        onclick="location.href='inventoryList.jsp?type=low'">
-    부족 재고
-</button>
+<div class="toolbar">
+    <a href="inventoryList.jsp?type=all" class="<%="all".equals(type) ? "btn" : "btn line"%>">전체 재고</a>
+    <a href="inventoryList.jsp?type=low" class="<%="low".equals(type) ? "btn" : "btn line"%>">부족 재고</a>
+</div>
 
 <p>전체 <%=inventoryCount%>건</p>
 
