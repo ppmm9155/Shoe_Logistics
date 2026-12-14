@@ -725,6 +725,241 @@ public class StockIODAO {
 	}//getStockHistory
 
 
+	// 입출고 이력 전체 건수
+	public int getStockHistoryCount(
+	        long storage_id, String keyword, String io_type,
+	        String startDate, String endDate) {
+
+	    Connection conn = null;
+	    PreparedStatement pstmt = null;
+	    ResultSet rs = null;
+
+	    int count = -1;
+
+	    String sql = "select count(*) as cnt from stock_io io "
+	               + "join storage st on io.storage_id = st.storage_id "
+	               + "join products p on io.product_id = p.product_id "
+	               + "where 1=1 ";
+
+	    // 잘못된 창고 번호 차단
+	    if(storage_id < 0){
+	        return 0;
+	    }
+
+	    // 창고별 검색
+	    if(storage_id > 0){
+	        sql += "and io.storage_id = ? ";
+	    }
+
+	    // 상품명 검색
+	    if(keyword != null && !keyword.isBlank()){
+	        sql += "and p.product_name like ? ";
+	    }
+
+	    // 입고 또는 출고 유형 검색
+	    if("IN".equals(io_type) || "OUT".equals(io_type)){
+	        sql += "and io.io_type = ? ";
+	    }
+
+	    // 시작일 검색
+	    if(startDate != null && !startDate.isBlank()){
+	        sql += "and io.created_at >= to_date(?, 'YYYY-MM-DD') ";
+	    }
+
+	    // 종료일 검색
+	    if(endDate != null && !endDate.isBlank()){
+	        sql += "and io.created_at < to_date(?, 'YYYY-MM-DD') + 1 ";
+	    }
+
+
+
+	    try{
+	        conn = DBConnection.getInstance().getConnection();
+
+	        pstmt = conn.prepareStatement(sql);
+	        
+	        // 조건에따라 idx 즉 번호가 변경됨
+	        int idx = 1;
+	        
+	        // 창고 번호 
+	        if(storage_id > 0){
+	            pstmt.setLong(idx++, storage_id);
+	        }
+
+	        // 상품명 
+	        if(keyword != null && !keyword.isBlank()){
+	            pstmt.setString(idx++, "%" + keyword.trim() + "%");
+	        }
+
+	        // 입출고 유형 
+	        if("IN".equals(io_type) || "OUT".equals(io_type)){
+	            pstmt.setString(idx++, io_type);
+	        }
+
+	        // 시작일 
+	        if(startDate != null && !startDate.isBlank()){
+	            pstmt.setString(idx++, startDate);
+	        }
+
+	        // 종료일 
+	        if(endDate != null && !endDate.isBlank()){
+	            pstmt.setString(idx++, endDate);
+	        }
+
+	        rs = pstmt.executeQuery();
+
+	        if(rs.next()){
+                count = rs.getInt("cnt");
+            }
+
+	    }catch(SQLException e){
+	        e.printStackTrace();
+	        return -1;
+	    }finally{
+	        try {
+	        	if(rs != null) {
+	        		rs.close();
+	        	}
+	        	if(pstmt != null) {
+	        		pstmt.close();
+	        	}
+	        	if(conn != null) {
+	        		conn.close();
+	        	}
+	        }catch(SQLException e) {
+	        	e.printStackTrace();
+	        }
+
+	    }
+
+	    return count;
+
+	}//getStockHistoryCount
+
+
+	// 입출고 이력 페이지 조회
+	public ArrayList<StockIOBean> getStockHistory(
+	        long storage_id, String keyword, String io_type,
+	        String startDate, String endDate, int startRow, int endRow) {
+
+	    Connection conn = null;
+	    PreparedStatement pstmt = null;
+	    ResultSet rs = null;
+
+	    ArrayList<StockIOBean> lists = new ArrayList<StockIOBean>();
+
+	    String sql = "select io.io_id, io.storage_id, io.product_id, "
+	               + "io.po_id, io.user_id, io.io_type, "
+	               + "io.quantity, io.destination, io.reason, "
+	               + "io.created_at, st.storage_name, p.product_name "
+	               + "from stock_io io "
+	               + "join storage st on io.storage_id = st.storage_id "
+	               + "join products p on io.product_id = p.product_id "
+	               + "where 1=1 ";
+
+	    // 잘못된 창고 번호 차단
+	    if(storage_id < 0){
+	        return lists;
+	    }
+
+	    // 창고별 검색
+	    if(storage_id > 0){
+	        sql += "and io.storage_id = ? ";
+	    }
+
+	    // 상품명 검색
+	    if(keyword != null && !keyword.isBlank()){
+	        sql += "and p.product_name like ? ";
+	    }
+
+	    // 입고 또는 출고 유형 검색
+	    if("IN".equals(io_type) || "OUT".equals(io_type)){
+	        sql += "and io.io_type = ? ";
+	    }
+
+	    // 시작일 검색
+	    if(startDate != null && !startDate.isBlank()){
+	        sql += "and io.created_at >= to_date(?, 'YYYY-MM-DD') ";
+	    }
+
+	    // 종료일 검색
+	    if(endDate != null && !endDate.isBlank()){
+	        sql += "and io.created_at < to_date(?, 'YYYY-MM-DD') + 1 ";
+	    }
+
+	    // 최근 입출고 기록부터 조회
+	    sql += "order by io.created_at desc, io.io_id desc";
+        sql = "select * from (select rownum as rank, t.* from (" + sql
+            + ") t) where rank between ? and ? order by rank";
+
+	    try{
+	        conn = DBConnection.getInstance().getConnection();
+
+	        pstmt = conn.prepareStatement(sql);
+	        
+	        // 조건에따라 idx 즉 번호가 변경됨
+	        int idx = 1;
+	        
+	        // 창고 번호 
+	        if(storage_id > 0){
+	            pstmt.setLong(idx++, storage_id);
+	        }
+
+	        // 상품명 
+	        if(keyword != null && !keyword.isBlank()){
+	            pstmt.setString(idx++, "%" + keyword.trim() + "%");
+	        }
+
+	        // 입출고 유형 
+	        if("IN".equals(io_type) || "OUT".equals(io_type)){
+	            pstmt.setString(idx++, io_type);
+	        }
+
+	        // 시작일 
+	        if(startDate != null && !startDate.isBlank()){
+	            pstmt.setString(idx++, startDate);
+	        }
+
+	        // 종료일 
+	        if(endDate != null && !endDate.isBlank()){
+	            pstmt.setString(idx++, endDate);
+	        }
+
+	        pstmt.setInt(idx++, startRow);
+            pstmt.setInt(idx, endRow);
+            rs = pstmt.executeQuery();
+
+	        while(rs.next()){
+	            StockIOBean sb = makeStockIOBean(rs);
+	            lists.add(sb);
+
+	        }
+
+	    }catch(SQLException e){
+	        e.printStackTrace();
+	        return null;
+	    }finally{
+	        try {
+	        	if(rs != null) {
+	        		rs.close();
+	        	}
+	        	if(pstmt != null) {
+	        		pstmt.close();
+	        	}
+	        	if(conn != null) {
+	        		conn.close();
+	        	}
+	        }catch(SQLException e) {
+	        	e.printStackTrace();
+	        }
+
+	    }
+
+	    return lists;
+
+	}//getStockHistory
+
+
 	// 출고 등록 및 확정
 	public int confirmOutbound(Connection conn, StockIOBean bean) throws SQLException {
 		if (conn == null || bean == null || bean.getStorage_id() <= 0

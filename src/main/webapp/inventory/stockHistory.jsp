@@ -1,4 +1,5 @@
 <%@page import="common.AuthCheck"%>
+<%@page import="common.Paging"%>
 <%@page import="user.dao.StorageManagerDAO"%>
 <%@page import="user.bean.StorageManagerBean"%>
 <%@page import="inventory.dao.StockIODAO"%>
@@ -169,7 +170,19 @@
 	// 입출고 이력 조회
 	if (msg == null) {
 		// getStockHistory 호출
-		lists = idao.getStockHistory(storage_id, keyword, io_type, startDate, endDate);
+		int count = idao.getStockHistoryCount(storage_id, keyword, io_type, startDate, endDate);
+        Paging historyPaging = new Paging(request.getParameter("pageNum"), count);
+        if(count >= 0){
+            lists = idao.getStockHistory(storage_id, keyword, io_type, startDate, endDate,
+                historyPaging.getStartRow(), historyPaging.getEndRow());
+        }
+        if(count < 0 || lists == null){
+            msg = "입출고 이력 조회 중 오류가 발생했습니다";
+            url = getContextPath + "/common/dashboard.jsp";
+        }else{
+            request.setAttribute("paging", historyPaging);
+            request.setAttribute("historyCount", count);
+        }
 
 	}
 	
@@ -302,7 +315,7 @@
 
 </form>
 
-<p>전체 <%=lists.size()%>건</p>
+<p>전체 <%=request.getAttribute("historyCount")%>건</p>
 
 <table border="1">
 
@@ -393,4 +406,5 @@
 
 </table>
 
+<jsp:include page="/common/paging.jsp" />
 <%@ include file="/common/bottom.jsp" %>
