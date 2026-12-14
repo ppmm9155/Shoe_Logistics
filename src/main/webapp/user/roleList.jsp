@@ -112,7 +112,7 @@
             String userName = "미등록";
             String permissionName = "";
             String affiliation = "-";
-    long affiliationStorageId = 0;
+            long affiliationStorageId = 0;
             String statusName = "정상";
 
             // 사용자 이름 조회
@@ -152,7 +152,7 @@
 
                     if(sb != null){
                         affiliation = StorageUtil.label(sb.getStorage_name(), sb.getStorage_id());
-                affiliationStorageId = sb.getStorage_id();
+                        affiliationStorageId = sb.getStorage_id();
                     }
                 }
             }

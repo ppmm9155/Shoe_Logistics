@@ -463,7 +463,7 @@ if (msg == null) {
             String storageName =
                 storage != null
                     ? storage.getStorage_name()
-                    : "창고#" + order.getStorage_id();
+                    : "창고";
 
             String requestedAt =
                 order.getRequested_at() != null
@@ -513,7 +513,7 @@ if (msg == null) {
             </td>
 
             <td>
-                <span class="storage-label <%=StorageUtil.colorClass(order.getStorage_id())%>"><%=HtmlUtil.escape(StorageUtil.label(storage != null ? storage.getStorage_name() : "창고", order.getStorage_id()))%></span>
+                <span class="storage-label <%=StorageUtil.colorClass(order.getStorage_id())%>"><%=HtmlUtil.escape(StorageUtil.label(storageName, order.getStorage_id()))%></span>
             </td>
 
             <td>

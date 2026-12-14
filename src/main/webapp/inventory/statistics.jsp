@@ -302,7 +302,8 @@
             <% for(HashMap<String, Object> row : storageStats){ 
                 long statStorageId = (Long)row.get("storage_id");
             %>
-                <span data-label="<%=HtmlUtil.escape(StorageUtil.label((String)row.get("storage_name"), statStorageId))%>"
+                <span class="<%=StorageUtil.colorClass(statStorageId)%>"
+                      data-label="<%=HtmlUtil.escape(StorageUtil.label((String)row.get("storage_name"), statStorageId))%>"
                       data-in="<%=row.get("in_qty")%>" data-out="<%=row.get("out_qty")%>"></span>
             <% } %>
         </div>
@@ -317,7 +318,21 @@
                         { label: "출고 수량", data: storageRows.map(function(row){ return Number(row.dataset.out); }), backgroundColor: "rgba(232, 89, 12, 0.7)" }
                     ]
                 },
-                options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } } }
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: { beginAtZero: true },
+                        x: {
+                            ticks: {
+                                color: function(context){
+                                    var row = storageRows[context.tick ? context.tick.value : context.index];
+                                    return row ? getComputedStyle(row).color : "#555";
+                                }
+                            }
+                        }
+                    }
+                }
             });
         </script>
     <% } %>
