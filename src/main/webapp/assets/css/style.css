@@ -247,3 +247,8 @@ th.num-cell, td.num-cell { text-align: right; font-variant-numeric: tabular-nums
     .detail-table th, .detail-table td { padding: 8px; }
     .action-form input[type="date"] { width: 100%; }
 }
+
+/* ===== 사이드바 메뉴 그룹 ===== */
+nav.side .nav-group-title { margin-top: 8px; padding: 9px 20px 5px; border-top: 1px solid #eee; font-size: 11px; font-weight: 600; color: #657184; }
+nav.side a { padding-top: 8px; padding-bottom: 8px; }
+nav.side .nav-unread { display: inline-block; margin-left: 4px; padding: 1px 6px; border-radius: 8px; background: #c0392b; color: #fff; font-size: 11px; font-weight: 600; }
