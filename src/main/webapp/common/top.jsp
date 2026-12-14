@@ -165,9 +165,6 @@
                     발주 관리
                 </a>
 
-                <a href="<%= HtmlUtil.escape(layoutContextPath + "/purchase/orderList.jsp?view=schedule") %>">
-                    납품 일정
-                </a>
 
                 <a href="<%= HtmlUtil.escape(layoutContextPath + "/inventory/receiptList.jsp") %>"
                     data-nav-prefix="<%= HtmlUtil.escape(layoutContextPath + "/inventory/receipt") %>">
@@ -191,13 +188,11 @@
                     상품 관리
                 </a>
 
-                <a href="<%= HtmlUtil.escape(layoutContextPath + "/purchase/orderList.jsp") %>">
-                    발주관리
+                <a href="<%= HtmlUtil.escape(layoutContextPath + "/purchase/orderList.jsp") %>"
+                    data-nav-prefix="<%= HtmlUtil.escape(layoutContextPath + "/purchase/order") %>">
+                    발주 관리
                 </a>
 
-                <a href="<%= HtmlUtil.escape(layoutContextPath + "/purchase/orderList.jsp?view=schedule") %>">
-                    납품 일정
-                </a>
 				
 				<a href="<%= HtmlUtil.escape(layoutContextPath + "/shipment/shipmentList.jsp") %>"
                     data-nav-prefix="<%= HtmlUtil.escape(layoutContextPath + "/shipment/shipment") %>">
@@ -211,13 +206,11 @@
                     상품조회
                 </a>
 
-                <a href="<%= HtmlUtil.escape(layoutContextPath + "/purchase/orderList.jsp") %>">
-                    발주요청
+                <a href="<%= HtmlUtil.escape(layoutContextPath + "/purchase/orderList.jsp") %>"
+                    data-nav-prefix="<%= HtmlUtil.escape(layoutContextPath + "/purchase/order") %>">
+                    발주 관리
                 </a>
 
-                <a href="<%= HtmlUtil.escape(layoutContextPath + "/purchase/orderList.jsp?view=schedule") %>">
-                    납품 일정
-                </a>
 
                 <a href="<%= HtmlUtil.escape(layoutContextPath + "/inventory/receiptList.jsp") %>"
                     data-nav-prefix="<%= HtmlUtil.escape(layoutContextPath + "/inventory/receipt") %>">

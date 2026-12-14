@@ -63,11 +63,11 @@
 <div class="toolbar">
     <a href="issueList.jsp" class="btn line">업무 문제 목록</a>
 
-    <a href="notificationList.jsp" class="btn line">
+    <a href="notificationList.jsp" class="<%=!"N".equals(filterRead) ? "btn" : "btn line"%>">
         전체 알림
     </a>
 
-    <a href="notificationList.jsp?is_read=N" class="btn line">
+    <a href="notificationList.jsp?is_read=N" class="<%="N".equals(filterRead) ? "btn" : "btn line"%>">
         읽지 않은 알림
     </a>
 
