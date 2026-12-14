@@ -1,3 +1,4 @@
+<%@page import="common.RoleUtil"%>
 <%@ page import="common.SupplierUtil" %>
 <%@ page import="common.StorageUtil" %>
 <%@page import="common.AuthCheck"%>
@@ -135,7 +136,7 @@
 
     <tr>
         <th>권한</th>
-        <td><%=permissionName%></td>
+        <td><span class="role-label <%=RoleUtil.roleClass(ub.getPermission())%>"><%=RoleUtil.roleName(ub.getPermission())%></span></td>
     </tr>
 
     <tr>
@@ -145,7 +146,7 @@
 
     <tr>
         <th>계정 상태</th>
-        <td><%=statusName%></td>
+        <td><span class="badge <%="Y".equals(ub.getStatus()) ? "ok" : "no"%>"><%="Y".equals(ub.getStatus()) ? "활성" : "비활성"%></span></td>
     </tr>
 
     <tr>

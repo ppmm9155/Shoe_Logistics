@@ -101,12 +101,12 @@
             <th>계약 상태</th>
             <td>
                 <% if("ACTIVE".equals(sb.getStatus())){ %>
-  				 	계약 중
-				<% }else if("TERMINATED".equals(sb.getStatus())){ %>
-    				계약 종료
-				<% }else{ %>
-    				미등록
-				<% } %>
+                    <span class="badge ok">계약 중</span>
+                <% }else if("TERMINATED".equals(sb.getStatus())){ %>
+                    <span class="badge no">계약 종료</span>
+                <% }else{ %>
+                    <span class="badge">미등록</span>
+                <% } %>
             </td>
         </tr>
         

@@ -79,7 +79,7 @@
     <tr>
         <th>운영 상태</th>
         <td>
-            <%= "Y".equals(storage.getStatus()) ? "운영 중" : "운영 중지" %>
+            <span class="badge <%="Y".equals(storage.getStatus()) ? "ok" : "no"%>"><%="Y".equals(storage.getStatus()) ? "운영 중" : "운영 중지"%></span>
         </td>
     </tr>
 </table>
