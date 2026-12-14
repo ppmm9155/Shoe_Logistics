@@ -102,7 +102,8 @@
 
 조회된 사용자 <%=queryError ? 0 : count%>명
 
-<table>
+<div class="list-table-wrap">
+<table class="list-table">
     <tr>
         <th>아이디</th>
         <th>이름</th>
@@ -192,6 +193,7 @@
     %>
 
 </table>
+</div>
 
 <jsp:include page="/common/paging.jsp" />
 

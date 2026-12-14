@@ -212,7 +212,8 @@
 
 <h3><%=permissionName %> 활동 기록</h3>
 조회된 활동 기록 : <%=lists == null ? 0 : count%> 건
-<table>
+<div class="list-table-wrap">
+<table class="list-table">
     <tr>
         <th>번호</th>
         <th>실행자</th>
@@ -271,5 +272,6 @@
     %>
 
 </table>
+</div>
 <jsp:include page="/common/paging.jsp" />
 <%@ include file="/common/bottom.jsp" %>

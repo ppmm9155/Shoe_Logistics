@@ -410,7 +410,8 @@ if (msg == null) {
     조회된 발주 <strong><%=orderQueryError ? 0 : orderCount%></strong>건
 </p>
 
-<table border="1" width="100%">
+<div class="list-table-wrap">
+<table class="list-table">
 
     <thead>
         <tr>
@@ -549,6 +550,7 @@ if (msg == null) {
     %>
     </tbody>
 </table>
+</div>
 <% if (orderQueryError) { %>
     <p>발주 목록 조회 중 오류가 발생했습니다.</p>
 <% } %>

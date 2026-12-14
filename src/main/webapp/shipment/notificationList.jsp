@@ -69,7 +69,8 @@
 
 조회된 알림 <%=notificationQueryError ? 0 : notificationCount%>개
 
-<table border="1" width="900" align="center">
+<div class="list-table-wrap">
+<table class="list-table">
 	<tr>
 		<th>알림 번호</th>
 		<th>문제 번호</th>
@@ -107,5 +108,6 @@
 	}	%>
 	
 </table>
+</div>
 <jsp:include page="/common/paging.jsp" />
 <%@ include file="/common/bottom.jsp" %>

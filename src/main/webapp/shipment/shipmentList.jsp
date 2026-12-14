@@ -102,7 +102,8 @@
 <p>전체 <%=shipmentQueryError ? 0 : shipmentCount%>건</p>
 
 <form name="shipmentlist">
-    <table border="1" align="center" width="90%">
+    <div class="list-table-wrap">
+<table class="list-table">
         <tr>
             <th>배송 번호</th>
             <th>발주 번호</th>
@@ -142,6 +143,7 @@
         <% } %>
         
     </table>
+</div>
     
 </form>
 

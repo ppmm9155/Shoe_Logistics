@@ -65,7 +65,8 @@
 <br>
 조회된 사용자 <%= userQueryError ? 0 : userCount %>명
 
-<table border="1" width="900" align="center">
+<div class="list-table-wrap">
+<table class="list-table">
     <tr>
         <th>아이디</th>
         <th>권한</th>
@@ -96,5 +97,6 @@
     <%  }
     } %>
 </table>
+</div>
 <jsp:include page="/common/paging.jsp" />
 <%@ include file="/common/bottom.jsp" %>

@@ -252,3 +252,12 @@ th.num-cell, td.num-cell { text-align: right; font-variant-numeric: tabular-nums
 nav.side .nav-group-title { margin-top: 8px; padding: 9px 20px 5px; border-top: 1px solid #eee; font-size: 11px; font-weight: 600; color: #657184; }
 nav.side a { padding-top: 8px; padding-bottom: 8px; }
 nav.side .nav-unread { display: inline-block; margin-left: 4px; padding: 1px 6px; border-radius: 8px; background: #c0392b; color: #fff; font-size: 11px; font-weight: 600; }
+
+/* ===== 목록 테이블 ===== */
+.list-table-wrap { width: 100%; overflow-x: auto; margin-bottom: 12px; }
+.list-table { width: 100%; min-width: 640px; }
+.list-table th { white-space: nowrap; }
+.list-table td { overflow-wrap: anywhere; vertical-align: middle; }
+.list-table tbody tr:hover > td { background: #edf4fd; }
+.list-table a:not(.btn) { color: #2f5d9f; font-weight: 600; text-decoration: none; }
+.list-table a:not(.btn):hover { text-decoration: underline; }

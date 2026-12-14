@@ -86,7 +86,8 @@
 
 조회된 창고 <%= lists.size() %>개
 
-<table border="1">
+<div class="list-table-wrap">
+<table class="list-table">
 
     <tr>
         <th>창고 번호</th>
@@ -135,4 +136,5 @@
     <%  }
     } %>
 </table>
+</div>
 <%@ include file="/common/bottom.jsp" %>

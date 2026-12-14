@@ -137,7 +137,8 @@
 
 <!-- 재고 목록 출력 -->
 
-<table border="1">
+<div class="list-table-wrap">
+<table class="list-table">
 
     <tr>
         <th>창고 번호</th>
@@ -197,6 +198,7 @@
 %>
 
 </table>
+</div>
 
 <jsp:include page="/common/paging.jsp" />
 <%@ include file="/common/bottom.jsp" %>

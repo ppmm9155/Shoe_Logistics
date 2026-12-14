@@ -110,7 +110,8 @@
     <a href="notificationList.jsp" class="btn line">내 알림 목록</a>
 </div>
 <p>전체 <%=issueQueryError ? 0 : issueCount%>건</p>
-<table border="1" align="center" width="90%">
+<div class="list-table-wrap">
+<table class="list-table">
 	<tr>
 		<th>번호</th>
 		<th>발주 번호</th>
@@ -144,6 +145,7 @@
 	</tr>
 	<% } %>
 </table>
+</div>
 <% request.setAttribute("paging", issuePaging); %>
 <jsp:include page="/common/paging.jsp" />
 
@@ -154,7 +156,8 @@
 <% if (!unresolvedOnly) { %>
 <h3>납품 지연 발주</h3>
 <p>전체 <%=delayedQueryError ? 0 : delayedCount%>건</p>
-<table border="1" align="center" width="90%">
+<div class="list-table-wrap">
+<table class="list-table">
 	<tr>
 		<th>발주 번호</th>
 		<th>발주 상태</th>
@@ -184,6 +187,7 @@
 	</tr>
 	<% } %>
 </table>
+</div>
 <% request.setAttribute("paging", delayedPaging); %>
 <jsp:include page="/common/paging.jsp" />
 <% } %>

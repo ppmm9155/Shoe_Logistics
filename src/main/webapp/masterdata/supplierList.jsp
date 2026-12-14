@@ -137,7 +137,8 @@
 
 조회된 공급업체 <%=queryError ? 0 : count%>개
 
-<table>
+<div class="list-table-wrap">
+<table class="list-table">
 
     <tr>
         <th>공급업체 번호</th>
@@ -225,6 +226,7 @@
     } %>
 
 </table>
+</div>
 
 <!-- 공통 페이징 -->
 <jsp:include page="/common/paging.jsp" />

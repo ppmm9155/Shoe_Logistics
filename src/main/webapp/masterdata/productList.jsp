@@ -145,7 +145,8 @@
     </form>
 
     <p>전체 <%=Math.max(0, productCount)%>건</p>
-    <table border="1">
+    <div class="list-table-wrap">
+<table class="list-table">
         <thead>
             <tr>
                 <th>상품번호</th>
@@ -194,6 +195,7 @@
            } %>
         </tbody>
     </table>
+</div>
 <jsp:include page="/common/paging.jsp" />
 <%@ include file="/common/bottom.jsp" %>
     
