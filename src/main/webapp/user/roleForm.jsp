@@ -1,3 +1,4 @@
+<%@ page import="common.StorageUtil" %>
 <%@page import="common.AuthCheck"%>
 <%@page import="common.HtmlUtil"%>
 <%@page import="java.util.ArrayList"%>
@@ -60,6 +61,7 @@
     // 현재 권한 및 소속 정보
     String permissionName = "";
     String affiliationName = "-";
+    long affiliationStorageId = 0;
 
     long supply_id = 0;
     long storage_id = 0;
@@ -105,7 +107,8 @@
             StorageBean sb = stdao.getStorage(storage_id);
 
             if(sb != null){
-                affiliationName = sb.getStorage_name();
+                affiliationName = StorageUtil.label(sb.getStorage_name(), sb.getStorage_id());
+                affiliationStorageId = sb.getStorage_id();
             }
         }
 
@@ -145,7 +148,7 @@
         </tr>
         <tr>
             <th>현재 소속</th>
-            <td><%=HtmlUtil.escape(affiliationName)%></td>
+            <td><span class="<%=affiliationStorageId > 0 ? "storage-label " + StorageUtil.colorClass(affiliationStorageId) : ""%>"><%=HtmlUtil.escape(affiliationName)%></span></td>
         </tr>
         <tr>
             <th>변경할 권한</th>
@@ -186,7 +189,7 @@
                     <option value="">창고 선택</option>
                     <% for(StorageBean sb : storageList){ %>
                         <option value="<%=sb.getStorage_id()%>" <%=storage_id==sb.getStorage_id() ? "selected" : ""%>>
-                            <%=HtmlUtil.escape(sb.getStorage_name())%>
+                            <%=HtmlUtil.escape(StorageUtil.label(sb.getStorage_name(), sb.getStorage_id()))%>
                         </option>
                     <% } %>
                 </select>

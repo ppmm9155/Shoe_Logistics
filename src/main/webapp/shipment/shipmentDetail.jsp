@@ -1,3 +1,4 @@
+<%@ page import="common.StorageUtil" %>
 <%@page import="common.AuthCheck"%>
 <%@page import="common.HtmlUtil"%>
 <%@page import="java.sql.Timestamp"%>
@@ -134,7 +135,7 @@ ShipmentDetailBean d = lists.get(0);
 		<th>공급업체</th>
 		<td><%=nv(d.getSupply_name())%></td>
 		<th>담당 창고</th>
-		<td><%=nv(d.getStorage_name())%></td>
+		<td><span class="storage-label <%=StorageUtil.colorClass(d.getStorage_id())%>"><%=nv(StorageUtil.label(d.getStorage_name(), d.getStorage_id()))%></span></td>
 	</tr>
 </table>
 <%

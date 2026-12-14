@@ -1,3 +1,4 @@
+<%@ page import="common.StorageUtil" %>
 <%@page import="common.HtmlUtil"%>
 <%@page import="user.bean.UserBean"%>
 <%@page import="user.bean.UserDetailBean"%>
@@ -60,6 +61,7 @@
 
     String statusName = "정상";
     String affiliationName = "-";
+    long affiliationStorageId = 0;
 
     // 공급업체 소속 조회
     if(ub.getPermission() == 2){
@@ -93,7 +95,8 @@
             StorageBean sb = sdao.getStorage(stmb.getStorage_id());
 
             if(sb != null){
-                affiliationName = sb.getStorage_name();
+                affiliationName = StorageUtil.label(sb.getStorage_name(), sb.getStorage_id());
+                affiliationStorageId = sb.getStorage_id();
             }
         }
     }
@@ -147,7 +150,7 @@
     <tr>
         <th>소속</th>
         <td>
-           <%=HtmlUtil.escape(affiliationName)%>
+           <span class="<%=affiliationStorageId > 0 ? "storage-label " + StorageUtil.colorClass(affiliationStorageId) : ""%>"><%=HtmlUtil.escape(affiliationName)%></span>
         </td>
     </tr>
 

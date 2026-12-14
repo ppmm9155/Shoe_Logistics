@@ -1,3 +1,4 @@
+<%@ page import="common.StorageUtil" %>
 <%@ page import="java.util.ArrayList" %>
 <%@ page import="common.AuthCheck" %>
 <%@ page import="common.HtmlUtil" %>
@@ -111,6 +112,7 @@
             String userName = "미등록";
             String permissionName = "";
             String affiliation = "-";
+    long affiliationStorageId = 0;
             String statusName = "정상";
 
             // 사용자 이름 조회
@@ -149,7 +151,8 @@
                     StorageBean sb = stdao.getStorage(stmb.getStorage_id());
 
                     if(sb != null){
-                        affiliation = sb.getStorage_name();
+                        affiliation = StorageUtil.label(sb.getStorage_name(), sb.getStorage_id());
+                affiliationStorageId = sb.getStorage_id();
                     }
                 }
             }
@@ -163,7 +166,7 @@
         <td><%=HtmlUtil.escape(ub.getUser_id())%></td>
         <td><%=HtmlUtil.escape(userName)%></td>
         <td><%=permissionName%></td>
-        <td><%=HtmlUtil.escape(affiliation)%></td>
+        <td><span class="<%=affiliationStorageId > 0 ? "storage-label " + StorageUtil.colorClass(affiliationStorageId) : ""%>"><%=HtmlUtil.escape(affiliation)%></span></td>
         <td><%=statusName%></td>
         <td align="center">
             <% if(loginUserId.equals(ub.getUser_id())){ %>

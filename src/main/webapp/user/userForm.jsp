@@ -1,3 +1,4 @@
+<%@ page import="common.StorageUtil" %>
 <%@page import="user.bean.StorageManagerBean"%>
 <%@page import="user.dao.StorageManagerDAO"%>
 <%@page import="user.bean.SupplyManagerBean"%>
@@ -57,6 +58,7 @@
     }
     String permissionName = "";
     String affiliationName = "-";
+    long affiliationStorageId = 0;
 
     // 수정 대상의 권한 및 소속 조회 (출력 전용)
     if(isUpdate){
@@ -78,7 +80,10 @@
             StorageManagerBean stmb = smdao.getStorageManager(user_id);
             if(stmb != null){
                 StorageBean sb = StorageDAO.getInstance().getStorage(stmb.getStorage_id());
-                if(sb != null) affiliationName = sb.getStorage_name();
+                if(sb != null){
+                    affiliationName = StorageUtil.label(sb.getStorage_name(), sb.getStorage_id());
+                    affiliationStorageId = sb.getStorage_id();
+                }
             }
         }else{
             response.sendError(403);
@@ -162,7 +167,7 @@
         </tr>
         <tr>
             <th>소속</th>
-            <td><%=HtmlUtil.escape(affiliationName)%></td>
+            <td><span class="<%=affiliationStorageId > 0 ? "storage-label " + StorageUtil.colorClass(affiliationStorageId) : ""%>"><%=HtmlUtil.escape(affiliationName)%></span></td>
         </tr>
     </table>
 <%
@@ -256,7 +261,7 @@
                         StorageBean sb = storageList.get(i);
 %>
                     <option value="<%=sb.getStorage_id()%>">
-                        <%=HtmlUtil.escape(sb.getStorage_name())%>
+                        <%=HtmlUtil.escape(StorageUtil.label(sb.getStorage_name(), sb.getStorage_id()))%>
                     </option>
 <%
                     }

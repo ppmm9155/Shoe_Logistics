@@ -9,6 +9,7 @@ public class ShipmentDetailBean {
 	private Timestamp created_at, shipped_at, delivered_at;
 
 	private long po_id;
+	private long storage_id;
 	private int order_quantity;
 	private String order_status, request_user_id, request_user_name;
 	private Timestamp requested_at;
@@ -143,6 +144,12 @@ public class ShipmentDetailBean {
 	}
 	public void setSupply_name(String supply_name) {
 		this.supply_name = supply_name;
+	}
+	public long getStorage_id() {
+		return storage_id;
+	}
+	public void setStorage_id(long storage_id) {
+		this.storage_id = storage_id;
 	}
 	public String getStorage_name() {
 		return storage_name;

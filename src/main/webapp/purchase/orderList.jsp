@@ -1,3 +1,4 @@
+<%@ page import="common.StorageUtil" %>
 <%@ page language="java" contentType="text/html; charset=UTF-8"
     pageEncoding="UTF-8"%>
 <%@ page import="java.util.ArrayList" %>
@@ -512,7 +513,7 @@ if (msg == null) {
             </td>
 
             <td>
-                <%=HtmlUtil.escape(storageName)%>
+                <span class="storage-label <%=StorageUtil.colorClass(order.getStorage_id())%>"><%=HtmlUtil.escape(StorageUtil.label(storage != null ? storage.getStorage_name() : "창고", order.getStorage_id()))%></span>
             </td>
 
             <td>

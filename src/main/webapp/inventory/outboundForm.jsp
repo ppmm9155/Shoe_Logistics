@@ -1,3 +1,4 @@
+<%@ page import="common.StorageUtil" %>
 <%@ page import="java.util.ArrayList" %>
 <%@ page import="common.AuthCheck" %>
 <%@ page import="common.HtmlUtil" %>
@@ -64,7 +65,7 @@
 
         <div class="form-row">
             <label>담당 창고</label>
-            <input type="text" value="<%= HtmlUtil.escape(storageName) %> (번호: <%= storage_id %>)" readonly>
+            <input type="text" class="storage-label <%=StorageUtil.colorClass(storage_id)%>" value="<%=HtmlUtil.escape(StorageUtil.label(storageBean != null ? storageName : "창고", storage_id))%>" readonly>
         </div>
 
         <div class="form-row">

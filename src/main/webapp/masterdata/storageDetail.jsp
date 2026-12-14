@@ -1,3 +1,4 @@
+<%@ page import="common.StorageUtil" %>
 <%@page import="common.AuthCheck"%>
 <%@page import="common.HtmlUtil"%>
 <%@page import="inventory.bean.InventoryBean"%>
@@ -52,7 +53,7 @@
 	SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm");
 %>
 <%@ include file="/common/top.jsp" %>
-<h2><%=HtmlUtil.escape(storage.getStorage_name())%> 상세보기</h2>
+<h2><span class="storage-label <%=StorageUtil.colorClass(storage.getStorage_id())%>"><%=HtmlUtil.escape(StorageUtil.label(storage.getStorage_name(), storage.getStorage_id()))%></span> 상세보기</h2>
 
 <table border="1" width="100%">
     <tr>
@@ -62,7 +63,7 @@
 
     <tr>
         <th>창고 이름</th>
-        <td><%=HtmlUtil.escape(storage.getStorage_name())%></td>
+        <td><span class="storage-label <%=StorageUtil.colorClass(storage.getStorage_id())%>"><%=HtmlUtil.escape(StorageUtil.label(storage.getStorage_name(), storage.getStorage_id()))%></span></td>
     </tr>
 
     <tr>
