@@ -4,7 +4,9 @@ public class OrderStatusUtil {
 
     public static String getStatusName(String status) {
 
-        if(status == null) return "-";
+        if(status == null){
+            return "-";
+        }
 
         switch(status){
 
@@ -18,5 +20,24 @@ public class OrderStatusUtil {
 
             default: return status;
         }
-    }
+    }//getStatusName
+
+    // 발주 상태별 색상
+    public static String getStatusClass(String status) {
+
+        if(status == null){
+            return "";
+        }
+
+        switch(status){
+            case "REQUESTED": return "wait";
+            case "APPROVED": return "approved";
+            case "PREPARING": return "preparing";
+            case "SHIPPED": return "shipping";
+            case "RECEIVED": return "ok";
+            case "REJECTED": return "no";
+            case "CANCELLED": return "cancelled";
+            default: return "";
+        }
+    }//getStatusClass
 }

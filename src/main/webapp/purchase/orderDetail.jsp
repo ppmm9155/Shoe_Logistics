@@ -1,3 +1,4 @@
+<%@page import="common.OrderStatusUtil"%>
 <%@ page import="common.SupplierUtil" %>
 <%@ page import="common.StorageUtil" %>
 <%@ page language="java" contentType="text/html; charset=UTF-8"
@@ -122,7 +123,7 @@ if(msg == null) {
 					<th>발주번호</th>
 					<td><%=order.getPo_id()%></td>
 					<th>발주 상태</th>
-					<td><strong><%=HtmlUtil.escape(status)%></strong></td>
+					<td><span class="badge <%=OrderStatusUtil.getStatusClass(status)%>"><%=HtmlUtil.escape(OrderStatusUtil.getStatusName(status))%></span></td>
 				</tr>
 				<tr>
 					<th>상품명</th>

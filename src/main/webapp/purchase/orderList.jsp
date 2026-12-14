@@ -1,3 +1,4 @@
+<%@page import="common.OrderStatusUtil"%>
 <%@ page import="common.SupplierUtil" %>
 <%@ page import="common.StorageUtil" %>
 <%@ page language="java" contentType="text/html; charset=UTF-8"
@@ -540,7 +541,7 @@ if (msg == null) {
             </td>
 
             <td>
-                <%=HtmlUtil.escape(order.getOrder_status())%>
+                <span class="badge <%=OrderStatusUtil.getStatusClass(order.getOrder_status())%>"><%=HtmlUtil.escape(OrderStatusUtil.getStatusName(order.getOrder_status()))%></span>
             </td>
         </tr>
     <%

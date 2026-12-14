@@ -1,3 +1,4 @@
+<%@page import="common.OrderStatusUtil"%>
 <%@page import="common.ShipmentStatusUtil"%>
 <%@ page import="common.SupplierUtil" %>
 <%@ page import="common.StorageUtil" %>
@@ -101,7 +102,7 @@ ShipmentDetailBean d = lists.get(0);
 		<th>발주번호</th>
 		<td><%=d.getPo_id()%></td>
 		<th>발주 상태</th>
-		<td><%=d.getOrder_status()%></td>
+		<td><span class="badge <%=OrderStatusUtil.getStatusClass(d.getOrder_status())%>"><%=HtmlUtil.escape(OrderStatusUtil.getStatusName(d.getOrder_status()))%></span></td>
 	</tr>
 	<tr>
 		<th>요청자</th>
