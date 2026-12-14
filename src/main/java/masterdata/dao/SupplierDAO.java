@@ -533,8 +533,8 @@ public class SupplierDAO {
         }
     }
 
- // 공급업체 계약 종료 및 활동 로그 등록
- // 반환값: 1 성공, 0 업체 없음·이미 종료·권한 없음, -1 DB 오류
+ // 공급업체 계약 종료 및 미완료 발주 검사, 활동 로그 등록
+ // 반환값: 1 성공, 0 업체 없음 또는 이미 종료, -2 미완료 발주 존재, -1 DB 오류
  public int terminateSupplier(long supply_id, String admin_id) {
 
      Connection conn = null;
@@ -577,17 +577,42 @@ public class SupplierDAO {
              conn.rollback();
              return 0;
          }
-         // 신규 발주는 공급업체 상태로 차단하고, 기존 발주와 거래 이력은 유지한다.
-         sql = "update suppliers "
-             + "set status='TERMINATED' "
-             + "where supply_id=? and status='ACTIVE' "
-             + "and exists (select 1 from users u "
-             + "where u.user_id=? and u.permission=1 and u.status='Y')";
+         // 미완료 발주 건수 확인
+         sql = "select count(*) "
+             + "from purchase_orders "
+             + "where supply_id=? "
+             + "and order_status in "
+             + "('REQUESTED', 'APPROVED', 'PREPARING', 'SHIPPED')";
 
          pstmt = conn.prepareStatement(sql);
          pstmt.setLong(1, supply_id);
-         pstmt.setString(2, admin_id);
+
+         rs = pstmt.executeQuery();
+
+         int pendingCount = 0;
+
+         if (rs.next()) {
+             pendingCount = rs.getInt(1);
+         }
+         rs.close();
+         rs = null;
+         pstmt.close();
+         pstmt = null;
+         // 미완료 발주가 있으면 계약 종료 차단
+         if (pendingCount > 0) {
+             conn.rollback();
+             return -2;
+         }
+         // 공급업체 계약 종료
+         sql = "update suppliers "
+             + "set status='TERMINATED' "
+             + "where supply_id=? and status='ACTIVE'";
+
+         pstmt = conn.prepareStatement(sql);
+         pstmt.setLong(1, supply_id);
+
          int cnt = pstmt.executeUpdate();
+
          pstmt.close();
          pstmt = null;
 
@@ -603,7 +628,7 @@ public class SupplierDAO {
                  "SUPPLIER_TERMINATE",
                  "SUPPLIER",
                  String.valueOf(supply_id),
-                 supplierName + " 계약 수동 종료 (기존 발주 유지)"
+                 supplierName + " 계약 수동 종료"
              );
          if (logCnt != 1) {
              throw new SQLException("공급업체 계약 종료 로그 등록 실패");
@@ -644,7 +669,7 @@ public class SupplierDAO {
              e.printStackTrace();
          }
      }
- } //terminateSupplier
+ }
 
     // 공급업체 계약 활성화
  // 공급업체 계약 활성화 및 활동 로그 등록

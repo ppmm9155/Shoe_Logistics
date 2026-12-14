@@ -258,7 +258,7 @@ public class InquiryDAO {
 				&& answer.getBytes(StandardCharsets.UTF_8).length <= 3000;
 	} //isValidAnswer
 
-	// 대기 중인 문의에 관리자 답변을 한 번만 등록한다.
+	// 관리자 문의사항 답변 등록 및 수정
 	public int updateAnswer(long inquiry_id, String answer, String answered_by) {
 		int cnt = -1;
 
@@ -267,7 +267,7 @@ public class InquiryDAO {
 
 		String sql = "update inquiries "
 				+ "set answer = ?, answered_by = ?, answered_at = sysdate, status = 'ANSWERED' "
-				+ "where inquiry_id = ? and status = 'PENDING' "
+				+ "where inquiry_id = ? and status in ('PENDING', 'ANSWERED') "
 				+ "and exists (select 1 from users admin_user "
 				+ "where admin_user.user_id = ? and admin_user.permission = 1 and admin_user.status = 'Y')";
 

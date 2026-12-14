@@ -18,9 +18,17 @@ public class AuthCheck {
         if (user_id == null || user_id.isBlank()) {
             return false;
         }
-        // DB의 현재 계정 상태·소속을 확인하고 요청 기능의 권한과 비교
-        UserBean ub = UserDAO.getInstance().getActiveUser(user_id);
-        return ub != null && ub.getPermission() == requiredPermission;
+        //DB에서 해당 아이디의 사용자 정보 조회
+        UserDAO dao = UserDAO.getInstance();
+        UserBean ub = dao.getUser(user_id);
+        
+        //3가지 조건을 모두 만족해야 권한 통과
+        //존재하는 회원인 경우 (ub != null)
+        //계정 상태가 활성('Y')인 경우 (탈퇴혹은 계약만료한 계정 차단)
+        //회원의 권한 등급이 요구 권한과 정확히 일치하는지
+        return ub != null
+                && "Y".equals(ub.getStatus())
+                && ub.getPermission() == requiredPermission;
     }
     
     

@@ -16,14 +16,6 @@ public class UserDAO {
 
     private static UserDAO dao;
 
-    // 계정과 소속을 확인한다. 기존 업무는 계약 종료 후에도 처리할 수 있다.
-    private static final String ACTIVE_ACCOUNT = "u.status = 'Y' "
-            + "and (u.permission = 1 "
-            + "or (u.permission = 2 and exists (select 1 from supply_manager sm "
-            + "where sm.user_id = u.user_id)) "
-            + "or (u.permission = 3 and exists (select 1 from storage_manager stm "
-            + "where stm.user_id = u.user_id)))";
-
     private UserDAO() {
     }
 
@@ -60,7 +52,13 @@ public class UserDAO {
         String sql = "select u.user_id, u.permission, u.status, "
                    + "u.created_at, sysdate as last_login_at "
                    + "from users u where u.user_id = ? and u.user_pw = ? "
-                   + "and " + ACTIVE_ACCOUNT + " for update of u.last_login_at";
+                   + "and u.status = 'Y' "
+                   + "and (u.permission = 1 "
+                   + "or (u.permission = 2 and exists (select 1 from supply_manager sm "
+                   + "where sm.user_id = u.user_id)) "
+                   + "or (u.permission = 3 and exists (select 1 from storage_manager stm "
+                   + "where stm.user_id = u.user_id))) "
+                   + "for update of u.last_login_at";
 
         if (user_id == null || user_id.isBlank() || user_pw == null || user_pw.isBlank()) {
             return null;
@@ -149,29 +147,14 @@ public class UserDAO {
 
     // 사용자 한 명 조회
     public UserBean getUser(String user_id) {
-        return getUser(user_id, false);
-    }
-
-    // 현재 접근할 수 있는 사용자 조회
-    public UserBean getActiveUser(String user_id) {
-        if (user_id == null || user_id.isBlank()) {
-            return null;
-        }
-        return getUser(user_id, true);
-    }
-
-    private UserBean getUser(String user_id, boolean activeOnly) {
         Connection conn = null;
         PreparedStatement pstmt = null;
         ResultSet rs = null;
 
         UserBean ub = null;
-        String sql = "select u.user_id, u.permission, u.status, "
-                   + "u.created_at, u.last_login_at "
-                   + "from users u where u.user_id = ?";
-        if (activeOnly) {
-            sql += " and " + ACTIVE_ACCOUNT;
-        }
+        String sql = "select user_id, permission, status, "
+                   + "created_at, last_login_at "
+                   + "from users where user_id=?";
 
         try {
             conn = DBConnection.getInstance().getConnection();
@@ -200,7 +183,7 @@ public class UserDAO {
         }
 
         return ub;
-    } //getUser
+    }
 
     // 사용자 목록 조회
     public ArrayList<UserBean> getAllUser() {

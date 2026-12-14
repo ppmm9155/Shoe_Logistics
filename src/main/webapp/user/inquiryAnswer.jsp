@@ -39,8 +39,8 @@
         if (ibean == null) {
             msg = "문의사항을 찾을 수 없습니다.";
             url = "inquiryList.jsp";
-        } else if (!"PENDING".equals(ibean.getStatus())) {
-            msg = "답변 대기 중인 문의에만 답변을 등록할 수 있습니다.";
+        }else if(!"PENDING".equals(ibean.getStatus()) && !"ANSWERED".equals(ibean.getStatus())){
+            msg = "답변을 등록하거나 수정할 수 없는 문의사항입니다.";
             url = "inquiryDetail.jsp?inquiry_id=" + inquiry_id;
         }
     }
@@ -54,6 +54,10 @@
 <%
         return;
     }
+
+    // 기존 답변이 있는 경우 수정 모드
+    boolean isEdit = "ANSWERED".equals(ibean.getStatus());
+    String oldAnswer = ibean.getAnswer() == null ? "" : HtmlUtil.escape(ibean.getAnswer());
 
 %>
 
@@ -99,7 +103,7 @@
 
 <br>
 
-<h2>답변 입력</h2>
+<h2><%=isEdit ? "답변 수정" : "답변 입력"%></h2>
 
 <form name="AnswerInquiry" method="post" action="inquiryAnswerPro.jsp" onsubmit="return checkAnswer();">
     <input type="hidden" name="inquiry_id" value="<%= inquiry_id %>">
@@ -113,12 +117,12 @@
             <th>답변 내용</th>
             <td>
                 <textarea name="answer" rows="8" cols="60" maxlength="<%= InquiryDAO.ANSWER_MAX_LENGTH %>"
-                          placeholder="답변 내용을 입력하세요" required></textarea>
+                          placeholder="답변 내용을 입력하세요" required><%=oldAnswer%></textarea>
             </td>
         </tr>
         <tr>
             <td colspan="2" align="center">
-                <input type="submit" value="답변 등록">
+                <input type="submit" value="<%=isEdit ? "답변 수정" : "답변 등록"%>">
                 <input type="button" value="취소"
                        onclick="location.href='inquiryDetail.jsp?inquiry_id=<%= inquiry_id %>'">
             </td>
