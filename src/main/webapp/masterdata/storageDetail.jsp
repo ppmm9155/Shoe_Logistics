@@ -108,6 +108,19 @@
         </form>
     <% } else { %>
         <p>비활성화된 창고입니다. 신규 업무를 진행할 수 없습니다.</p>
+
+        <% if("N".equals(storage.getStatus())){ %>
+            <form method="post"
+                  action="storageActivatePro.jsp"
+                  onsubmit="return confirm('이 창고의 운영을 재개하시겠습니까?');">
+
+                <input type="hidden"
+                       name="storage_id"
+                       value="<%=storage.getStorage_id()%>">
+
+                <button type="submit" class="btn">운영 재개</button>
+            </form>
+        <% } %>
     <% } %>
     <a href="storageList.jsp" class="btn line">
         목록으로
