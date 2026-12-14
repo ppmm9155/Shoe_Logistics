@@ -141,7 +141,7 @@
 
     <tr>
         <th>소속</th>
-        <td><span class="<%=affiliationStorageId > 0 ? "storage-label " + StorageUtil.colorClass(affiliationStorageId) : (affiliationSupplyId > 0 ? "supplier-label " + SupplierUtil.colorClass(affiliationSupplyId) : "")%>"><%=HtmlUtil.escape(affiliation)%></span></td>
+        <td><%=HtmlUtil.escape(affiliation)%></td>
     </tr>
 
     <tr>
