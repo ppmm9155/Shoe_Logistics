@@ -5,6 +5,7 @@
 <%@ page import="masterdata.dao.ProductDAO" %>
 <%@ page import="masterdata.dao.SupplierDAO" %>
 <%@ page import="common.AuthCheck" %>
+<%@ page import="common.Paging" %>
 <%@ page import="common.HtmlUtil" %>
 <%@ page import="user.bean.SupplyManagerBean" %>
 <%@ page import="user.dao.SupplyManagerDAO" %>
@@ -79,11 +80,20 @@
         SupplierDAO sDao = SupplierDAO.getInstance();
         ArrayList<ProductBean> list = new ArrayList<ProductBean>();
 
+        int productCount = 0;
         if (searchError == null) {
-            list = ProductDAO.getInstance().getProductList(
-                keyword, status, shoeSize, color,
-                supplyId, onlyOrderable
-            );
+            ProductDAO pDao = ProductDAO.getInstance();
+            productCount = pDao.getProductCount(keyword, status, shoeSize, color, supplyId, onlyOrderable);
+            Paging productPaging = new Paging(request.getParameter("pageNum"), productCount);
+            if(productCount >= 0){
+                list = pDao.getProductList(keyword, status, shoeSize, color, supplyId, onlyOrderable,
+                    productPaging.getStartRow(), productPaging.getEndRow());
+            }
+            if(productCount < 0 || list == null){
+                searchError = "상품 목록 조회 중 오류가 발생했습니다.";
+            }else{
+                request.setAttribute("paging", productPaging);
+            }
         }
 %>
 <%@ include file="/common/top.jsp" %>
@@ -133,6 +143,7 @@
         <% } %>
     </form>
 
+    <p>전체 <%=Math.max(0, productCount)%>건</p>
     <table border="1">
         <thead>
             <tr>
@@ -182,6 +193,7 @@
            } %>
         </tbody>
     </table>
+<jsp:include page="/common/paging.jsp" />
 <%@ include file="/common/bottom.jsp" %>
     
 <% } else { %>

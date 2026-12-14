@@ -843,6 +843,169 @@ public class ProductDAO {
         return list;
     }
 
+    // 상품 목록 조회 및 검색 (사이즈, 색상 검색 추가)
+    public int getProductCount(
+            String keyword, String status,
+            Double shoeSize, String color,
+            Long supply_id_filter, boolean onlyOrderable) {
+
+        Connection conn = null;
+        PreparedStatement pstmt = null;
+        ResultSet rs = null;
+
+        int count = -1;
+
+        StringBuilder sql = new StringBuilder(
+            "select count(*) as cnt from products p join suppliers s " +
+            "on p.supply_id = s.supply_id where 1=1 "
+        );
+        if (keyword != null && !keyword.trim().isEmpty()) {
+            sql.append("and (p.product_name like ? or p.brand like ? "
+                     + "or p.model_code like ? or p.sku_code like ?) ");
+        }
+        if (status != null && !status.trim().isEmpty()) {
+            sql.append("and p.status = ? ");
+        }
+        if (shoeSize != null) {
+            sql.append("and p.shoe_size = ? ");
+        }
+        if (color != null && !color.trim().isEmpty()) {
+            sql.append("and p.color like ? ");
+        }
+        if (supply_id_filter != null) {
+            sql.append("and p.supply_id = ? ");
+        }
+        if (onlyOrderable) {
+            sql.append(ORDERABLE_PRODUCT);
+        }
+
+
+
+        try {
+            conn = DBConnection.getInstance().getConnection();
+            pstmt = conn.prepareStatement(sql.toString());
+
+            int idx = 1;
+
+            if (keyword != null && !keyword.trim().isEmpty()) {
+                String kw = "%" + keyword.trim() + "%";
+
+                pstmt.setString(idx++, kw);
+                pstmt.setString(idx++, kw);
+                pstmt.setString(idx++, kw);
+                pstmt.setString(idx++, kw);
+            }
+            if (status != null && !status.trim().isEmpty()) {
+                pstmt.setString(idx++, status.trim());
+            }
+            if (shoeSize != null) {
+                pstmt.setDouble(idx++, shoeSize);
+            }
+            if (color != null && !color.trim().isEmpty()) {
+                pstmt.setString(idx++, "%" + color.trim() + "%");
+            }
+            if (supply_id_filter != null) {
+                pstmt.setLong(idx++, supply_id_filter);
+            }
+
+            rs = pstmt.executeQuery();
+
+            if (rs.next()) {
+                count = rs.getInt("cnt");
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        } finally {
+            close(rs, pstmt, conn);
+        }
+        return count;
+    }
+
+    // 상품 목록 조회 및 검색 (사이즈, 색상 검색 추가)
+    public ArrayList<ProductBean> getProductList(
+            String keyword, String status,
+            Double shoeSize, String color,
+            Long supply_id_filter, boolean onlyOrderable, int startRow, int endRow) {
+
+        Connection conn = null;
+        PreparedStatement pstmt = null;
+        ResultSet rs = null;
+
+        ArrayList<ProductBean> list = new ArrayList<ProductBean>();
+
+        StringBuilder sql = new StringBuilder(
+            "select p.product_id, p.supply_id, p.product_name, p.brand, " +
+            "p.model_code, p.shoe_size, p.color, p.sku_code, " +
+            "p.supply_price, p.description, p.status " +
+            "from products p join suppliers s " +
+            "on p.supply_id = s.supply_id where 1=1 "
+        );
+        if (keyword != null && !keyword.trim().isEmpty()) {
+            sql.append("and (p.product_name like ? or p.brand like ? "
+                     + "or p.model_code like ? or p.sku_code like ?) ");
+        }
+        if (status != null && !status.trim().isEmpty()) {
+            sql.append("and p.status = ? ");
+        }
+        if (shoeSize != null) {
+            sql.append("and p.shoe_size = ? ");
+        }
+        if (color != null && !color.trim().isEmpty()) {
+            sql.append("and p.color like ? ");
+        }
+        if (supply_id_filter != null) {
+            sql.append("and p.supply_id = ? ");
+        }
+        if (onlyOrderable) {
+            sql.append(ORDERABLE_PRODUCT);
+        }
+
+        sql.append("order by p.product_id desc");
+
+        try {
+            conn = DBConnection.getInstance().getConnection();
+            pstmt = conn.prepareStatement("select * from (select rownum as rank, t.* from ("
+                + sql.toString() + ") t) where rank between ? and ? order by rank");
+
+            int idx = 1;
+
+            if (keyword != null && !keyword.trim().isEmpty()) {
+                String kw = "%" + keyword.trim() + "%";
+
+                pstmt.setString(idx++, kw);
+                pstmt.setString(idx++, kw);
+                pstmt.setString(idx++, kw);
+                pstmt.setString(idx++, kw);
+            }
+            if (status != null && !status.trim().isEmpty()) {
+                pstmt.setString(idx++, status.trim());
+            }
+            if (shoeSize != null) {
+                pstmt.setDouble(idx++, shoeSize);
+            }
+            if (color != null && !color.trim().isEmpty()) {
+                pstmt.setString(idx++, "%" + color.trim() + "%");
+            }
+            if (supply_id_filter != null) {
+                pstmt.setLong(idx++, supply_id_filter);
+            }
+
+            pstmt.setInt(idx++, startRow);
+            pstmt.setInt(idx, endRow);
+            rs = pstmt.executeQuery();
+
+            while (rs.next()) {
+                list.add(mapRow(rs));
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+            return null;
+        } finally {
+            close(rs, pstmt, conn);
+        }
+        return list;
+    }
+
 	// 상품 상세 조회
 	public ProductBean getProduct(long product_id) {
 		return getProduct(product_id, false);
