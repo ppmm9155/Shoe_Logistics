@@ -119,4 +119,51 @@ input[type="submit"], input[type="button"], input[type="reset"] { cursor: pointe
 }
 
 /* ===== 공통 페이징 ===== */
-.pagination { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px; margin: 20px 0; }
+.pagination {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+    width: 100%;
+    gap: 8px;
+    margin: 24px 0 30px;
+}
+
+/* 페이지 버튼 */
+.pagination .page-btn {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    min-width: 32px;
+    height: 32px;
+    padding: 0 8px;
+    border: 1px solid #d9dee5;
+    border-radius: 5px;
+    background: #fff;
+    color: #333;
+    font-size: 14px;
+    text-decoration: none;
+}
+
+/* 현재 페이지 */
+.pagination .page-btn.active {
+    background: #2f5d9f;
+    border-color: #2f5d9f;
+    color: #fff;
+    font-weight: bold;
+}
+
+/* 이동 가능한 버튼 */
+.pagination a.page-btn:hover {
+    background: #e6eefa;
+    border-color: #2f5d9f;
+    color: #2f5d9f;
+}
+
+/* 비활성화 버튼 */
+.pagination .page-btn.disabled {
+    background: #f7f9fc;
+    color: #b5bac2;
+    border-color: #e0e3e8;
+    cursor: default;
+}
