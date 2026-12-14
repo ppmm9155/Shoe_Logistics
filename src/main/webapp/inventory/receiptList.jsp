@@ -109,9 +109,10 @@
 
 <h2>입고 대상 목록</h2>
 
-전체 <%=receiptCount%>건
+<p class="list-count">조회 결과 <strong><%=receiptCount%></strong>건</p>
 
-<table border="1">
+<div class="list-table-wrap">
+<table class="list-table">
 
     <tr>
         <th>발주 번호</th>
@@ -180,6 +181,7 @@
 %>
 
 </table>
+</div>
 
 <jsp:include page="/common/paging.jsp" />
 <%@ include file="/common/bottom.jsp" %>

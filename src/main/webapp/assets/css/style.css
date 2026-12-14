@@ -247,3 +247,35 @@ th.num-cell, td.num-cell { text-align: right; font-variant-numeric: tabular-nums
     .detail-table th, .detail-table td { padding: 8px; }
     .action-form input[type="date"] { width: 100%; }
 }
+
+/* ===== 사이드바 메뉴 그룹 ===== */
+nav.side .nav-group-title { margin-top: 8px; padding: 9px 20px 5px; border-top: 1px solid #eee; font-size: 11px; font-weight: 600; color: #657184; }
+nav.side a { padding-top: 8px; padding-bottom: 8px; }
+nav.side .nav-unread { display: inline-block; margin-left: 4px; padding: 1px 6px; border-radius: 8px; background: #c0392b; color: #fff; font-size: 11px; font-weight: 600; }
+
+/* ===== 목록 테이블 ===== */
+.list-table-wrap { width: 100%; overflow-x: auto; margin-bottom: 12px; }
+.list-table { width: 100%; min-width: 640px; }
+.list-table th { white-space: nowrap; }
+.list-table td { overflow-wrap: anywhere; vertical-align: middle; }
+.list-table tbody tr:hover > td { background: #edf4fd; }
+.list-table a:not(.btn) { color: #2f5d9f; font-weight: 600; text-decoration: none; }
+.list-table a:not(.btn):hover { text-decoration: underline; }
+
+/* ===== 목록 검색 및 등록 ===== */
+.toolbar { flex-wrap: wrap; align-items: center; }
+.toolbar-register { margin-left: auto; }
+.list-filter { background: #fff; border: 1px solid #d9dee5; border-radius: 6px; padding: 16px; margin-bottom: 16px; }
+.list-filter table { margin-bottom: 12px; }
+.list-filter input:not([type="submit"]):not([type="button"]), .list-filter select { padding: 7px 10px; border: 1px solid #ccc; border-radius: 4px; max-width: 100%; }
+@media (max-width: 760px) { .toolbar-register { margin-left: 0; } }
+
+/* ===== 미확인 알림 ===== */
+.list-table tr.unread-row > td { background: #fff8e1; }
+.list-table tr.unread-row:hover > td { background: #fff0c2; }
+.list-table tr.unread-row .notification-message { font-weight: 600; }
+
+/* ===== 목록 조회 정보 및 필수 입력 표시 ===== */
+.list-count { margin: 8px 0 10px; font-size: 13px; color: #667085; }
+.list-count strong { color: #2f5d9f; font-variant-numeric: tabular-nums; }
+.required-mark { color: #c0392b; font-weight: bold; }

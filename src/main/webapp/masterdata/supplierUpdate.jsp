@@ -56,15 +56,15 @@
 			<td><%=sb.getSupply_id() %></td>
 		</tr>
 		<tr>
-			<td align="center">공급업체명</td>
+			<td align="center">공급업체명 <span class="required-mark" aria-hidden="true">*</span></td>
 			<td><input type="text" name="supply_name" value="<%=HtmlUtil.escape(sb.getSupply_name())%>"></td>
 		</tr>
 		<tr>
-			<td align="center">주소</td>
+			<td align="center">주소 <span class="required-mark" aria-hidden="true">*</span></td>
 			<td><input type="text" name="address" value="<%=HtmlUtil.escape(sb.getAddress())%>"></td>
 		</tr>
 		<tr>
-			<td align="center">전화번호</td>
+			<td align="center">전화번호 <span class="required-mark" aria-hidden="true">*</span></td>
 			<td><input type="text" name="phone" value="<%=HtmlUtil.escape(sb.getPhone())%>"></td>
 		</tr>
 		<tr>
@@ -72,7 +72,7 @@
 			<td><input type="text" name="email" value="<%=HtmlUtil.escape(sb.getEmail())%>"></td>
 		</tr>
 		<tr>
-			<td align="center">계약 시작일</td>
+			<td align="center">계약 시작일 <span class="required-mark" aria-hidden="true">*</span></td>
 			<td><input type="date" name="contract_start_at"
                 value="<%=sb.getContract_start_at()==null ? "" : sdf.format(sb.getContract_start_at())%>">
             </td>

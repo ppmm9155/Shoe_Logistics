@@ -92,10 +92,20 @@ ShipmentDetailBean d = lists.get(0);
 		<td><%=dt(d.getCreated_at())%></td>
 	</tr>
 	<tr>
-		<th>발송일</th>
+		<th>출고일</th>
 		<td><%=dt(d.getShipped_at())%></td>
-		<th>도착일</th>
+		<th>배송 완료일</th>
 		<td><%=dt(d.getDelivered_at())%></td>
+	</tr>
+	<tr>
+		<th>최근 조회일</th>
+		<td><%=dt(d.getLast_checked_at())%></td>
+		<th>API 상태</th>
+		<td><%=nv(d.getApi_status())%></td>
+	</tr>
+	<tr>
+		<th>취소일</th>
+		<td colspan="3"><%=dt(d.getCancelled_at())%></td>
 	</tr>
 </table>
 </section>

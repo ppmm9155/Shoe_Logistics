@@ -109,7 +109,7 @@ if(msg == null) {
         <% } %>
 
         <div class="form-row">
-            <label>창고 이름 *</label>
+            <label>창고 이름 <span class="required-mark" aria-hidden="true">*</span></label>
 
             <input type="text"
                    name="storage_name"
@@ -120,7 +120,7 @@ if(msg == null) {
         </div>
 
         <div class="form-row">
-            <label>창고 주소 *</label>
+            <label>창고 주소 <span class="required-mark" aria-hidden="true">*</span></label>
 
             <input type="text"
                    name="address"

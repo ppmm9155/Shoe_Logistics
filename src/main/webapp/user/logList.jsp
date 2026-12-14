@@ -204,15 +204,14 @@
 %>
     </select>
 
-    <button type="submit" class="btn line">검색</button>
+    <button type="submit" class="btn">검색</button>
 
     <a href="logList.jsp?permission=<%=permission%>" class="btn line">초기화</a>
 </form>
-<br>
-
 <h3><%=permissionName %> 활동 기록</h3>
-조회된 활동 기록 : <%=lists == null ? 0 : count%> 건
-<table>
+<p class="list-count">조회 결과 <strong><%=lists == null ? 0 : count%></strong>건</p>
+<div class="list-table-wrap">
+<table class="list-table">
     <tr>
         <th>번호</th>
         <th>실행자</th>
@@ -271,5 +270,6 @@
     %>
 
 </table>
+</div>
 <jsp:include page="/common/paging.jsp" />
 <%@ include file="/common/bottom.jsp" %>

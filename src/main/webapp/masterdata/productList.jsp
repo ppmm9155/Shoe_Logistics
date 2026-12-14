@@ -136,16 +136,17 @@
                 <option value="N" <%= "N".equals(status) ? "selected" : "" %>>비활성</option>
             </select>
         <% } %>
-        <button type="submit" class="btn line">검색</button>
+        <button type="submit" class="btn">검색</button>
         <a href="productList.jsp" class="btn line">초기화</a>
 
         <% if (permission == 1 || permission == 2) { %>
-            <a href="productForm.jsp" class="btn" style="margin-left: auto;">+ 상품 등록</a>
+            <a href="productForm.jsp" class="btn toolbar-register">+ 상품 등록</a>
         <% } %>
     </form>
 
-    <p>전체 <%=Math.max(0, productCount)%>건</p>
-    <table border="1">
+    <p class="list-count">조회 결과 <strong><%=Math.max(0, productCount)%></strong>건</p>
+    <div class="list-table-wrap">
+<table class="list-table">
         <thead>
             <tr>
                 <th>상품번호</th>
@@ -194,6 +195,7 @@
            } %>
         </tbody>
     </table>
+</div>
 <jsp:include page="/common/paging.jsp" />
 <%@ include file="/common/bottom.jsp" %>
     

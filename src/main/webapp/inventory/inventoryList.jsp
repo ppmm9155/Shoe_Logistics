@@ -123,21 +123,17 @@
 
 <!-- 전체 재고 및 부족 재고 조회 버튼 -->
 
-<button type="button"
-        onclick="location.href='inventoryList.jsp?type=all'">
-    전체 재고
-</button>
+<div class="toolbar">
+    <a href="inventoryList.jsp?type=all" class="<%="all".equals(type) ? "btn" : "btn line"%>">전체 재고</a>
+    <a href="inventoryList.jsp?type=low" class="<%="low".equals(type) ? "btn" : "btn line"%>">부족 재고</a>
+</div>
 
-<button type="button"
-        onclick="location.href='inventoryList.jsp?type=low'">
-    부족 재고
-</button>
-
-<p>전체 <%=inventoryCount%>건</p>
+<p class="list-count">조회 결과 <strong><%=inventoryCount%></strong>건</p>
 
 <!-- 재고 목록 출력 -->
 
-<table border="1">
+<div class="list-table-wrap">
+<table class="list-table">
 
     <tr>
         <th>창고 번호</th>
@@ -197,6 +193,7 @@
 %>
 
 </table>
+</div>
 
 <jsp:include page="/common/paging.jsp" />
 <%@ include file="/common/bottom.jsp" %>

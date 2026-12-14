@@ -108,9 +108,13 @@
     <a href="issueList.jsp" class="<%=!unresolvedOnly ? "btn" : "btn line"%>">전체 업무 문제</a>
     <a href="issueList.jsp?status=UNRESOLVED" class="<%=unresolvedOnly ? "btn" : "btn line"%>">미해결 업무 문제</a>
     <a href="notificationList.jsp" class="btn line">내 알림 목록</a>
+    <% if (permission == 2 || permission == 3) { %>
+        <a href="issueForm.jsp" class="btn toolbar-register">+ 업무 문제 등록</a>
+    <% } %>
 </div>
-<p>전체 <%=issueQueryError ? 0 : issueCount%>건</p>
-<table border="1" align="center" width="90%">
+<p class="list-count">조회 결과 <strong><%=issueQueryError ? 0 : issueCount%></strong>건</p>
+<div class="list-table-wrap">
+<table class="list-table">
 	<tr>
 		<th>번호</th>
 		<th>발주 번호</th>
@@ -128,7 +132,7 @@
 	<% } %>
 
 	<% for (OrderIssueBean ib : lists) { %>
-	<tr align="center">
+	<tr class="<%="N".equals(ib.getIs_read()) ? "unread-row" : ""%>">
 		<td><%=ib.getIssue_id()%></td>
 		<td><%=ib.getPo_id()%></td>
 		<td><%=IssueStatusUtil.typeName(ib.getIssue_type())%></td>
@@ -144,17 +148,17 @@
 	</tr>
 	<% } %>
 </table>
+</div>
 <% request.setAttribute("paging", issuePaging); %>
 <jsp:include page="/common/paging.jsp" />
 
-<% if (permission == 2 || permission == 3) { %>
-<input type="button" class="btn" value="업무 문제 등록" onclick="location.href='issueForm.jsp'">
-<% } %>
+
 
 <% if (!unresolvedOnly) { %>
 <h3>납품 지연 발주</h3>
-<p>전체 <%=delayedQueryError ? 0 : delayedCount%>건</p>
-<table border="1" align="center" width="90%">
+<p class="list-count">조회 결과 <strong><%=delayedQueryError ? 0 : delayedCount%></strong>건</p>
+<div class="list-table-wrap">
+<table class="list-table">
 	<tr>
 		<th>발주 번호</th>
 		<th>발주 상태</th>
@@ -184,6 +188,7 @@
 	</tr>
 	<% } %>
 </table>
+</div>
 <% request.setAttribute("paging", delayedPaging); %>
 <jsp:include page="/common/paging.jsp" />
 <% } %>

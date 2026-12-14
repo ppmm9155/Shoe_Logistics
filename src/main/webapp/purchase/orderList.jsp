@@ -392,25 +392,22 @@ if (msg == null) {
         예정일 경과(지연)만
     </label>
 
-    <button type="submit" class="btn line">검색</button>
+    <button type="submit" class="btn">검색</button>
 
     <a href="<%=baseListUrl%>" class="btn line">초기화</a>
 
     <% if (permission == 3) { %>
-        <a href="orderForm.jsp?mode=insert" class="btn">
+        <a href="orderForm.jsp?mode=insert" class="btn toolbar-register">
             + 발주 요청
         </a>
     <% } %>
 
 </form>
 
-<br>
+<p class="list-count">조회 결과 <strong><%=orderQueryError ? 0 : orderCount%></strong>건</p>
 
-<p>
-    조회된 발주 <strong><%=orderQueryError ? 0 : orderCount%></strong>건
-</p>
-
-<table border="1" width="100%">
+<div class="list-table-wrap">
+<table class="list-table">
 
     <thead>
         <tr>
@@ -549,6 +546,7 @@ if (msg == null) {
     %>
     </tbody>
 </table>
+</div>
 <% if (orderQueryError) { %>
     <p>발주 목록 조회 중 오류가 발생했습니다.</p>
 <% } %>

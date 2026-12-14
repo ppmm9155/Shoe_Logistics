@@ -6,7 +6,8 @@ public class ShipmentDetailBean {
 
 	private long shipment_id;
 	private String carrier_id, tracking_number, shipment_status, registered_by;
-	private Timestamp created_at, shipped_at, delivered_at;
+	private Timestamp created_at, shipped_at, delivered_at, last_checked_at, cancelled_at;
+	private String api_status;
 
 	private long po_id;
 	private long storage_id;
@@ -67,6 +68,24 @@ public class ShipmentDetailBean {
 	}
 	public void setDelivered_at(Timestamp delivered_at) {
 		this.delivered_at = delivered_at;
+	}
+	public Timestamp getLast_checked_at() {
+		return last_checked_at;
+	}
+	public void setLast_checked_at(Timestamp last_checked_at) {
+		this.last_checked_at = last_checked_at;
+	}
+	public String getApi_status() {
+		return api_status;
+	}
+	public void setApi_status(String api_status) {
+		this.api_status = api_status;
+	}
+	public Timestamp getCancelled_at() {
+		return cancelled_at;
+	}
+	public void setCancelled_at(Timestamp cancelled_at) {
+		this.cancelled_at = cancelled_at;
 	}
 	public long getPo_id() {
 		return po_id;

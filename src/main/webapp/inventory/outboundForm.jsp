@@ -69,7 +69,7 @@
         </div>
 
         <div class="form-row">
-            <label for="product_id">출고 상품 *</label>
+            <label for="product_id">출고 상품 <span class="required-mark" aria-hidden="true">*</span></label>
             <select name="product_id" id="product_id" onchange="updateStockInfo()">
                 <option value="">-- 출고할 상품을 선택하세요 --</option>
                 <%
@@ -95,17 +95,17 @@
         </div>
 
         <div class="form-row">
-            <label for="outbound_quantity">출고 수량 *</label>
+            <label for="outbound_quantity">출고 수량 <span class="required-mark" aria-hidden="true">*</span></label>
             <input type="number" name="outbound_quantity" id="outbound_quantity" min="1" placeholder="1 이상의 수량(켤레)">
         </div>
 
         <div class="form-row">
-            <label for="destination">출고 목적지 *</label>
+            <label for="destination">출고 목적지 <span class="required-mark" aria-hidden="true">*</span></label>
             <input type="text" name="destination" id="destination" maxlength="250" placeholder="예: 강남 매장">
         </div>
 
         <div class="form-row">
-            <label for="reason">출고 사유 *</label>
+            <label for="reason">출고 사유 <span class="required-mark" aria-hidden="true">*</span></label>
             <textarea name="reason" id="reason" rows="3" maxlength="250" placeholder="예: 매장 재고 보충"></textarea>
         </div>
 

@@ -98,29 +98,28 @@
 <div class="toolbar">
     <a href="shipmentList.jsp" class="<%=!shippingOnly ? "btn" : "btn line"%>">전체 배송</a>
     <a href="shipmentList.jsp?status=SHIPPING" class="<%=shippingOnly ? "btn" : "btn line"%>">배송 중</a>
+    <% if (permission == 2) { %>
+        <button type="button" class="btn toolbar-register" onclick="return goInsertForm()">+ 배송 및 재배송</button>
+    <% } %>
 </div>
-<p>전체 <%=shipmentQueryError ? 0 : shipmentCount%>건</p>
+<p class="list-count">조회 결과 <strong><%=shipmentQueryError ? 0 : shipmentCount%></strong>건</p>
 
 <form name="shipmentlist">
-    <table border="1" align="center" width="90%">
+    <div class="list-table-wrap">
+<table class="list-table">
         <tr>
             <th>배송 번호</th>
             <th>발주 번호</th>
             <th>택배사</th>
             <th>운송장 번호</th>
             <th>배송 상태</th>
-            <th>등록자</th>
-            <th>등록일</th>
             <th>출고일</th>
             <th>배송 완료일</th>
-            <th>최근 조회일</th>
-            <th>API 상태</th>
-            <th>취소일</th>
         </tr>
 
         <% if (lists.isEmpty()) { %>
             <tr>
-                <td colspan="12" align="center"><%=shipmentQueryError ? "배송 목록 조회 중 오류가 발생했습니다." : "등록된 배송 내역이 없습니다."%></td>
+                <td colspan="7" align="center"><%=shipmentQueryError ? "배송 목록 조회 중 오류가 발생했습니다." : "등록된 배송 내역이 없습니다."%></td>
             </tr>
         <% } %>
 
@@ -131,23 +130,17 @@
                 <td><%=txt(sb.getCarrier_id())%></td>
                 <td><%=txt(sb.getTracking_number())%></td>
                 <td><span class="badge <%=ShipmentStatusUtil.getStatusClass(sb.getShipment_status())%>"><%=HtmlUtil.escape(ShipmentStatusUtil.getStatusName(sb.getShipment_status()))%></span></td>
-                <td><%=txt(sb.getRegistered_by())%></td>
-                <td><%=date(sb.getCreated_at())%></td>
                 <td><%=date(sb.getShipped_at())%></td>
                 <td><%=date(sb.getDelivered_at())%></td>
-                <td><%=date(sb.getLast_checked_at())%></td>
-                <td><%=txt(sb.getApi_status())%></td>
-                <td><%=date(sb.getCancelled_at())%></td>
             </tr>
         <% } %>
         
     </table>
+</div>
     
 </form>
 
-<% if (permission == 2) { %>
-<input type = "button" value = "배송 및 재배송" onclick="return goInsertForm()">
-<% } %>
+
 
 
 

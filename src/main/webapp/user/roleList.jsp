@@ -93,16 +93,15 @@
         <option value="Y" <%="Y".equals(status) ? "selected" : ""%>> 정상 (Y) </option>
         <option value="N" <%="N".equals(status) ? "selected" : ""%>> 비활성 (N) </option>
     </select>
-    <button type="submit" class="btn line">검색</button>
+    <button type="submit" class="btn">검색</button>
     <a href="roleList.jsp" class="btn line">초기화</a>
 
 </form>
 
-<br>
+<p class="list-count">조회 결과 <strong><%=queryError ? 0 : count%></strong>명</p>
 
-조회된 사용자 <%=queryError ? 0 : count%>명
-
-<table>
+<div class="list-table-wrap">
+<table class="list-table">
     <tr>
         <th>아이디</th>
         <th>이름</th>
@@ -192,6 +191,7 @@
     %>
 
 </table>
+</div>
 
 <jsp:include page="/common/paging.jsp" />
 

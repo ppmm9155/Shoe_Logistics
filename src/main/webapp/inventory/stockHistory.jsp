@@ -215,7 +215,7 @@
 
 <h2><%=historyTitle%></h2>
 
-<form action="stockHistory.jsp" method="get">
+<form action="stockHistory.jsp" method="get" class="list-filter">
 
     <table border="1">
 
@@ -310,16 +310,17 @@
 
     </table>
 
-    <input type="submit" value="검색">
+    <input type="submit" class="btn" value="검색">
 
-    <input type="button" value="검색 초기화"
+    <input type="button" class="btn line" value="초기화"
            onclick="location.href='stockHistory.jsp'">
 
 </form>
 
-<p>전체 <%=request.getAttribute("historyCount")%>건</p>
+<p class="list-count">조회 결과 <strong><%=request.getAttribute("historyCount")%></strong>건</p>
 
-<table border="1">
+<div class="list-table-wrap">
+<table class="list-table">
 
     <tr>
         <th>이력 번호</th>
@@ -407,6 +408,7 @@
 %>
 
 </table>
+</div>
 
 <jsp:include page="/common/paging.jsp" />
 <%@ include file="/common/bottom.jsp" %>

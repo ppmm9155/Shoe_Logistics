@@ -51,7 +51,7 @@
     %>
 
 <%@ include file="/common/top.jsp" %>
-<h2>문의사항 목록 (조회 건수: <%=inquiryQueryError ? 0 : inquiryCount%>)</h2>
+<h2>문의사항 목록</h2>
 
 <% if(isAdmin){ %>
 
@@ -73,16 +73,16 @@
     // 공급업체와 창고 관리자만 문의사항 등록 가능
     if(!isAdmin) {
 %>
-    <table id="write">
-        <tr>
-            <th><a href="inquiryForm.jsp">글쓰기</a></th>
-        </tr>
-    </table>
+    <div class="toolbar">
+        <a href="inquiryForm.jsp" class="btn toolbar-register">+ 문의사항 등록</a>
+    </div>
 <%
     }
 %>
 
-<table border="1">
+<p class="list-count">조회 결과 <strong><%=inquiryQueryError ? 0 : inquiryCount%></strong>건</p>
+<div class="list-table-wrap">
+<table class="list-table">
 
     <tr>
         <th>번호</th>
@@ -142,6 +142,7 @@
 %>
 
 </table>
+</div>
 <jsp:include page="/common/paging.jsp" />
 <%@ include file="/common/bottom.jsp" %>
 

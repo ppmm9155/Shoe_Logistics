@@ -122,22 +122,20 @@
 
     </select>
 
-    <button type="submit" class="btn line">검색</button>
+    <button type="submit" class="btn">검색</button>
 
     <a href="supplierList.jsp" class="btn line">초기화</a>
 
-    <a href="supplierForm.jsp" class="btn"
-        style="margin-left: auto;">
+    <a href="supplierForm.jsp" class="btn toolbar-register">
         + 공급업체 등록
     </a>
 
 </form>
 
-<br>
+<p class="list-count">조회 결과 <strong><%=queryError ? 0 : count%></strong>개</p>
 
-조회된 공급업체 <%=queryError ? 0 : count%>개
-
-<table>
+<div class="list-table-wrap">
+<table class="list-table">
 
     <tr>
         <th>공급업체 번호</th>
@@ -225,6 +223,7 @@
     } %>
 
 </table>
+</div>
 
 <!-- 공통 페이징 -->
 <jsp:include page="/common/paging.jsp" />

@@ -59,7 +59,7 @@ ArrayList<PurchaseOrderBean> lists3 = purchasedao.selectNotShipment(user_id);
 		onsubmit="return checkInsert(this)">
 		<table>
 			<tr>
-				<td>발주번호</td>
+				<td>발주번호 <span class="required-mark" aria-hidden="true">*</span></td>
 				<td>
 					<select name="po_id">
 						<option value="">-- 발주 선택 --</option>
@@ -78,12 +78,12 @@ ArrayList<PurchaseOrderBean> lists3 = purchasedao.selectNotShipment(user_id);
 			</tr>
 
 			<tr>
-				<td>택배사</td>
+				<td>택배사 <span class="required-mark" aria-hidden="true">*</span></td>
 				<td><input type="text" name="carrier_id" maxlength="100" required></td>
 			</tr>
 
 			<tr>
-				<td>운송장 번호</td>
+				<td>운송장 번호 <span class="required-mark" aria-hidden="true">*</span></td>
 				<td><input type="text" name="tracking_number" maxlength="100" required></td>
 			</tr>
 

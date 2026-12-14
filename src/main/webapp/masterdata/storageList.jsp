@@ -73,20 +73,19 @@
 
     </select>
 
-    <button type="submit" class="btn line">검색</button>
+    <button type="submit" class="btn">검색</button>
 
     <a href="storageList.jsp" class="btn line">초기화</a>
 
     <a href="storageForm.jsp?mode=insert"
-        class="btn" style="margin-left: auto;">
+        class="btn toolbar-register">
         + 창고 등록
     </a>
 </form>
-<br>
+<p class="list-count">조회 결과 <strong><%= lists.size() %></strong>개</p>
 
-조회된 창고 <%= lists.size() %>개
-
-<table border="1">
+<div class="list-table-wrap">
+<table class="list-table">
 
     <tr>
         <th>창고 번호</th>
@@ -135,4 +134,5 @@
     <%  }
     } %>
 </table>
+</div>
 <%@ include file="/common/bottom.jsp" %>

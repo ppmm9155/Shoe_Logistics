@@ -106,144 +106,127 @@
     <div class="layout">
 
         <nav class="side" id="sideMenu" aria-label="주요 메뉴">
-
-            <div class="role">
-                <%= layoutRoleName %> 메뉴
-            </div>
-
+            <div class="role"><%= layoutRoleName %> 메뉴</div>
             <a href="<%= HtmlUtil.escape(layoutContextPath + "/common/dashboard.jsp") %>">
-    			홈
-			</a>
-			
-			 <a href="<%= HtmlUtil.escape(layoutContextPath + "/shipment/issueList.jsp") %>"
+                홈
+                </a>
+            <a href="<%= HtmlUtil.escape(layoutContextPath + "/shipment/issueList.jsp") %>"
                 data-nav-prefix="<%= HtmlUtil.escape(layoutContextPath + "/shipment/issue") %>">
-                업무 문제 / 알림<% if (layoutUnread > 0) { %> (<%= layoutUnread %>)<% } %>
-            </a>
-			
+                업무 문제 / 알림<% if (layoutUnread > 0) { %> <span class="nav-unread"><%= layoutUnread %></span><% } %>
+                </a>
             <%-- 개인 알림 목록은 업무 문제 / 알림 화면에서 연결 --%>
-
             <% if (layoutPermission == 1) { %>
 
-                <a href="<%= HtmlUtil.escape(layoutContextPath + "/user/userList.jsp") %>"
-                    data-nav-prefix="<%= HtmlUtil.escape(layoutContextPath + "/user/user") %>">
-                    사용자 관리
-                </a>
-
-                <a href="<%= HtmlUtil.escape(layoutContextPath + "/user/logList.jsp") %>">
-                    사용자 활동 기록
-                </a>
-
-                <a href="<%= HtmlUtil.escape(layoutContextPath + "/inventory/stockHistory.jsp") %>">
-                    물류 이력관리
-                </a>
-
-                <a href="<%= HtmlUtil.escape(layoutContextPath + "/inventory/statistics.jsp") %>">
-                    물류 통계
-                </a>
-
-                <a href="<%= HtmlUtil.escape(layoutContextPath + "/user/roleList.jsp") %>">
-                    권한 변경
-                </a>
-
+                <div class="nav-group-title">기준정보 관리</div>
                 <a href="<%= HtmlUtil.escape(layoutContextPath + "/masterdata/supplierList.jsp") %>"
-                    data-nav-prefix="<%= HtmlUtil.escape(layoutContextPath + "/masterdata/supplier") %>">
-                    공급업체 관리
+                data-nav-prefix="<%= HtmlUtil.escape(layoutContextPath + "/masterdata/supplier") %>">
+                공급업체 관리
                 </a>
-
                 <a href="<%= HtmlUtil.escape(layoutContextPath + "/masterdata/storageList.jsp") %>"
-                    data-nav-prefix="<%= HtmlUtil.escape(layoutContextPath + "/masterdata/storage") %>">
-                    창고업체 관리
+                data-nav-prefix="<%= HtmlUtil.escape(layoutContextPath + "/masterdata/storage") %>">
+                창고업체 관리
+                </a>
+                <a href="<%= HtmlUtil.escape(layoutContextPath + "/masterdata/productList.jsp") %>"
+                data-nav-prefix="<%= HtmlUtil.escape(layoutContextPath + "/masterdata/product") %>">
+                신발 상품 관리
                 </a>
 
-    <a href="<%= HtmlUtil.escape(layoutContextPath + "/masterdata/productList.jsp") %>"
-                    data-nav-prefix="<%= HtmlUtil.escape(layoutContextPath + "/masterdata/product") %>">
-                    신발 상품 관리
-                </a>
-
+                <div class="nav-group-title">물류 업무</div>
                 <a href="<%= HtmlUtil.escape(layoutContextPath + "/purchase/orderList.jsp") %>"
-                    data-nav-prefix="<%= HtmlUtil.escape(layoutContextPath + "/purchase/order") %>">
-                    발주 관리
+                data-nav-prefix="<%= HtmlUtil.escape(layoutContextPath + "/purchase/order") %>">
+                발주 관리
                 </a>
-
-
-                <a href="<%= HtmlUtil.escape(layoutContextPath + "/inventory/receiptList.jsp") %>"
-                    data-nav-prefix="<%= HtmlUtil.escape(layoutContextPath + "/inventory/receipt") %>">
-                    입고조회
-                </a>
-
-                <a href="<%= HtmlUtil.escape(layoutContextPath + "/inventory/inventoryList.jsp") %>"
-                    data-nav-prefix="<%= HtmlUtil.escape(layoutContextPath + "/inventory/inventory") %>">
-                    재고관리
-                </a>
-
                 <a href="<%= HtmlUtil.escape(layoutContextPath + "/shipment/shipmentList.jsp") %>"
-                    data-nav-prefix="<%= HtmlUtil.escape(layoutContextPath + "/shipment/shipment") %>">
-                    배송 관리
+                data-nav-prefix="<%= HtmlUtil.escape(layoutContextPath + "/shipment/shipment") %>">
+                배송 관리
+                </a>
+                <a href="<%= HtmlUtil.escape(layoutContextPath + "/inventory/receiptList.jsp") %>"
+                data-nav-prefix="<%= HtmlUtil.escape(layoutContextPath + "/inventory/receipt") %>">
+                입고조회
+                </a>
+                <a href="<%= HtmlUtil.escape(layoutContextPath + "/inventory/inventoryList.jsp") %>"
+                data-nav-prefix="<%= HtmlUtil.escape(layoutContextPath + "/inventory/inventory") %>">
+                재고관리
                 </a>
 
+                <div class="nav-group-title">이력 및 통계</div>
+                <a href="<%= HtmlUtil.escape(layoutContextPath + "/inventory/stockHistory.jsp") %>">
+                물류 이력관리
+                </a>
+                <a href="<%= HtmlUtil.escape(layoutContextPath + "/inventory/statistics.jsp") %>">
+                물류 통계
+                </a>
+
+                <div class="nav-group-title">시스템 관리</div>
+                <a href="<%= HtmlUtil.escape(layoutContextPath + "/user/userList.jsp") %>"
+                data-nav-prefix="<%= HtmlUtil.escape(layoutContextPath + "/user/user") %>">
+                사용자 관리
+                </a>
+                <a href="<%= HtmlUtil.escape(layoutContextPath + "/user/roleList.jsp") %>">
+                권한 변경
+                </a>
+                <a href="<%= HtmlUtil.escape(layoutContextPath + "/user/logList.jsp") %>">
+                사용자 활동 기록
+                </a>
             <% } else if (layoutPermission == 2) { %>
 
+                <div class="nav-group-title">기준정보 관리</div>
                 <a href="<%= HtmlUtil.escape(layoutContextPath + "/masterdata/productList.jsp") %>"
-                    data-nav-prefix="<%= HtmlUtil.escape(layoutContextPath + "/masterdata/product") %>">
-                    상품 관리
+                data-nav-prefix="<%= HtmlUtil.escape(layoutContextPath + "/masterdata/product") %>">
+                상품 관리
                 </a>
 
+                <div class="nav-group-title">물류 업무</div>
                 <a href="<%= HtmlUtil.escape(layoutContextPath + "/purchase/orderList.jsp") %>"
-                    data-nav-prefix="<%= HtmlUtil.escape(layoutContextPath + "/purchase/order") %>">
-                    발주 관리
+                data-nav-prefix="<%= HtmlUtil.escape(layoutContextPath + "/purchase/order") %>">
+                발주 관리
                 </a>
-
-				
-				<a href="<%= HtmlUtil.escape(layoutContextPath + "/shipment/shipmentList.jsp") %>"
-                    data-nav-prefix="<%= HtmlUtil.escape(layoutContextPath + "/shipment/shipment") %>">
-                    배송 관리
+                <a href="<%= HtmlUtil.escape(layoutContextPath + "/shipment/shipmentList.jsp") %>"
+                data-nav-prefix="<%= HtmlUtil.escape(layoutContextPath + "/shipment/shipment") %>">
+                배송 관리
                 </a>
-				
             <% } else { %>
 
+                <div class="nav-group-title">기준정보 조회</div>
                 <a href="<%= HtmlUtil.escape(layoutContextPath + "/masterdata/productList.jsp") %>"
-                    data-nav-prefix="<%= HtmlUtil.escape(layoutContextPath + "/masterdata/product") %>">
-                    상품조회
+                data-nav-prefix="<%= HtmlUtil.escape(layoutContextPath + "/masterdata/product") %>">
+                상품조회
                 </a>
 
+                <div class="nav-group-title">물류 업무</div>
                 <a href="<%= HtmlUtil.escape(layoutContextPath + "/purchase/orderList.jsp") %>"
-                    data-nav-prefix="<%= HtmlUtil.escape(layoutContextPath + "/purchase/order") %>">
-                    발주 관리
+                data-nav-prefix="<%= HtmlUtil.escape(layoutContextPath + "/purchase/order") %>">
+                발주 관리
                 </a>
-
-
                 <a href="<%= HtmlUtil.escape(layoutContextPath + "/inventory/receiptList.jsp") %>"
-                    data-nav-prefix="<%= HtmlUtil.escape(layoutContextPath + "/inventory/receipt") %>">
-                    입고관리
+                data-nav-prefix="<%= HtmlUtil.escape(layoutContextPath + "/inventory/receipt") %>">
+                입고관리
                 </a>
-
                 <a href="<%= HtmlUtil.escape(layoutContextPath + "/inventory/outboundForm.jsp") %>"
-                    data-nav-prefix="<%= HtmlUtil.escape(layoutContextPath + "/inventory/outbound") %>">
-                    출고관리
+                data-nav-prefix="<%= HtmlUtil.escape(layoutContextPath + "/inventory/outbound") %>">
+                출고관리
                 </a>
                 <a href="<%= HtmlUtil.escape(layoutContextPath + "/inventory/inventoryList.jsp") %>"
-    				data-nav-prefix="<%= HtmlUtil.escape(layoutContextPath + "/inventory/inventory") %>">
-    				재고관리
-				</a>
+                data-nav-prefix="<%= HtmlUtil.escape(layoutContextPath + "/inventory/inventory") %>">
+                재고관리
+                </a>
 
+                <div class="nav-group-title">이력 및 통계</div>
                 <a href="<%= HtmlUtil.escape(layoutContextPath + "/inventory/stockHistory.jsp") %>">
-                    물류 이력
+                물류 이력
                 </a>
-
                 <a href="<%= HtmlUtil.escape(layoutContextPath + "/inventory/statistics.jsp") %>">
-                    물류 통계
+                물류 통계
                 </a>
-
             <% } %>
 
-            <a href="<%= HtmlUtil.escape(layoutContextPath + "/user/inquiryList.jsp") %>">
+                <div class="nav-group-title">기타</div>
+                <a href="<%= HtmlUtil.escape(layoutContextPath + "/user/inquiryList.jsp") %>">
                 문의사항
-            </a>
-
-            <a href="<%= HtmlUtil.escape(layoutContextPath + "/user/myInfo.jsp") %>">
+                </a>
+                <a href="<%= HtmlUtil.escape(layoutContextPath + "/user/myInfo.jsp") %>">
                 내 정보
-            </a>
-
+                </a>
         </nav>
 
         <main id="content" tabindex="-1">
