@@ -84,9 +84,11 @@
 
 
 <%@ include file="/common/top.jsp" %>
+<div class="detail-container">
 <h2>문의사항 상세보기</h2>
 
-<table border="1">
+<section class="detail-section">
+<table class="detail-table" border="1">
     <tr>
         <th>문의번호</th>
         <td><%=ibean.getInquiry_id()%></td>
@@ -127,31 +129,27 @@
         <td style="white-space: pre-wrap;"><%=HtmlUtil.escape(ibean.getContent())%></td>
     </tr>
 </table>
-
-<br>
-
-<h2>답변</h2>
-
-<table border = "1">
+</section>
+<section class="detail-section">
+<h3>답변</h3>
+<table class="detail-table" border="1">
 	<tr>
-		<td>답변한 관리자 ID</td>
+		<th>답변한 관리자 ID</th>
 		<td><%=HtmlUtil.escape(ibean.getAnswered_by())%></td>
 	</tr>
 
 	<tr>
-		<td>답변 내용</td>
-		<td><%=HtmlUtil.escape(ibean.getAnswer())%></td>
+		<th>답변 내용</th>
+		<td style="white-space: pre-wrap;"><%=HtmlUtil.escape(ibean.getAnswer())%></td>
 	</tr>
 
 	<tr>
-		<td>답변한 시간</td>
+		<th>답변한 시간</th>
 		<td><%=AnswerTime %></td>
 	</tr>
 </table>
-
-<br>
-<br>
-
+</section>
+<div class="detail-footer">
 <input type="button" class="btn line" value="목록보기"
        onclick="location.href='inquiryList.jsp'">
        
@@ -160,6 +158,8 @@
            value="<%="ANSWERED".equals(ibean.getStatus()) ? "답변 수정하기" : "문의 답변하기"%>"
            onclick="location.href='inquiryAnswer.jsp?inquiry_id=<%= inquiry_id %>'">
 <% } %>
+</div>
+</div>
 <%@ include file="/common/bottom.jsp" %>
 <% } else { %>
 <script type="text/javascript">

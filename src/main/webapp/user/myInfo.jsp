@@ -99,9 +99,11 @@
     }
 %>
 <%@ include file="/common/top.jsp" %>
-<h2>사용자 상세정보</h2>
+<div class="detail-container">
+<h2>내 정보</h2>
 
-<table border="1" cellpadding="10" cellspacing="0">
+<section class="detail-section">
+<table class="detail-table" border="1">
 
     <tr>
         <th>아이디</th>
@@ -142,14 +144,13 @@
         <th>가입일</th>
         <td><%=DateUtil.dateTime(ub.getCreated_at())%></td>
     </tr>
-	    <tr>
-        <td colspan="2" style="text-align:center;">
+</table>
+<div class="detail-footer">
 			<input type="button" class="btn" value="정보 수정" onclick="location.href='myInfoUpdate.jsp'">
             <input type="button" class="btn line" value="홈으로"
                 onclick="location.href='../common/dashboard.jsp'">
 
-        </td>
-    </tr>
-</table>
-
+</div>
+</section>
+</div>
 <%@ include file="/common/bottom.jsp" %>

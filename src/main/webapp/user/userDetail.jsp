@@ -111,9 +111,11 @@
     }
 %>
 <%@ include file="/common/top.jsp" %>
+<div class="detail-container">
 <h2>사용자 상세정보</h2>
 
-<table border="1" cellpadding="10" cellspacing="0">
+<section class="detail-section">
+<table class="detail-table" border="1">
 
     <tr>
         <th>아이디</th>
@@ -156,9 +158,7 @@
     </tr>
 
 </table>
-
-<br>
-<div class="toolbar">
+<div class="detail-footer">
 
 	<form action="userForm.jsp" method="post">
 		<input type="hidden" name="user_id"
@@ -210,8 +210,8 @@
 	}
 	%>
 
-	<p>
-		<br><a href="userList.jsp">목록으로</a>
-	</p>
+	<a href="userList.jsp" class="btn line">목록으로</a>
+</div>
+</section>
 </div>
 <%@ include file="/common/bottom.jsp" %>
