@@ -257,6 +257,7 @@ public class ShipmentDAO {
 
 			String sql = "select s.shipment_id, s.carrier_id, s.tracking_number, s.shipment_status, "
 					+ "s.registered_by, s.created_at, s.shipped_at, s.delivered_at, "
+					+ "s.last_checked_at, s.api_status, s.cancelled_at, "
 					+ "po.po_id, po.order_quantity, po.order_status, "
 					+ "po.request_user_id, po.requested_at, "
 					+ "ud.name as request_user_name, "
@@ -297,6 +298,9 @@ public class ShipmentDAO {
 				bean.setCreated_at(rs.getTimestamp("created_at"));
 				bean.setShipped_at(rs.getTimestamp("shipped_at"));
 				bean.setDelivered_at(rs.getTimestamp("delivered_at"));
+				bean.setLast_checked_at(rs.getTimestamp("last_checked_at"));
+				bean.setApi_status(rs.getString("api_status"));
+				bean.setCancelled_at(rs.getTimestamp("cancelled_at"));
 
 				// 발주
 				bean.setPo_id(rs.getLong("po_id"));
