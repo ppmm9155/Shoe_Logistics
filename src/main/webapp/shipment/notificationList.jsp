@@ -1,4 +1,5 @@
 <%@page import="shipment.bean.NotificationBean"%>
+<%@page import="common.Paging"%>
 <%@page import="java.util.ArrayList"%>
 <%@page import="shipment.dao.NotificationDAO"%>
 <%@page import="user.bean.UserBean"%>
@@ -29,27 +30,19 @@
 
  	// 본인 알림 목록 조회
     NotificationDAO ndao = NotificationDAO.getInstance();
-    ArrayList<NotificationBean> lists = ndao.getNotificationList(loginUserId);
-
-    // 읽지 않은 알림 필터링
+    // 읽지 않은 알림 조건을 포함하여 전체 건수와 페이지 조회
     String filterRead = request.getParameter("is_read");
-
-    if(lists == null){
+    boolean unreadOnly = "N".equals(filterRead);
+    int notificationCount = ndao.getNotificationCount(loginUserId, unreadOnly);
+    Paging notificationPaging = new Paging(request.getParameter("pageNum"), notificationCount);
+    ArrayList<NotificationBean> lists = notificationCount < 0 ? null :
+        ndao.getNotificationList(loginUserId, unreadOnly,
+            notificationPaging.getStartRow(), notificationPaging.getEndRow());
+    boolean notificationQueryError = lists == null;
+    if(notificationQueryError){
         lists = new ArrayList<NotificationBean>();
-    }
-
-    if("N".equals(filterRead)){
-
-        ArrayList<NotificationBean> unreadLists = new ArrayList<>();
-
-        for(NotificationBean nb : lists){
-
-            if("N".equals(nb.getIs_read())){
-                unreadLists.add(nb);
-            }
-        }
-
-        lists = unreadLists;
+    }else{
+        request.setAttribute("paging", notificationPaging);
     }
 
     request.setAttribute("pageTitle", "알림 목록");
@@ -73,7 +66,7 @@
 
 </div>
 
-조회된 알림 <%=lists.size()%>개
+조회된 알림 <%=notificationQueryError ? 0 : notificationCount%>개
 
 <table border="1" width="900" align="center">
 	<tr>
@@ -87,7 +80,7 @@
 	</tr>
 	<% if(lists.size()==0){ %>
 	<tr>
-		<td colspan="7" align="center">등록된 알림이 없습니다.</td>
+		<td colspan="7" align="center"><%=notificationQueryError ? "알림 조회 중 오류가 발생했습니다." : "등록된 알림이 없습니다."%></td>
 	</tr>
 	<% }else{
 		for(NotificationBean nb : lists){	%>
@@ -113,4 +106,5 @@
 	}	%>
 	
 </table>
+<jsp:include page="/common/paging.jsp" />
 <%@ include file="/common/bottom.jsp" %>
