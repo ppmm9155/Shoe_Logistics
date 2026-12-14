@@ -1,6 +1,9 @@
 <%@ page import="java.util.ArrayList" %>
 <%@ page import="java.net.URLEncoder" %>
 <%@ page import="common.AuthCheck" %>
+<%@ page import="common.RoleUtil" %>
+<%@ page import="common.Paging" %>
+<%@ page import="java.text.SimpleDateFormat" %>
 <%@ page import="common.HtmlUtil" %>
 <%@ page import="user.bean.UserBean" %>
 <%@ page import="user.dao.UserDAO" %>
@@ -30,11 +33,21 @@
     if(status == null) status = "";
     
     UserDAO dao = UserDAO.getInstance();
-    ArrayList<UserBean> lists = dao.searchUser(keyword, permission, status);
+    int userCount = dao.getUserCount(keyword, permission, status);
+    Paging userPaging = new Paging(request.getParameter("pageNum"), userCount);
+    ArrayList<UserBean> lists = userCount < 0 ? null :
+        dao.searchUser(keyword, permission, status, userPaging.getStartRow(), userPaging.getEndRow());
+    boolean userQueryError = lists == null;
+    if(userQueryError){
+        lists = new ArrayList<UserBean>();
+    }else{
+        request.setAttribute("paging", userPaging);
+    }
+    SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
 %>
 <%@ include file="/common/top.jsp" %>
 <h2>사용자 목록</h2>
-<form method="post" action="userList.jsp" class="toolbar">
+<form method="get" action="userList.jsp" class="toolbar">
 	<input type="text" name="keyword" placeholder="아이디 / 이름 검색" value="<%= HtmlUtil.escape(keyword) %>" style="width:260px;">
 	<select name="permission">
 		<option value="" <%= "".equals(permission) ? "selected" : "" %>>전체 권한</option>
@@ -51,7 +64,7 @@
  	<a href="userList.jsp" class="btn line">초기화</a>
 	<a href="userForm.jsp" class="btn" style="margin-left: auto;">+ 사용자 등록</a></form>
 <br>
-조회된 사용자 <%= lists.size() %>명
+조회된 사용자 <%= userQueryError ? 0 : userCount %>명
 
 <table border="1" width="900" align="center">
     <tr>
@@ -63,7 +76,7 @@
     </tr>
     <% if (lists.size() == 0) { %>
     <tr>
-        <td colspan="5" align="center">조회된 사용자가 없습니다.</td>
+        <td colspan="5" align="center"><%=userQueryError ? "사용자 목록 조회 중 오류가 발생했습니다." : "조회된 사용자가 없습니다."%></td>
     </tr>
     <% } else {
         for (UserBean ub : lists) { %>
@@ -73,19 +86,16 @@
                     + URLEncoder.encode(ub.getUser_id(), "UTF-8")) %>"><%= HtmlUtil.escape(ub.getUser_id()) %></a>
         </td>
         <td>
-            <% if (ub.getPermission() == 1) { %>
-                관리자
-            <% } else if (ub.getPermission() == 2) { %>
-                공급업체
-            <% } else if (ub.getPermission() == 3) { %>
-                창고 관리자
-            <% } %>
+            <span class="role-label <%=RoleUtil.roleClass(ub.getPermission())%>"><%=RoleUtil.roleName(ub.getPermission())%></span>
         </td>
-        <td><%= HtmlUtil.escape(ub.getStatus()) %></td>
-        <td><%= ub.getCreated_at() %></td>
-        <td><%= ub.getLast_login_at() %></td>
+        <td>
+            <span class="badge <%="Y".equals(ub.getStatus()) ? "ok" : "no"%>"><%="Y".equals(ub.getStatus()) ? "활성" : "비활성"%></span>
+        </td>
+        <td><%=ub.getCreated_at() == null ? "-" : sdf.format(ub.getCreated_at())%></td>
+        <td><%=ub.getLast_login_at() == null ? "로그인 기록 없음" : sdf.format(ub.getLast_login_at())%></td>
     </tr>
     <%  }
     } %>
 </table>
+<jsp:include page="/common/paging.jsp" />
 <%@ include file="/common/bottom.jsp" %>

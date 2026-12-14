@@ -1,4 +1,6 @@
+<%@ page import="common.SupplierUtil" %>
 <%@ page import="common.HtmlUtil" %>
+<%@ page import="common.Paging" %>
 <%@ page import="java.text.SimpleDateFormat" %>
 <%@ page import="masterdata.bean.SupplierBean" %>
 <%@ page import="java.util.ArrayList" %>
@@ -42,6 +44,7 @@
         msg = "관리자만 이용할 수 있습니다.";
         url = "../common/dashboard.jsp";
     }
+
     // 계약 만료 업체 자동 종료 처리
     if (msg == null) {
         int syncCnt = SupplierDAO.getInstance()
@@ -55,18 +58,42 @@
 
     if (msg == null) {
 
-        // 공급업체 검색
         SupplierDAO dao = SupplierDAO.getInstance();
 
-        ArrayList<SupplierBean> lists =
-            dao.searchSupplier(keyword, contractStatus);
+        // 공급업체 검색 결과 전체 건수
+        int count = dao.getSupplierCount(keyword, contractStatus);
+
+        // 공통 페이징
+        Paging supplierPaging = new Paging(
+            request.getParameter("pageNum"), count
+        );
+
+        // 공급업체 페이지별 조회
+        ArrayList<SupplierBean> lists = count < 0 ? null :
+            dao.getSupplierList(
+                keyword,
+                contractStatus,
+                supplierPaging.getStartRow(),
+                supplierPaging.getEndRow()
+            );
+
+        // 조회 결과 확인
+        boolean queryError = lists == null;
+
+        if(queryError){
+            lists = new ArrayList<SupplierBean>();
+        }else{
+            request.setAttribute("paging", supplierPaging);
+        }
 
         SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd");
+
+        request.setAttribute("pageTitle", "공급업체 목록");
 %>
 
 <%@ include file="/common/top.jsp" %>
 
-<h2 align="center">공급업체 목록</h2>
+<h2>공급업체 목록</h2>
 
 <!-- 공급업체 검색 -->
 <form method="get" action="supplierList.jsp" class="toolbar">
@@ -108,11 +135,9 @@
 
 <br>
 
-<h5 align="center">
-    조회된 공급업체 : <%= lists.size() %>개
-</h5>
+조회된 공급업체 <%=queryError ? 0 : count%>개
 
-<table border="1" align="center" width="90%">
+<table>
 
     <tr>
         <th>공급업체 번호</th>
@@ -129,7 +154,9 @@
 
         <tr>
             <td colspan="8" align="center">
-                조회된 공급업체가 없습니다.
+                <%=queryError
+                    ? "공급업체 조회 중 오류가 발생했습니다."
+                    : "조회된 공급업체가 없습니다."%>
             </td>
         </tr>
 
@@ -137,7 +164,7 @@
 
         for (SupplierBean sb : lists) { %>
 
-        <tr align="center">
+        <tr>
 
             <td>
                 <%= sb.getSupply_id() %>
@@ -145,7 +172,7 @@
 
             <td>
                 <a href="supplierDetail.jsp?supply_id=<%= sb.getSupply_id() %>">
-                    <%= HtmlUtil.escape(sb.getSupply_name()) %>
+                    <span class="supplier-label <%=SupplierUtil.colorClass(sb.getSupply_id())%>"><%=HtmlUtil.escape(SupplierUtil.label(sb.getSupply_name(), sb.getSupply_id()))%></span>
                 </a>
             </td>
 
@@ -175,23 +202,40 @@
             </td>
 
             <td>
+
                 <% if ("ACTIVE".equals(sb.getStatus())) { %>
-                    계약 중
+
+                    <span class="badge ok">계약 중</span>
+
                 <% } else if ("TERMINATED".equals(sb.getStatus())) { %>
-                    계약 종료
+
+                    <span class="badge no">계약 종료</span>
+
                 <% } else { %>
-                    미등록
+
+                    <span class="badge">미등록</span>
+
                 <% } %>
+
             </td>
 
         </tr>
+
     <%  }
     } %>
+
 </table>
+
+<!-- 공통 페이징 -->
+<jsp:include page="/common/paging.jsp" />
+
 <%@ include file="/common/bottom.jsp" %>
+
 <% } else { %>
+
 <script type="text/javascript">
     alert("<%= msg %>");
     location.href = "<%= url %>";
 </script>
+
 <% } %>

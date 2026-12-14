@@ -1,3 +1,4 @@
+<%@ page import="common.SupplierUtil" %>
 <%@page import="common.HtmlUtil"%>
 <%@page import="java.text.SimpleDateFormat"%>
 <%@page import="masterdata.bean.SupplierBean"%>
@@ -74,7 +75,7 @@
         </tr>
         <tr>
             <th>공급업체명</th>
-            <td><%=HtmlUtil.escape(sb.getSupply_name())%></td>
+            <td><span class="supplier-label <%=SupplierUtil.colorClass(sb.getSupply_id())%>"><%=HtmlUtil.escape(SupplierUtil.label(sb.getSupply_name(), sb.getSupply_id()))%></span></td>
         </tr>
         <tr>
             <th>주소</th>

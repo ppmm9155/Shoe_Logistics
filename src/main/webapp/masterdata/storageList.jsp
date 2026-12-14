@@ -1,3 +1,4 @@
+<%@ page import="common.StorageUtil" %>
 <%@ page import="common.AuthCheck" %>
 <%@ page import="common.HtmlUtil" %>
 <%@ page import="masterdata.bean.StorageBean" %>
@@ -113,7 +114,7 @@
 
             <td>
                 <a href="storageDetail.jsp?storage_id=<%= bean.getStorage_id() %>">
-                    <%= HtmlUtil.escape(bean.getStorage_name()) %>
+                    <span class="storage-label <%=StorageUtil.colorClass(bean.getStorage_id())%>"><%=HtmlUtil.escape(StorageUtil.label(bean.getStorage_name(), bean.getStorage_id()))%></span>
                 </a>
             </td>
 

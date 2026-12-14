@@ -1401,4 +1401,60 @@ public class StockIODAO {
 		return list;
 	} // getDailyIoStats
 
+	// 창고별 기간 내 입출고 수량 집계
+	public ArrayList<HashMap<String, Object>> getStorageIoStats(long storageId, String startDate, String endDate) {
+		Connection conn = null;
+		PreparedStatement pstmt = null;
+		ResultSet rs = null;
+		ArrayList<HashMap<String, Object>> list = new ArrayList<HashMap<String, Object>>();
+
+		String sql = "select s.storage_id, s.storage_name, "
+				+ "NVL(sum(case when io.io_type = 'IN' then io.quantity else 0 end), 0) as in_qty, "
+				+ "NVL(sum(case when io.io_type = 'OUT' then io.quantity else 0 end), 0) as out_qty "
+				+ "from storage s left join stock_io io on s.storage_id = io.storage_id "
+				+ "and io.created_at >= TO_DATE(?, 'YYYY-MM-DD') "
+				+ "and io.created_at < TO_DATE(?, 'YYYY-MM-DD') + 1 ";
+		if(storageId > 0){
+			sql += "where s.storage_id = ? ";
+		}
+		sql += "group by s.storage_id, s.storage_name order by s.storage_id";
+
+		try{
+			conn = DBConnection.getInstance().getConnection();
+			pstmt = conn.prepareStatement(sql);
+			pstmt.setString(1, startDate);
+			pstmt.setString(2, endDate);
+			if(storageId > 0){
+				pstmt.setLong(3, storageId);
+			}
+			rs = pstmt.executeQuery();
+			while(rs.next()){
+				HashMap<String, Object> row = new HashMap<String, Object>();
+				row.put("storage_id", rs.getLong("storage_id"));
+				row.put("storage_name", rs.getString("storage_name"));
+				row.put("in_qty", rs.getLong("in_qty"));
+				row.put("out_qty", rs.getLong("out_qty"));
+				list.add(row);
+			}
+		}catch(SQLException e){
+			e.printStackTrace();
+			return null;
+		}finally{
+			try {
+				if(rs != null) {
+					rs.close();
+				}
+				if(pstmt != null) {
+					pstmt.close();
+				}
+				if(conn != null) {
+					conn.close();
+				}
+			}catch(SQLException e) {
+				e.printStackTrace();
+			}
+		}
+		return list;
+	}//getStorageIoStats
+
 }

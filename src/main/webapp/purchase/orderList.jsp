@@ -1,3 +1,5 @@
+<%@ page import="common.SupplierUtil" %>
+<%@ page import="common.StorageUtil" %>
 <%@ page language="java" contentType="text/html; charset=UTF-8"
     pageEncoding="UTF-8"%>
 <%@ page import="java.util.ArrayList" %>
@@ -237,7 +239,7 @@ if (msg == null) {
 <% if (permission == 1 && filterSupplier != null) { %>
 
     <h2>
-        <%= HtmlUtil.escape(filterSupplier.getSupply_name()) %>
+        <span class="supplier-label <%=SupplierUtil.colorClass(filterSupplier.getSupply_id())%>"><%=HtmlUtil.escape(SupplierUtil.label(filterSupplier.getSupply_name(), filterSupplier.getSupply_id()))%></span>
         거래 이력
     </h2>
 
@@ -457,12 +459,12 @@ if (msg == null) {
             String supplierName =
                 supplier != null
                     ? supplier.getSupply_name()
-                    : "업체#" + order.getSupply_id();
+                    : "공급업체";
 
             String storageName =
                 storage != null
                     ? storage.getStorage_name()
-                    : "창고#" + order.getStorage_id();
+                    : "창고";
 
             String requestedAt =
                 order.getRequested_at() != null
@@ -508,11 +510,11 @@ if (msg == null) {
             </td>
 
             <td>
-                <%=HtmlUtil.escape(supplierName)%>
+                <span class="supplier-label <%=SupplierUtil.colorClass(order.getSupply_id())%>"><%=HtmlUtil.escape(SupplierUtil.label(supplierName, order.getSupply_id()))%></span>
             </td>
 
             <td>
-                <%=HtmlUtil.escape(storageName)%>
+                <span class="storage-label <%=StorageUtil.colorClass(order.getStorage_id())%>"><%=HtmlUtil.escape(StorageUtil.label(storageName, order.getStorage_id()))%></span>
             </td>
 
             <td>

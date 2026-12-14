@@ -3,6 +3,9 @@
 <%@ page import="java.time.LocalDate" %>
 <%@ page import="common.AuthCheck" %>
 <%@ page import="common.HtmlUtil" %>
+<%@ page import="common.StorageUtil" %>
+<%@ page import="masterdata.bean.StorageBean" %>
+<%@ page import="masterdata.dao.StorageDAO" %>
 <%@ page import="inventory.dao.StockIODAO" %>
 <%@ page import="user.dao.StorageManagerDAO" %>
 <%@ page import="user.bean.StorageManagerBean" %>
@@ -32,6 +35,8 @@
     // 2. 권한별 조회 대상 창고(storageId) 결정
     long storageId = 0L;
     String scopeLabel = "전체 창고";
+    StorageDAO storageDao = StorageDAO.getInstance();
+    ArrayList<StorageBean> storageList = new ArrayList<StorageBean>();
 
     if (isStorageManager) {
         StorageManagerBean smb = StorageManagerDAO.getInstance().getStorageManager(userId);
@@ -45,17 +50,38 @@
             return;
         }
         storageId = smb.getStorage_id();
-        scopeLabel = "담당 창고 (창고번호: " + storageId + ")";
+        StorageBean assignedStorage = storageDao.getStorage(storageId);
+        scopeLabel = StorageUtil.label(assignedStorage == null ? "담당 창고" : assignedStorage.getStorage_name(), storageId);
     } else if (isAdmin) {
         String storageParam = request.getParameter("storageId");
         if (storageParam != null && !storageParam.trim().isEmpty()) {
             try {
                 storageId = Long.parseLong(storageParam.trim());
+                if(storageId < 0 || storageId > 9999999999L){
+                    throw new NumberFormatException();
+                }
             } catch (NumberFormatException e) {
-                storageId = 0L;
+                response.sendError(400, "창고 번호를 확인해 주세요.");
+                return;
             }
         }
-        scopeLabel = (storageId > 0) ? ("선택 창고 (창고번호: " + storageId + ")") : "전체 창고";
+
+        // 운영중지 창고도 과거 물류 이력 조회 가능
+        storageList = storageDao.searchStorage("", "");
+        if(storageId > 0){
+            StorageBean selectedStorage = null;
+            for(StorageBean sb : storageList){
+                if(sb.getStorage_id() == storageId){
+                    selectedStorage = sb;
+                    break;
+                }
+            }
+            if(selectedStorage == null){
+                response.sendError(400, "선택한 창고를 확인해 주세요.");
+                return;
+            }
+            scopeLabel = StorageUtil.label(selectedStorage.getStorage_name(), storageId);
+        }
     }
 
     // 3. 조회 기간 설정 (기본값: 오늘 기준 최근 30일)
@@ -72,11 +98,59 @@
         endDate = defaultEnd;
     }
 
+    // 최근 7일, 30일, 90일 빠른 조회
+    String period = request.getParameter("period");
+    if("7".equals(period) || "30".equals(period) || "90".equals(period)){
+        startDate = today.minusDays(Integer.parseInt(period) - 1).toString();
+        endDate = defaultEnd;
+    }
+
+    // 날짜 형식 및 조회 범위 검사
+    try{
+        if(!startDate.matches("[0-9]{4}-[0-9]{2}-[0-9]{2}")
+                || !endDate.matches("[0-9]{4}-[0-9]{2}-[0-9]{2}")
+                || LocalDate.parse(startDate).isAfter(LocalDate.parse(endDate))
+                || LocalDate.parse(startDate).getYear() < 1
+                || LocalDate.parse(endDate).getYear() < 1){
+            throw new IllegalArgumentException();
+        }
+    }catch(RuntimeException e){
+        response.sendError(400, "조회 기간을 확인해 주세요.");
+        return;
+    }
+
+    // 선택된 기간에 맞는 빠른 조회 버튼 표시
+    int selectedPeriod = 0;
+    if(defaultEnd.equals(endDate)){
+        for(int days : new int[]{7, 30, 90}){
+            if(today.minusDays(days - 1).toString().equals(startDate)){
+                selectedPeriod = days;
+            }
+        }
+    }
+
     // 4. StockIODAO 통계 메서드 3종 호출
     StockIODAO stockDao = StockIODAO.getInstance();
     Map<String, Long> summary = stockDao.getStatSummary(storageId, startDate, endDate);
     ArrayList productStats = stockDao.getProductIoStats(storageId, startDate, endDate);
     ArrayList dailyStats = stockDao.getDailyIoStats(storageId, startDate, endDate);
+    ArrayList<HashMap<String, Object>> storageStats = isAdmin ? stockDao.getStorageIoStats(storageId, startDate, endDate) : null;
+
+    // 출고 실적이 있는 SKU를 출고 수량 내림차순으로 정렬
+    ArrayList<HashMap> topProducts = new ArrayList<HashMap>();
+    for(Object item : productStats){
+        HashMap row = (HashMap)item;
+        if(((Long)row.get("out_qty")) > 0){
+            topProducts.add(row);
+        }
+    }
+    Collections.sort(topProducts, (a, b) -> {
+        int result = Long.compare((Long)b.get("out_qty"), (Long)a.get("out_qty"));
+        if(result == 0){
+            return Long.compare((Long)a.get("product_id"), (Long)b.get("product_id"));
+        }
+        return result;
+    });
 
     // Chart.js용 배열 문자열 생성 (차트는 날짜 오름차순으로 표시)
     StringBuilder chartLabels = new StringBuilder("[");
@@ -106,8 +180,9 @@
 <style>
     .stat-sub-info { color: #555; font-size: 14px; margin-bottom: 16px; }
     .stat-filter-box { background: #f8f9fa; border: 1px solid #ddd; padding: 14px; border-radius: 6px; margin-bottom: 20px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+    .stat-period-buttons { display: flex; flex-wrap: wrap; gap: 8px; width: 100%; }
     .stat-filter-box label { font-weight: bold; }
-    .stat-filter-box input { padding: 6px 10px; }
+    .stat-filter-box input, .stat-filter-box select { padding: 6px 10px; }
     .stat-summary-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 24px; }
     .stat-card { border: 1px solid #ddd; border-radius: 8px; padding: 16px; background: #fff; }
     .stat-card-title { font-size: 13px; color: #666; margin-bottom: 8px; }
@@ -132,12 +207,18 @@
 
 <h2>입출고 및 재고 통계</h2>
 <div class="stat-sub-info">
-    조회 범위: <strong><%= HtmlUtil.escape(scopeLabel) %></strong> |
+    조회 범위: <strong class="<%=storageId > 0 ? "storage-label " + StorageUtil.colorClass(storageId) : ""%>"><%= HtmlUtil.escape(scopeLabel) %></strong> |
     조회 기간: <strong><%= HtmlUtil.escape(startDate) %> ~ <%= HtmlUtil.escape(endDate) %></strong>
 </div>
 
 <!-- 검색 조건 폼 -->
 <form method="get" action="statistics.jsp" class="stat-filter-box">
+    <div class="stat-period-buttons">
+        <% for(int days : new int[]{7, 30, 90}){ %>
+            <button type="submit" name="period" value="<%=days%>" formnovalidate
+                class="<%=selectedPeriod == days ? "btn" : "btn line"%>">최근 <%=days%>일</button>
+        <% } %>
+    </div>
     <div>
         <label for="startDate">시작일</label>
         <input type="date" id="startDate" name="startDate" value="<%= HtmlUtil.escape(startDate) %>" required>
@@ -150,8 +231,15 @@
 
     <% if (isAdmin) { %>
         <div>
-            <label for="storageId">창고 번호 (0=전체)</label>
-            <input type="number" id="storageId" name="storageId" value="<%= storageId %>" min="0" style="width: 90px;">
+            <label for="storageId">창고 선택</label>
+            <select id="storageId" name="storageId">
+                <option value="0" <%=storageId == 0 ? "selected" : ""%>>전체 창고</option>
+                <% for(StorageBean sb : storageList){ %>
+                    <option value="<%=sb.getStorage_id()%>" <%=storageId == sb.getStorage_id() ? "selected" : ""%>>
+                        <%=HtmlUtil.escape(StorageUtil.label(sb.getStorage_name(), sb.getStorage_id()))%><%="N".equals(sb.getStatus()) ? " (운영중지)" : ""%>
+                    </option>
+                <% } %>
+            </select>
         </div>
     <% } %>
 
@@ -194,6 +282,101 @@
             <canvas id="dailyIoChart"></canvas>
         <% } %>
     </div>
+</div>
+
+<!-- 창고별 입출고량 비교 (관리자 전용) -->
+<% if(isAdmin){ %>
+<div class="stat-section">
+    <h3>창고별 입출고량 비교</h3>
+    <div class="stat-chart-wrap">
+        <% if(storageStats == null){ %>
+            <p>창고별 통계 조회 중 오류가 발생했습니다.</p>
+        <% }else if(storageStats.isEmpty()){ %>
+            <p>조회된 창고가 없습니다.</p>
+        <% }else{ %>
+            <canvas id="storageIoChart"></canvas>
+        <% } %>
+    </div>
+    <% if(storageStats != null && !storageStats.isEmpty()){ %>
+        <div id="storageIoData" hidden>
+            <% for(HashMap<String, Object> row : storageStats){ 
+                long statStorageId = (Long)row.get("storage_id");
+            %>
+                <span class="<%=StorageUtil.colorClass(statStorageId)%>"
+                      data-label="<%=HtmlUtil.escape(StorageUtil.label((String)row.get("storage_name"), statStorageId))%>"
+                      data-in="<%=row.get("in_qty")%>" data-out="<%=row.get("out_qty")%>"></span>
+            <% } %>
+        </div>
+        <script>
+            var storageRows = Array.from(document.querySelectorAll("#storageIoData span"));
+            new Chart(document.getElementById("storageIoChart"), {
+                type: "bar",
+                data: {
+                    labels: storageRows.map(function(row){ return row.dataset.label; }),
+                    datasets: [
+                        { label: "입고 수량", data: storageRows.map(function(row){ return Number(row.dataset.in); }), backgroundColor: "rgba(25, 113, 194, 0.7)" },
+                        { label: "출고 수량", data: storageRows.map(function(row){ return Number(row.dataset.out); }), backgroundColor: "rgba(232, 89, 12, 0.7)" }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: { beginAtZero: true },
+                        x: {
+                            ticks: {
+                                color: function(context){
+                                    var row = storageRows[context.tick ? context.tick.value : context.index];
+                                    return row ? getComputedStyle(row).color : "#555";
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        </script>
+    <% } %>
+</div>
+<% } %>
+
+<!-- 상품별 출고량 TOP 5 -->
+<div class="stat-section">
+    <h3>상품별 출고량 TOP 5</h3>
+    <div class="stat-chart-wrap">
+        <% if(topProducts.isEmpty()){ %>
+            <p style="text-align:center; color:#777; padding-top:110px;">선택한 기간 내 출고 내역이 없습니다.</p>
+        <% }else{ %>
+            <canvas id="topProductChart"></canvas>
+        <% } %>
+    </div>
+    <% if(!topProducts.isEmpty()){ %>
+        <div id="topProductData" hidden>
+            <% for(int i = 0; i < Math.min(5, topProducts.size()); i++){
+                HashMap row = topProducts.get(i);
+                String productLabel = row.get("product_name") + " (" + row.get("sku_code") + ")";
+            %>
+                <span data-label="<%=HtmlUtil.escape(productLabel)%>" data-out="<%=row.get("out_qty")%>"></span>
+            <% } %>
+        </div>
+        <script>
+            var productRows = Array.from(document.querySelectorAll("#topProductData span"));
+            new Chart(document.getElementById("topProductChart"), {
+                type: "bar",
+                data: {
+                    labels: productRows.map(function(row){ return row.dataset.label; }),
+                    datasets: [
+                        { label: "출고 수량", data: productRows.map(function(row){ return Number(row.dataset.out); }), backgroundColor: "rgba(232, 89, 12, 0.7)" }
+                    ]
+                },
+                options: {
+                    indexAxis: "y",
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: { x: { beginAtZero: true } }
+                }
+            });
+        </script>
+    <% } %>
 </div>
 
 <!-- 3. 일자별 입출고 상세 표 -->

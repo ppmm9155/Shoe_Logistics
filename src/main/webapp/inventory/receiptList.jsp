@@ -1,3 +1,4 @@
+<%@ page import="common.StorageUtil" %>
 <%@page import="java.util.ArrayList"%>
 <%@page import="user.bean.StorageManagerBean"%>
 <%@page import="user.dao.StorageManagerDAO"%>
@@ -147,7 +148,7 @@
 
         <td><%=HtmlUtil.escape(rb.getProduct_name())%></td>
 
-        <td><%=HtmlUtil.escape(rb.getStorage_name())%></td>
+        <td><span class="storage-label <%=StorageUtil.colorClass(rb.getStorage_id())%>"><%=HtmlUtil.escape(StorageUtil.label(rb.getStorage_name(), rb.getStorage_id()))%></span></td>
 
         <td><%=rb.getOrder_quantity()%></td>
 

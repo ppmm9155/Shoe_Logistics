@@ -1,3 +1,7 @@
+<%@ page import="common.RoleUtil" %>
+<%@ page import="common.Paging" %>
+<%@ page import="common.SupplierUtil" %>
+<%@ page import="common.StorageUtil" %>
 <%@ page import="java.util.ArrayList" %>
 <%@ page import="common.AuthCheck" %>
 <%@ page import="common.HtmlUtil" %>
@@ -51,7 +55,18 @@
     StorageDAO stdao = StorageDAO.getInstance();
 
     // 사용자 검색
-    ArrayList<UserBean> lists = udao.searchUser(keyword, permission, status);
+    int count = udao.getUserCount(keyword, permission, status);
+    Paging rolePaging = new Paging(request.getParameter("pageNum"), count);
+    ArrayList<UserBean> lists = count < 0 ? null :
+        udao.searchUser(keyword, permission, status,
+            rolePaging.getStartRow(), rolePaging.getEndRow());
+
+    boolean queryError = lists == null;
+    if(queryError){
+        lists = new ArrayList<UserBean>();
+    }else{
+        request.setAttribute("paging", rolePaging);
+    }
 
     request.setAttribute("pageTitle", "권한 및 소속 관리");
 %>
@@ -85,9 +100,9 @@
 
 <br>
 
-조회된 사용자 <%=lists.size()%>명
+조회된 사용자 <%=queryError ? 0 : count%>명
 
-<table border="1" width="900" align="center">
+<table>
     <tr>
         <th>아이디</th>
         <th>이름</th>
@@ -100,7 +115,7 @@
     <% if(lists.size() == 0){ %>
     <tr>
         <td colspan="6" align="center">
-            조회된 사용자가 없습니다.
+            <%=queryError ? "사용자 목록 조회 중 오류가 발생했습니다." : "조회된 사용자가 없습니다."%>
         </td>
     </tr>
 
@@ -109,9 +124,9 @@
 
         for(UserBean ub : lists){
             String userName = "미등록";
-            String permissionName = "";
             String affiliation = "-";
-            String statusName = "정상";
+            long affiliationStorageId = 0;
+            long affiliationSupplyId = 0;
 
             // 사용자 이름 조회
             UserDetailBean udb = uddao.getUserDetail(ub.getUser_id());
@@ -120,13 +135,8 @@
                 userName = udb.getName();
             }
 
-            // 관리자
-            if(ub.getPermission() == 1){
-                permissionName = "관리자";
-
             // 공급업체
-            }else if(ub.getPermission() == 2){
-                permissionName = "공급업체";
+            if(ub.getPermission() == 2){
                 affiliation = "미등록";
 
                 SupplyManagerBean smb = smdao.getSupplyManager(ub.getUser_id());
@@ -134,13 +144,13 @@
                     SupplierBean sb = sdao.getSupplier(smb.getSupply_id());
 
                     if(sb != null){
-                        affiliation = sb.getSupply_name();
+                        affiliation = SupplierUtil.label(sb.getSupply_name(), sb.getSupply_id());
+                        affiliationSupplyId = sb.getSupply_id();
                     }
                 }
 
             // 창고 관리자
             }else if(ub.getPermission() == 3){
-                permissionName = "창고 관리자";
                 affiliation = "미등록";
 
                 StorageManagerBean stmb = stmdao.getStorageManager(ub.getUser_id());
@@ -149,22 +159,19 @@
                     StorageBean sb = stdao.getStorage(stmb.getStorage_id());
 
                     if(sb != null){
-                        affiliation = sb.getStorage_name();
+                        affiliation = StorageUtil.label(sb.getStorage_name(), sb.getStorage_id());
+                        affiliationStorageId = sb.getStorage_id();
                     }
                 }
-            }
-            // 계정 상태
-            if("N".equals(ub.getStatus())){
-                statusName = "비활성";
             }
     %>
 
     <tr>
         <td><%=HtmlUtil.escape(ub.getUser_id())%></td>
         <td><%=HtmlUtil.escape(userName)%></td>
-        <td><%=permissionName%></td>
-        <td><%=HtmlUtil.escape(affiliation)%></td>
-        <td><%=statusName%></td>
+        <td><span class="role-label <%=RoleUtil.roleClass(ub.getPermission())%>"><%=RoleUtil.roleName(ub.getPermission())%></span></td>
+        <td><span class="<%=affiliationStorageId > 0 ? "storage-label " + StorageUtil.colorClass(affiliationStorageId) : (affiliationSupplyId > 0 ? "supplier-label " + SupplierUtil.colorClass(affiliationSupplyId) : "")%>"><%=HtmlUtil.escape(affiliation)%></span></td>
+        <td><span class="badge <%="Y".equals(ub.getStatus()) ? "ok" : "no"%>"><%="Y".equals(ub.getStatus()) ? "활성" : "비활성"%></span></td>
         <td align="center">
             <% if(loginUserId.equals(ub.getUser_id())){ %>
                 본인 계정
@@ -185,5 +192,7 @@
     %>
 
 </table>
+
+<jsp:include page="/common/paging.jsp" />
 
 <%@ include file="/common/bottom.jsp" %>

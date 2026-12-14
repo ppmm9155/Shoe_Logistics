@@ -9,6 +9,8 @@ public class ShipmentDetailBean {
 	private Timestamp created_at, shipped_at, delivered_at;
 
 	private long po_id;
+	private long storage_id;
+	private long supply_id;
 	private int order_quantity;
 	private String order_status, request_user_id, request_user_name;
 	private Timestamp requested_at;
@@ -138,11 +140,23 @@ public class ShipmentDetailBean {
 	public void setShoe_size(double shoe_size) {
 		this.shoe_size = shoe_size;
 	}
+	public long getSupply_id() {
+		return supply_id;
+	}
+	public void setSupply_id(long supply_id) {
+		this.supply_id = supply_id;
+	}
 	public String getSupply_name() {
 		return supply_name;
 	}
 	public void setSupply_name(String supply_name) {
 		this.supply_name = supply_name;
+	}
+	public long getStorage_id() {
+		return storage_id;
+	}
+	public void setStorage_id(long storage_id) {
+		this.storage_id = storage_id;
 	}
 	public String getStorage_name() {
 		return storage_name;

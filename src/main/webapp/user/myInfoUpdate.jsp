@@ -1,3 +1,5 @@
+<%@ page import="common.SupplierUtil" %>
+<%@ page import="common.StorageUtil" %>
 <%@page import="common.HtmlUtil"%>
 <%@page import="user.bean.UserBean"%>
 <%@page import="user.bean.UserDetailBean"%>
@@ -60,6 +62,8 @@
 
     String statusName = "정상";
     String affiliationName = "-";
+    long affiliationStorageId = 0;
+    long affiliationSupplyId = 0;
 
     // 공급업체 소속 조회
     if(ub.getPermission() == 2){
@@ -75,7 +79,8 @@
             SupplierBean sb = sdao.getSupplier(smb.getSupply_id());
 
             if(sb != null){
-                affiliationName = sb.getSupply_name();
+                affiliationName = SupplierUtil.label(sb.getSupply_name(), sb.getSupply_id());
+                affiliationSupplyId = sb.getSupply_id();
             }
         }
 
@@ -93,7 +98,8 @@
             StorageBean sb = sdao.getStorage(stmb.getStorage_id());
 
             if(sb != null){
-                affiliationName = sb.getStorage_name();
+                affiliationName = StorageUtil.label(sb.getStorage_name(), sb.getStorage_id());
+                affiliationStorageId = sb.getStorage_id();
             }
         }
     }
@@ -147,7 +153,7 @@
     <tr>
         <th>소속</th>
         <td>
-           <%=HtmlUtil.escape(affiliationName)%>
+           <span class="<%=affiliationStorageId > 0 ? "storage-label " + StorageUtil.colorClass(affiliationStorageId) : (affiliationSupplyId > 0 ? "supplier-label " + SupplierUtil.colorClass(affiliationSupplyId) : "")%>"><%=HtmlUtil.escape(affiliationName)%></span>
         </td>
     </tr>
 

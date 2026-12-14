@@ -167,3 +167,30 @@ input[type="submit"], input[type="button"], input[type="reset"] { cursor: pointe
     border-color: #e0e3e8;
     cursor: default;
 }
+
+/* ===== 권한별 표시 ===== */
+.role-label { display: inline-block; padding: 3px 8px; border-radius: 4px; font-size: 12px; font-weight: bold; }
+.role-admin { background: #eee5fa; color: #7040a0; }
+.role-supplier { background: #e2f3e8; color: #26734a; }
+.role-storage { background: #e6eefa; color: #2f5d9f; }
+.role-unknown { background: #eef0f3; color: #555; }
+
+/* ===== 창고별 식별 ===== */
+.storage-label { display: inline-block; padding: 3px 8px; border-radius: 4px; font-weight: bold; font-size: 12px; }
+.storage-color-1 { background: #e6eefa; color: #2f5d9f; }
+.storage-color-2 { background: #e2f3e8; color: #26734a; }
+.storage-color-3 { background: #eee5fa; color: #7040a0; }
+.storage-color-4 { background: #fff0dc; color: #935d12; }
+.storage-color-5 { background: #dff2f1; color: #176c70; }
+.storage-color-6 { background: #f5e5ee; color: #97466d; }
+.storage-unknown { background: #eef0f3; color: #555; }
+
+/* ===== 공급업체별 식별 ===== */
+.supplier-label { display: inline-block; padding: 3px 8px; border-radius: 4px; font-weight: bold; font-size: 12px; }
+.supplier-color-1 { background: #fff0dc; color: #935d12; }
+.supplier-color-2 { background: #dff2f1; color: #176c70; }
+.supplier-color-3 { background: #f5e5ee; color: #97466d; }
+.supplier-color-4 { background: #eee5fa; color: #7040a0; }
+.supplier-color-5 { background: #e6eefa; color: #2f5d9f; }
+.supplier-color-6 { background: #e2f3e8; color: #26734a; }
+.supplier-unknown { background: #eef0f3; color: #555; }

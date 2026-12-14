@@ -1,3 +1,4 @@
+<%@ page import="common.StorageUtil" %>
 <%@page import="user.dao.StorageManagerDAO"%>
 <%@page import="user.bean.StorageManagerBean"%>
 <%@page import="common.AuthCheck"%>
@@ -175,7 +176,7 @@
 
     <tr>
         <th>창고명</th>
-        <td><%=HtmlUtil.escape(ib.getStorage_name())%></td>
+        <td><span class="storage-label <%=StorageUtil.colorClass(ib.getStorage_id())%>"><%=HtmlUtil.escape(StorageUtil.label(ib.getStorage_name(), ib.getStorage_id()))%></span></td>
     </tr>
 
     <tr>

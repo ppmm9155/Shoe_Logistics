@@ -1,3 +1,4 @@
+<%@ page import="common.SupplierUtil" %>
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
 <%@ page import="java.util.ArrayList" %>
 <%@ page import="masterdata.bean.ProductBean" %>
@@ -137,17 +138,17 @@ function validateProductForm() {
             <label>공급업체 *</label>
             <% if (permission == 2) { %>
                 <input type="hidden" name="supply_id" value="<%= supplyId %>">
-                <input type="text" value="<%= HtmlUtil.escape(currentSupplyName) %> (ID: <%= supplyId %>)" readonly>
+                <input type="text" class="supplier-label <%=SupplierUtil.colorClass(supplyId)%>" value="<%=HtmlUtil.escape(SupplierUtil.label(currentSupplyName, supplyId))%>" readonly>
             <% } else if (isEdit) { %>
                 <input type="hidden" name="supply_id" value="<%= product.getSupply_id() %>">
-                <input type="text" value="<%= HtmlUtil.escape(currentSupplyName) %> (ID: <%= product.getSupply_id() %>)" readonly>
+                <input type="text" class="supplier-label <%=SupplierUtil.colorClass(product.getSupply_id())%>" value="<%=HtmlUtil.escape(SupplierUtil.label(currentSupplyName, product.getSupply_id()))%>" readonly>
             <% } else { %>
                 <select name="supply_id" >
                     <option value="">-- 활성 공급업체 선택 --</option>
                     <% for (SupplierBean s : activeSuppliers) {
                         %>
                         <option value="<%= s.getSupply_id() %>">
-                            <%= HtmlUtil.escape(s.getSupply_name()) %> (ID: <%= s.getSupply_id() %>)
+                            <%=HtmlUtil.escape(SupplierUtil.label(s.getSupply_name(), s.getSupply_id()))%>
                         </option>
                     <% } %>
                 </select>

@@ -1,3 +1,4 @@
+<%@ page import="common.StorageUtil" %>
 <%@page import="common.AuthCheck"%>
 <%@page import="common.Paging"%>
 <%@page import="user.dao.StorageManagerDAO"%>
@@ -251,7 +252,7 @@
                             <%=storage_id == sb.getStorage_id()
                                 ? "selected" : ""%>>
 
-                            <%=HtmlUtil.escape(sb.getStorage_name())%>
+                            <%=HtmlUtil.escape(StorageUtil.label(sb.getStorage_name(), sb.getStorage_id()))%>
 
                         </option>
 
@@ -353,7 +354,7 @@
 
             <td><%=sb.getCreated_at()%></td>
 
-            <td><%=HtmlUtil.escape(sb.getStorage_name())%></td>
+            <td><span class="storage-label <%=StorageUtil.colorClass(sb.getStorage_id())%>"><%=HtmlUtil.escape(StorageUtil.label(sb.getStorage_name(), sb.getStorage_id()))%></span></td>
 
             <td><%=HtmlUtil.escape(sb.getProduct_name())%></td>
 
