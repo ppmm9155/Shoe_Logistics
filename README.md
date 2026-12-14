@@ -30,7 +30,70 @@
 - 배송 및 입고 검수 결과와 재고 데이터의 연계
 - 입출고 이력과 통계를 통한 물류 현황 확인
 
-## 2. 주요 기능
+## 2. 실행 환경 및 설치 방법
+
+### 필수 환경
+
+- Java JDK 17
+- Eclipse IDE (Dynamic Web Project 및 서버 연동 기능)
+- Apache Tomcat 10.1
+- Oracle Database (예시 연결 주소: `jdbc:oracle:thin:@localhost:1521:xe`)
+
+### 1) 저장소 내려받기
+
+```bash
+git clone https://github.com/ppmm9155/Shoe_Logistics.git
+```
+
+Eclipse에서 **File → Import → Existing Projects into Workspace**를 선택하고 `Shoe_Logistics` 프로젝트를 가져옵니다.
+
+### 2) Oracle 데이터베이스 준비
+
+프로젝트의 `sql` 폴더에 있는 SQL을 순서대로 실행합니다.
+
+1. `create_tables.sql` — 테이블, 제약조건 및 시퀀스 생성
+2. `insert_data.sql` — 개발·테스트용 초기 데이터 입력
+
+이미 테이블과 데이터가 존재하는 DB에서는 초기화 SQL을 중복 실행하지 않도록 주의합니다.
+
+### 3) Tomcat DB 연결 설정
+
+`src/main/webapp/META-INF/context.xml.example`을 참고해 같은 위치에 `context.xml`을 생성하고 본인의 Oracle 접속 정보로 수정합니다.
+
+```xml
+<Context>
+    <Resource name="jdbc/OracleDB"
+        auth="Container"
+        type="javax.sql.DataSource"
+        username="YOUR_DB_USERNAME"
+        password="YOUR_DB_PASSWORD"
+        driverClassName="oracle.jdbc.OracleDriver"
+        factory="org.apache.tomcat.dbcp.dbcp2.BasicDataSourceFactory"
+        url="jdbc:oracle:thin:@localhost:1521:xe"
+        maxTotal="20"
+        maxIdle="10"
+        maxWaitMillis="5000" />
+</Context>
+```
+
+- `username`, `password`, `url`은 각자 사용하는 Oracle 환경에 맞게 입력합니다.
+- 애플리케이션은 JNDI 이름 `java:comp/env/jdbc/OracleDB`로 DataSource를 조회합니다.
+- 실제 접속 정보가 들어 있는 `context.xml`은 저장소에 커밋하지 않습니다. `context.xml.example`을 참고해 개인 환경에 맞게 생성합니다.
+
+### 4) Eclipse 및 Tomcat 설정
+
+1. 프로젝트의 Java Build Path가 JavaSE-17을 사용하도록 설정합니다.
+2. Targeted Runtimes에서 Apache Tomcat 10.1을 지정합니다.
+3. 프로젝트를 우클릭하고 **Run As → Run on Server**를 선택합니다.
+4. 브라우저에서 아래 주소로 접속합니다.
+
+```text
+http://localhost:8080/Shoe_Logistics/user/login.jsp
+```
+
+> 통계 화면의 Chart.js는 CDN을 사용하므로 해당 차트 화면을 표시할 때 인터넷 연결이 필요합니다.
+
+## 3. 주요 기능
 
 ### 역할 1. 사용자 및 권한 관리
 
@@ -86,11 +149,22 @@
 - 입출고 이력 검색
 - 기간별·상품별 입출고 및 재고 통계 조회
 
-## 3. 화면 미리보기
+## 4. 팀원 및 담당 역할
 
-현재 전달된 최신 ZIP에는 README에 바로 삽입할 실제 실행 화면 캡처가 포함되어 있지 않아 임의의 이미지는 넣지 않았습니다. 실행 화면을 캡처한 뒤 `docs/screenshots/`에 저장하면 이 영역에 로그인, 대시보드, 발주, 배송, 재고 화면을 추가할 수 있습니다.
+| 팀원 | 개발 역할 | 담당 영역 |
+|---|---|---|
+| [문선환](https://github.com/mssh20030323-netizen) [![GitHub](https://img.shields.io/badge/GitHub-181717?style=flat&logo=github&logoColor=white)](https://github.com/mssh20030323-netizen) | 역할 1 | 사용자·권한 관리 및 공통 메뉴·화면 연결 |
+| [김수혁](https://github.com/kimsu3513) [![GitHub](https://img.shields.io/badge/GitHub-181717?style=flat&logo=github&logoColor=white)](https://github.com/kimsu3513) | 역할 2 | 공급업체·창고·상품 관리 |
+| [황규원](https://github.com/CodeNameKyu) [![GitHub](https://img.shields.io/badge/GitHub-181717?style=flat&logo=github&logoColor=white)](https://github.com/CodeNameKyu) | 역할 3 | 발주 및 납품 일정 관리 |
+| [김민규](https://github.com/DeinoMB) [![GitHub](https://img.shields.io/badge/GitHub-181717?style=flat&logo=github&logoColor=white)](https://github.com/DeinoMB) | 역할 4 | 배송·업무 문제·알림 관리 |
+| [박기준](https://github.com/ppmm9155) [![GitHub](https://img.shields.io/badge/GitHub-181717?style=flat&logo=github&logoColor=white)](https://github.com/ppmm9155) | 역할 5 | 입출고·재고·통계 관리 |
 
-## 4. 사용자 권한
+
+## 5. 화면 미리보기
+
+현재 README에 표시할 실제 실행 화면 캡처는 별도로 추가할 수 있습니다. 실행 화면을 캡처한 뒤 `docs/screenshots/`에 저장하면 로그인, 대시보드, 발주, 배송, 재고 화면을 이 영역에 배치할 수 있습니다.
+
+## 6. 사용자 권한
 
 프로젝트의 **개발 담당 역할 1~5**와 애플리케이션에 로그인하는 **사용자 권한 1~3**은 서로 다른 구분입니다.
 
@@ -102,15 +176,18 @@
 
 서버 측에서 로그인 계정의 활성 상태, 권한 및 소속을 확인하고, 사용자에게 허용된 데이터만 조회·처리하도록 구성했습니다.
 
-## 5. 주요 업무 흐름
+## 7. 주요 업무 흐름
+
+<details>
+<summary><strong>주요 업무 흐름도 펼쳐 보기</strong></summary>
 
 ```mermaid
 flowchart TD
-    A[창고 관리자\n발주 요청] --> B[관리자\n발주 승인 또는 반려]
-    B -->|승인| C[공급업체\n상품 준비]
-    C --> D[공급업체\n배송 등록]
-    D --> E[배송 상태 관리\n배송 중 · 배송 완료]
-    E --> F[창고 관리자\n입고 검수]
+    A[창고 관리자<br/>발주 요청] --> B[관리자<br/>발주 승인 또는 반려]
+    B -->|승인| C[공급업체<br/>상품 준비]
+    C --> D[공급업체<br/>배송 등록]
+    D --> E[배송 상태 관리<br/>배송 중 · 배송 완료]
+    E --> F[창고 관리자<br/>입고 검수]
     F -->|검수 정상| G[입고 확정]
     G --> H[재고 수량 반영]
     G --> I[입고 IN 이력 저장]
@@ -129,7 +206,9 @@ flowchart TD
 | 입출고 | `IN`(입고), `OUT`(출고) |
 | 문의 | `PENDING`, `ANSWERED` |
 
-## 6. 기술 스택
+</details>
+
+## 8. 기술 스택
 
 | 구분 | 사용 기술 |
 |---|---|
@@ -142,7 +221,7 @@ flowchart TD
 | IDE | Eclipse IDE |
 | Chart | Chart.js (통계 화면 CDN 사용) |
 
-## 7. 시스템 및 데이터베이스 구성
+## 9. 시스템 및 데이터베이스 구성
 
 ### 애플리케이션 구조
 
@@ -168,7 +247,65 @@ DB 연결은 Tomcat JNDI DataSource `jdbc/OracleDB`를 사용하며, 여러 SQL�
 
 주요 테이블은 외래 키로 연결되며, 숫자형 식별자를 위한 시퀀스도 `create_tables.sql`에서 생성합니다.
 
-## 8. 프로젝트 구조
+## 10. 프로젝트 문서
+
+프로젝트 설계 자료는 아래 제목을 클릭하면 README 안에서 바로 펼쳐 볼 수 있습니다.
+
+<details>
+<summary><strong>전체 통합 흐름도</strong></summary>
+
+<img src="docs/readme-previews/overall-integration-flow.png" alt="Shoe Logistics 전체 통합 흐름도" width="100%">
+
+</details>
+
+<details>
+<summary><strong>파일 흐름도</strong></summary>
+
+**1페이지. 전체 시스템 흐름**
+
+<img src="docs/readme-previews/file-flow-page-01.png" alt="파일 흐름도 1페이지 - 전체 시스템 흐름" width="100%">
+
+**2페이지. 사용자 관리**
+
+<img src="docs/readme-previews/file-flow-page-02.png" alt="파일 흐름도 2페이지 - 사용자 관리" width="100%">
+
+**3페이지. 기준정보 관리**
+
+<img src="docs/readme-previews/file-flow-page-03.png" alt="파일 흐름도 3페이지 - 기준정보 관리" width="100%">
+
+**4페이지. 발주 및 배송**
+
+<img src="docs/readme-previews/file-flow-page-04.png" alt="파일 흐름도 4페이지 - 발주 및 배송" width="100%">
+
+**5페이지. 입출고 및 재고**
+
+<img src="docs/readme-previews/file-flow-page-05.png" alt="파일 흐름도 5페이지 - 입출고 및 재고" width="100%">
+
+**6페이지. 공통 기능**
+
+<img src="docs/readme-previews/file-flow-page-06.png" alt="파일 흐름도 6페이지 - 공통 기능" width="100%">
+
+**7페이지. 핵심 물류 업무**
+
+<img src="docs/readme-previews/file-flow-page-07.png" alt="파일 흐름도 7페이지 - 핵심 물류 업무" width="100%">
+
+</details>
+
+<details>
+<summary><strong>데이터베이스 구성도</strong></summary>
+
+<img src="docs/readme-previews/database-schema.png" alt="Shoe Logistics 데이터베이스 구성도" width="100%">
+
+</details>
+
+<details>
+<summary><strong>화면 흐름도</strong></summary>
+
+<img src="docs/readme-previews/screen-flow.png" alt="Shoe Logistics 화면 흐름도" width="100%">
+
+</details>
+
+## 11. 프로젝트 구조
 
 ```text
 Shoe_Logistics/
@@ -204,92 +341,13 @@ Shoe_Logistics/
 ├── sql/
 │   ├── create_tables.sql            # 테이블·제약조건·시퀀스 생성
 │   └── insert_data.sql              # 개발·테스트용 초기 데이터
-└── docs/                            # 프로젝트 흐름도 및 설계 문서
+└── docs/
+    ├── readme-previews/             # README에서 펼쳐 보는 문서 미리보기 이미지
+    ├── Shoe_Logistics_전체통합흐름도.pdf
+    ├── Shoe_Logistics_파일흐름도.docx
+    ├── 데이터베이스 구성도.png
+    └── 화면 흐름도.drawio.pdf
 ```
-
-## 9. 실행 환경 및 설치 방법
-
-### 필수 환경
-
-- Java JDK 17
-- Eclipse IDE (Dynamic Web Project 및 서버 연동 기능)
-- Apache Tomcat 10.1
-- Oracle Database (예시 연결 주소: `jdbc:oracle:thin:@localhost:1521:xe`)
-
-### 1) 저장소 내려받기
-
-```bash
-git clone https://github.com/ppmm9155/Shoe_Logistics.git
-```
-
-Eclipse에서 **File → Import → Existing Projects into Workspace**를 선택하고 `Shoe_Logistics` 프로젝트를 가져옵니다.
-
-### 2) Oracle 데이터베이스 준비
-
-프로젝트의 `sql` 폴더에 있는 SQL을 순서대로 실행합니다.
-
-1. `create_tables.sql` — 테이블, 제약조건 및 시퀀스 생성
-2. `insert_data.sql` — 개발·테스트용 초기 데이터 입력
-
-이미 테이블과 데이터가 존재하는 DB에서는 초기화 SQL을 중복 실행하지 않도록 주의합니다.
-
-### 3) Tomcat DB 연결 설정
-
-`src/main/webapp/META-INF/context.xml.example`을 참고해 같은 위치에 `context.xml`을 생성하고 본인의 Oracle 접속 정보로 수정합니다.
-
-```xml
-<Context>
-    <Resource name="jdbc/OracleDB"
-        auth="Container"
-        type="javax.sql.DataSource"
-        username="YOUR_DB_USERNAME"
-        password="YOUR_DB_PASSWORD"
-        driverClassName="oracle.jdbc.OracleDriver"
-        factory="org.apache.tomcat.dbcp.dbcp2.BasicDataSourceFactory"
-        url="jdbc:oracle:thin:@localhost:1521:xe"
-        maxTotal="20"
-        maxIdle="10"
-        maxWaitMillis="5000" />
-</Context>
-```
-
-- `username`, `password`, `url`은 각자 사용하는 Oracle 환경에 맞게 입력합니다.
-- 애플리케이션은 JNDI 이름 `java:comp/env/jdbc/OracleDB`로 DataSource를 조회합니다.
-- 실제 접속 정보가 들어 있는 `context.xml`은 저장소에 커밋하지 않습니다. 프로젝트의 `.gitignore`에서 해당 파일을 제외하도록 설정되어 있습니다.
-
-### 4) Eclipse 및 Tomcat 설정
-
-1. 프로젝트의 Java Build Path가 JavaSE-17을 사용하도록 설정합니다.
-2. Targeted Runtimes에서 Apache Tomcat 10.1을 지정합니다.
-3. 프로젝트를 우클릭하고 **Run As → Run on Server**를 선택합니다.
-4. 브라우저에서 아래 주소로 접속합니다.
-
-```text
-http://localhost:8080/Shoe_Logistics/user/login.jsp
-```
-
-> 통계 화면의 Chart.js는 CDN을 사용하므로 해당 차트 화면을 표시할 때 인터넷 연결이 필요합니다.
-
-## 10. 프로젝트 문서
-
-프로젝트의 `docs/` 폴더에서 설계 및 흐름 관련 자료를 확인할 수 있습니다.
-
-- [전체 통합 흐름도](docs/Shoe_Logistics_전체통합흐름도.pdf)
-- [파일 흐름도](docs/Shoe_Logistics_파일흐름도.docx)
-- [데이터베이스 구성도](docs/데이터베이스%20구성도.png)
-- [화면 흐름도](docs/화면%20흐름도.drawio.pdf)
-
-## 11. 팀원 및 담당 역할
-
-| 팀원 | 개발 역할 | 담당 영역 |
-|---|---|---|
-| 문선환 | 역할 1 | 사용자·권한 관리 및 공통 메뉴·화면 연결 |
-| 김수혁 | 역할 2 | 공급업체·창고·상품 관리 |
-| 황규원 | 역할 3 | 발주 및 납품 일정 관리 |
-| 김민규 | 역할 4 | 배송·업무 문제·알림 관리 |
-| 박기준 | 역할 5 | 입출고·재고·통계 관리 |
-
-※ 김민규는 역할 4 외에 관리자 문의 답변 기능도 지원합니다.
 
 ---
 
