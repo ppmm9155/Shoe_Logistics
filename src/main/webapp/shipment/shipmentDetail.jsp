@@ -1,3 +1,4 @@
+<%@ page import="common.SupplierUtil" %>
 <%@ page import="common.StorageUtil" %>
 <%@page import="common.AuthCheck"%>
 <%@page import="common.HtmlUtil"%>
@@ -133,7 +134,7 @@ ShipmentDetailBean d = lists.get(0);
 <table border="1">
 	<tr>
 		<th>공급업체</th>
-		<td><%=nv(d.getSupply_name())%></td>
+		<td><span class="supplier-label <%=SupplierUtil.colorClass(d.getSupply_id())%>"><%=HtmlUtil.escape(SupplierUtil.label(d.getSupply_name(), d.getSupply_id()))%></span></td>
 		<th>담당 창고</th>
 		<td><span class="storage-label <%=StorageUtil.colorClass(d.getStorage_id())%>"><%=nv(StorageUtil.label(d.getStorage_name(), d.getStorage_id()))%></span></td>
 	</tr>

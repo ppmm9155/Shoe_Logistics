@@ -1,3 +1,4 @@
+<%@ page import="common.SupplierUtil" %>
 <%@ page import="common.StorageUtil" %>
 <%@ page language="java" contentType="text/html; charset=UTF-8"
 	pageEncoding="UTF-8"%>
@@ -137,7 +138,7 @@ if(msg == null) {
 				</tr>
 				<tr>
 					<th>공급업체</th>
-					<td><%=supplier != null ? HtmlUtil.escape(supplier.getSupply_name()) : "업체#" + order.getSupply_id()%></td>
+					<td><span class="supplier-label <%=SupplierUtil.colorClass(order.getSupply_id())%>"><%=HtmlUtil.escape(SupplierUtil.label(supplier != null ? supplier.getSupply_name() : "공급업체", order.getSupply_id()))%></span></td>
 					<th>담당 창고</th>
 					<td><span class="storage-label <%=StorageUtil.colorClass(order.getStorage_id())%>"><%=HtmlUtil.escape(StorageUtil.label(storage != null ? storage.getStorage_name() : "창고", order.getStorage_id()))%></span></td>
 				</tr>

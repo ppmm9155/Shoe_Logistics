@@ -1,3 +1,4 @@
+<%@ page import="common.SupplierUtil" %>
 <%@ page import="common.StorageUtil" %>
 <%@page import="common.AuthCheck"%>
 <%@page import="common.HtmlUtil"%>
@@ -62,6 +63,7 @@
     String permissionName = "";
     String affiliationName = "-";
     long affiliationStorageId = 0;
+    long affiliationSupplyId = 0;
 
     long supply_id = 0;
     long storage_id = 0;
@@ -88,7 +90,8 @@
             SupplierBean sb = sdao.getSupplier(supply_id);
 
             if(sb != null){
-                affiliationName = sb.getSupply_name();
+                affiliationName = SupplierUtil.label(sb.getSupply_name(), sb.getSupply_id());
+                affiliationSupplyId = sb.getSupply_id();
             }
         }
 
@@ -148,7 +151,7 @@
         </tr>
         <tr>
             <th>현재 소속</th>
-            <td><span class="<%=affiliationStorageId > 0 ? "storage-label " + StorageUtil.colorClass(affiliationStorageId) : ""%>"><%=HtmlUtil.escape(affiliationName)%></span></td>
+            <td><span class="<%=affiliationStorageId > 0 ? "storage-label " + StorageUtil.colorClass(affiliationStorageId) : (affiliationSupplyId > 0 ? "supplier-label " + SupplierUtil.colorClass(affiliationSupplyId) : "")%>"><%=HtmlUtil.escape(affiliationName)%></span></td>
         </tr>
         <tr>
             <th>변경할 권한</th>
@@ -176,7 +179,7 @@
                     <option value="">공급업체 선택</option>
                     <% for(SupplierBean sb : supplyList){ %>
                         <option value="<%=sb.getSupply_id()%>" <%=supply_id==sb.getSupply_id() ? "selected" : ""%>>
-                            <%=HtmlUtil.escape(sb.getSupply_name())%>
+                            <%=HtmlUtil.escape(SupplierUtil.label(sb.getSupply_name(), sb.getSupply_id()))%>
                         </option>
                     <% } %>
                 </select>

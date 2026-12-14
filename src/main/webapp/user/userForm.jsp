@@ -1,3 +1,4 @@
+<%@ page import="common.SupplierUtil" %>
 <%@ page import="common.StorageUtil" %>
 <%@page import="user.bean.StorageManagerBean"%>
 <%@page import="user.dao.StorageManagerDAO"%>
@@ -59,6 +60,7 @@
     String permissionName = "";
     String affiliationName = "-";
     long affiliationStorageId = 0;
+    long affiliationSupplyId = 0;
 
     // 수정 대상의 권한 및 소속 조회 (출력 전용)
     if(isUpdate){
@@ -71,7 +73,10 @@
             SupplyManagerBean smb = smdao.getSupplyManager(user_id);
             if(smb != null){
                 SupplierBean sb = SupplierDAO.getInstance().getSupplier(smb.getSupply_id());
-                if(sb != null) affiliationName = sb.getSupply_name();
+                if(sb != null){
+                    affiliationName = SupplierUtil.label(sb.getSupply_name(), sb.getSupply_id());
+                    affiliationSupplyId = sb.getSupply_id();
+                }
             }
         }else if(ub.getPermission()==3){
             permissionName = "창고 관리자";
@@ -167,7 +172,7 @@
         </tr>
         <tr>
             <th>소속</th>
-            <td><span class="<%=affiliationStorageId > 0 ? "storage-label " + StorageUtil.colorClass(affiliationStorageId) : ""%>"><%=HtmlUtil.escape(affiliationName)%></span></td>
+            <td><span class="<%=affiliationStorageId > 0 ? "storage-label " + StorageUtil.colorClass(affiliationStorageId) : (affiliationSupplyId > 0 ? "supplier-label " + SupplierUtil.colorClass(affiliationSupplyId) : "")%>"><%=HtmlUtil.escape(affiliationName)%></span></td>
         </tr>
     </table>
 <%
@@ -240,7 +245,7 @@
                         SupplierBean sb = supplyList.get(i);
 %>
                     <option value="<%=sb.getSupply_id()%>">
-                        <%=HtmlUtil.escape(sb.getSupply_name())%>
+                        <%=HtmlUtil.escape(SupplierUtil.label(sb.getSupply_name(), sb.getSupply_id()))%>
                     </option>
 <%
                     }

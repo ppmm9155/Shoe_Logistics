@@ -1,3 +1,4 @@
+<%@ page import="common.SupplierUtil" %>
 <%@ page import="common.StorageUtil" %>
 <%@ page import="java.util.ArrayList" %>
 <%@ page import="common.AuthCheck" %>
@@ -113,6 +114,7 @@
             String permissionName = "";
             String affiliation = "-";
             long affiliationStorageId = 0;
+            long affiliationSupplyId = 0;
             String statusName = "정상";
 
             // 사용자 이름 조회
@@ -136,7 +138,8 @@
                     SupplierBean sb = sdao.getSupplier(smb.getSupply_id());
 
                     if(sb != null){
-                        affiliation = sb.getSupply_name();
+                        affiliation = SupplierUtil.label(sb.getSupply_name(), sb.getSupply_id());
+                        affiliationSupplyId = sb.getSupply_id();
                     }
                 }
 
@@ -166,7 +169,7 @@
         <td><%=HtmlUtil.escape(ub.getUser_id())%></td>
         <td><%=HtmlUtil.escape(userName)%></td>
         <td><%=permissionName%></td>
-        <td><span class="<%=affiliationStorageId > 0 ? "storage-label " + StorageUtil.colorClass(affiliationStorageId) : ""%>"><%=HtmlUtil.escape(affiliation)%></span></td>
+        <td><span class="<%=affiliationStorageId > 0 ? "storage-label " + StorageUtil.colorClass(affiliationStorageId) : (affiliationSupplyId > 0 ? "supplier-label " + SupplierUtil.colorClass(affiliationSupplyId) : "")%>"><%=HtmlUtil.escape(affiliation)%></span></td>
         <td><%=statusName%></td>
         <td align="center">
             <% if(loginUserId.equals(ub.getUser_id())){ %>

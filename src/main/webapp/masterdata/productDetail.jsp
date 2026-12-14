@@ -1,3 +1,4 @@
+<%@ page import="common.SupplierUtil" %>
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
 <%@ page import="masterdata.bean.ProductBean" %>
 <%@ page import="masterdata.bean.SupplierBean" %>
@@ -71,7 +72,7 @@
     }
 
     if (msg == null) {
-        String supplyName = supplier != null ? supplier.getSupply_name() : "업체#" + p.getSupply_id();
+        String supplyName = supplier != null ? supplier.getSupply_name() : "공급업체";
         boolean hasHistory = pDao.hasTradeHistory(productId);
         boolean canManage = permission == 1 || permission == 2;
 %>
@@ -97,7 +98,7 @@
                     <th>SKU 코드</th>
                     <td><strong><%= HtmlUtil.escape(p.getSku_code()) %></strong></td>
                     <th>공급업체</th>
-                    <td><%= HtmlUtil.escape(supplyName) %> (ID: <%= p.getSupply_id() %>)</td>
+                    <td><span class="supplier-label <%=SupplierUtil.colorClass(p.getSupply_id())%>"><%=HtmlUtil.escape(SupplierUtil.label(supplyName, p.getSupply_id()))%></span></td>
                 </tr>
                 <tr>
                     <th>브랜드</th>

@@ -261,7 +261,7 @@ public class ShipmentDAO {
 					+ "po.request_user_id, po.requested_at, "
 					+ "ud.name as request_user_name, "
 					+ "p.product_name, p.brand, p.model_code, p.shoe_size, p.color, p.sku_code, "
-					+ "sp.supply_name, st.storage_id, st.storage_name "
+					+ "sp.supply_id, sp.supply_name, st.storage_id, st.storage_name "
 					+ "from shipments s "
 					+ "join purchase_orders po on s.po_id = po.po_id "
 					+ "join products p   on po.product_id = p.product_id "
@@ -315,6 +315,7 @@ public class ShipmentDAO {
 				bean.setSku_code(rs.getString("sku_code"));
 
 				// 업체 / 창고
+				bean.setSupply_id(rs.getLong("supply_id"));
 				bean.setSupply_name(rs.getString("supply_name"));
 				bean.setStorage_id(rs.getLong("storage_id"));
 				bean.setStorage_name(rs.getString("storage_name"));

@@ -1,3 +1,4 @@
+<%@ page import="common.SupplierUtil" %>
 <%@ page import="common.HtmlUtil" %>
 <%@ page import="common.Paging" %>
 <%@ page import="java.text.SimpleDateFormat" %>
@@ -171,7 +172,7 @@
 
             <td>
                 <a href="supplierDetail.jsp?supply_id=<%= sb.getSupply_id() %>">
-                    <%= HtmlUtil.escape(sb.getSupply_name()) %>
+                    <span class="supplier-label <%=SupplierUtil.colorClass(sb.getSupply_id())%>"><%=HtmlUtil.escape(SupplierUtil.label(sb.getSupply_name(), sb.getSupply_id()))%></span>
                 </a>
             </td>
 

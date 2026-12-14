@@ -1,3 +1,4 @@
+<%@ page import="common.SupplierUtil" %>
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
 <%@ page import="java.util.ArrayList" %>
 <%@ page import="masterdata.bean.ProductBean" %>
@@ -166,12 +167,12 @@
         <% } else {
             for (ProductBean p : list) {
                 SupplierBean sb = sDao.getSupplier(p.getSupply_id());
-                String supplyName = (sb != null) ? sb.getSupply_name() : ("업체#" + p.getSupply_id());
+                String supplyName = (sb != null) ? sb.getSupply_name() : "공급업체";
         %>
             <tr>
                 <td><%= p.getProduct_id() %></td>
                 <td><strong><%= HtmlUtil.escape(p.getSku_code()) %></strong></td>
-                <td><%= HtmlUtil.escape(supplyName) %></td>
+                <td><span class="supplier-label <%=SupplierUtil.colorClass(p.getSupply_id())%>"><%=HtmlUtil.escape(SupplierUtil.label(supplyName, p.getSupply_id()))%></span></td>
                 <td><%= HtmlUtil.escape(p.getBrand()) %></td>
                 <td><%= HtmlUtil.escape(p.getModel_code()) %></td>
                 <td>
