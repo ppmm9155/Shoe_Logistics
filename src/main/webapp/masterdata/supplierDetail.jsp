@@ -48,7 +48,8 @@
     if (msg == null) {
         SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd");
 %>
-<%@ include file="/common/top.jsp" %>  
+<%@ include file="/common/top.jsp" %>
+<div class="detail-container">  
 <script type="text/javascript">
 	function terminate(){
 		if(confirm("계약을 종료하시겠습니까?")){
@@ -65,10 +66,11 @@
 	}
 </script>    
 
-<h2 align="center">공급업체 상세정보</h2>
+<h2>공급업체 상세정보</h2>
+<section class="detail-section">
 <form name="myform" method="post">
-<table border="1" align="center" width="500">
 <input type="hidden" name="supply_id" value="<%=sb.getSupply_id()%>">
+<table class="detail-table" border="1">
 	    <tr>
             <th>공급업체 번호</th>
             <td><%=sb.getSupply_id()%></td>
@@ -110,8 +112,8 @@
             </td>
         </tr>
         
-        <tr>
-        	<td colspan="2" align="center">
+        </table>
+<div class="detail-footer">
         		<input type="button" class="btn" value="정보수정" onclick="location.href='supplierUpdate.jsp?supply_id=<%=supply_id%>'">
         		<input type="button" class="btn line" value="거래 이력" onclick="location.href='../purchase/orderList.jsp?supply_id=<%=sb.getSupply_id()%>'">
         		  <% if(sb.getStatus().equals("ACTIVE")){ %>
@@ -120,10 +122,10 @@
                     <input type="button" class="btn" value="계약 활성화" onclick="activate()">
                 <% } %>
                 <input type="button" class="btn line" value="목록" onclick="location.href='supplierList.jsp'">
-        	</td>
-        </tr>
-</table>
+        	</div>
 </form>
+</section>
+</div>
 <%@ include file="/common/bottom.jsp" %>
 <% } else { %>
 <script type="text/javascript">

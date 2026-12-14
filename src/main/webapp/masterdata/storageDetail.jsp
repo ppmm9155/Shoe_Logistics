@@ -52,9 +52,11 @@
 
 %>
 <%@ include file="/common/top.jsp" %>
+<div class="detail-container">
 <h2><%=HtmlUtil.escape(StorageUtil.label(storage.getStorage_name(), storage.getStorage_id()))%> 상세보기</h2>
 
-<table border="1" width="100%">
+<section class="detail-section">
+<table class="detail-table" border="1">
     <tr>
         <th>창고 번호</th>
         <td><%=storage.getStorage_id()%></td>
@@ -83,7 +85,7 @@
     </tr>
 </table>
 
-<div style="display:flex; gap:8px; margin:15px 0;">
+<div class="detail-footer">
 
     <% if("Y".equals(storage.getStatus())) { %>
 
@@ -112,8 +114,11 @@
     </a>
 </div>
 
+</section>
+<section class="detail-section">
+<h3>창고 재고 정보</h3>
 <form name="storage_detail">
-	<table border="1">
+	<table class="detail-history" border="1">
 		<tr>
 			<td>창고 담당자</td>
 			<td colspan="4"><%=HtmlUtil.escape(managers)%></td>
@@ -156,4 +161,6 @@
 	%>
 	</table>
 </form>
+</section>
+</div>
 <%@ include file="/common/bottom.jsp" %>

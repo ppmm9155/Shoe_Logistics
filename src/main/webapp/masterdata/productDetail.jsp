@@ -76,16 +76,17 @@
         boolean hasHistory = pDao.hasTradeHistory(productId);
         boolean canManage = permission == 1 || permission == 2;
 %>
-<%@ include file="/common/top.jsp" %> 
+<%@ include file="/common/top.jsp" %>
+<div class="detail-container"> 
     <h2>신발 상품 상세정보</h2>
 
-    <div class="form-box">
-        <table border="1">
+    <div class="detail-section">
+        <table class="detail-table" border="1">
             <tbody>
                 <tr>
-                    <th style="width: 180px;">상품번호</th>
+                    <th>상품번호</th>
                     <td><%= p.getProduct_id() %></td>
-                    <th style="width: 180px;">상태</th>
+                    <th>상태</th>
                     <td>
                         <% if ("Y".equals(p.getStatus())) { %>
                             <span class="badge ok">사용 중</span>
@@ -133,7 +134,7 @@
             </tbody>
         </table>
 
-        <div style="display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px;">
+        <div class="detail-footer">
             <a href="productList.jsp" class="btn line">목록으로</a>
 
             <% if (canManage && "Y".equals(p.getStatus())) { %>
@@ -149,7 +150,8 @@
             <% } %>
         </div>
     </div>
-    <%@ include file="/common/bottom.jsp" %>
+    </div>
+<%@ include file="/common/bottom.jsp" %>
 <% } else { %>
 <script type="text/javascript">
     alert("<%=msg%>");
