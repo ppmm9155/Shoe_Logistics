@@ -1,4 +1,5 @@
 <%@page import="common.AuthCheck"%>
+<%@page import="common.Paging"%>
 <%@page import="common.HtmlUtil"%>
 <%@page import="common.IssueStatusUtil"%>
 <%@page import="java.sql.Timestamp"%>
@@ -50,22 +51,46 @@
     ArrayList<OrderIssueBean> lists = new ArrayList<OrderIssueBean>();
     ArrayList<PurchaseOrderBean> delayed = new ArrayList<PurchaseOrderBean>();
 
+    int issueCount = 0;
+    int delayedCount = 0;
+    Paging issuePaging = null;
+    Paging delayedPaging = null;
+    boolean issueQueryError = false;
+    boolean delayedQueryError = false;
+
     if (msg == null) {
         OrderIssueDAO issueDao = OrderIssueDAO.getInstance();
 
-        if (unresolvedOnly) {
-            // 대시보드에 이미 집계된 미해결 업무 문제 조회
-            lists = issueDao.selectIssueList(userId, true);
-        } else {
+        if (!unresolvedOnly) {
             // 전체 목록에서 납품 지연을 감지하고 등록
             try {
                 issueDao.detectDelayedIssues(userId);
             } catch(java.sql.SQLException e) {
                 application.log("납품 지연 자동 등록 실패", e);
             }
-            lists = issueDao.selectIssueList(userId);
-            delayed = PurchaseOrderDAO.getInstance().getOrderList(
-                    userId, null, null, null, null, null, null, true, true);
+        }
+        issueCount = issueDao.getIssueCount(userId, unresolvedOnly);
+        issuePaging = new Paging(request.getParameter("pageNum"), issueCount);
+        lists = issueCount < 0 ? null : issueDao.selectIssueList(userId, unresolvedOnly,
+            issuePaging.getStartRow(), issuePaging.getEndRow());
+        issueQueryError = lists == null;
+        if(issueQueryError){
+            lists = new ArrayList<OrderIssueBean>();
+            issuePaging = null;
+        }
+
+        if(!unresolvedOnly){
+            PurchaseOrderDAO orderDao = PurchaseOrderDAO.getInstance();
+            delayedCount = orderDao.getOrderCount(userId, null, null, null, null,
+                null, null, null, true);
+            delayedPaging = new Paging(request.getParameter("delayedPageNum"), delayedCount, "delayedPageNum");
+            delayed = delayedCount < 0 ? null : orderDao.getOrderList(userId, null, null, null, null,
+                null, null, null, true, true, delayedPaging.getStartRow(), delayedPaging.getEndRow());
+            delayedQueryError = delayed == null;
+            if(delayedQueryError){
+                delayed = new ArrayList<PurchaseOrderBean>();
+                delayedPaging = null;
+            }
         }
     }
 
@@ -83,7 +108,7 @@
     <a href="issueList.jsp?status=UNRESOLVED" class="btn line">미해결 업무 문제</a>
 </div>
 <input type="button" value="내 알림 목록" onclick="location.href='notificationList.jsp'">
-<p>전체 <%=lists.size()%>건</p>
+<p>전체 <%=issueQueryError ? 0 : issueCount%>건</p>
 <table border="1" align="center" width="90%">
 	<tr>
 		<th>번호</th>
@@ -97,7 +122,7 @@
 
 	<% if (lists.isEmpty()) { %>
 	<tr>
-		<td colspan="7" align="center">등록된 업무 문제가 없습니다.</td>
+		<td colspan="7" align="center"><%=issueQueryError ? "업무 문제 조회 중 오류가 발생했습니다." : "등록된 업무 문제가 없습니다."%></td>
 	</tr>
 	<% } %>
 
@@ -118,6 +143,8 @@
 	</tr>
 	<% } %>
 </table>
+<% request.setAttribute("paging", issuePaging); %>
+<jsp:include page="/common/paging.jsp" />
 
 <% if (permission == 2 || permission == 3) { %>
 <input type="button" value="업무 문제 등록" onclick="location.href='issueForm.jsp'">
@@ -125,6 +152,7 @@
 
 <% if (!unresolvedOnly) { %>
 <h3>납품 지연 발주</h3>
+<p>전체 <%=delayedQueryError ? 0 : delayedCount%>건</p>
 <table border="1" align="center" width="90%">
 	<tr>
 		<th>발주 번호</th>
@@ -137,7 +165,7 @@
 
 	<% if (delayed.isEmpty()) { %>
 	<tr>
-		<td colspan="<%=permission == 1 ? 3 : 4%>" align="center">납품 지연 발주가 없습니다.</td>
+		<td colspan="<%=permission == 1 ? 3 : 4%>" align="center"><%=delayedQueryError ? "납품 지연 발주 조회 중 오류가 발생했습니다." : "납품 지연 발주가 없습니다."%></td>
 	</tr>
 	<% } %>
 
@@ -155,6 +183,8 @@
 	</tr>
 	<% } %>
 </table>
+<% request.setAttribute("paging", delayedPaging); %>
+<jsp:include page="/common/paging.jsp" />
 <% } %>
 
 <%@ include file="/common/bottom.jsp"%>

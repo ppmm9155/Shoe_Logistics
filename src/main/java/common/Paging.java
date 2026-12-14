@@ -15,9 +15,16 @@ public class Paging {
     private int endRow;
     private int startPage;
     private int endPage;
+    private String pageParam = "pageNum";
 
     // 전체 건수와 요청 페이지를 기준으로 조회 범위 계산
     public Paging(String pageNum, int count) {
+        this(pageNum, count, "pageNum");
+    }
+
+    // 한 화면에 두 개의 목록이 있는 경우 페이지 번호를 구분
+    public Paging(String pageNum, int count, String pageParam) {
+        this.pageParam = pageParam;
         this.count = Math.max(0, count);
         pageCount = this.count / pageSize + (this.count % pageSize == 0 ? 0 : 1);
         currentPage = 1;
@@ -44,9 +51,9 @@ public class Paging {
     // 페이지 이동 시 검색 및 정렬 조건 유지
     public String getPageUrl(String path, Map<String, String[]> params, int page) {
         StringBuilder url = new StringBuilder(path);
-        url.append("?pageNum=").append(page);
+        url.append("?").append(URLEncoder.encode(pageParam, StandardCharsets.UTF_8)).append("=").append(page);
         for(Map.Entry<String, String[]> entry : params.entrySet()) {
-            if("pageNum".equals(entry.getKey())) continue;
+            if(pageParam.equals(entry.getKey())) continue;
             for(String value : entry.getValue()) {
                 url.append("&").append(URLEncoder.encode(entry.getKey(), StandardCharsets.UTF_8));
                 url.append("=").append(URLEncoder.encode(value, StandardCharsets.UTF_8));

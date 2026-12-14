@@ -94,6 +94,109 @@ public class OrderIssueDAO {
 		return lists;
 	}//selectIssueList
 
+	// 업무 문제 전체 건수
+	public int getIssueCount(String userId, boolean unresolvedOnly) {
+		Connection conn = null;
+		PreparedStatement pstmt = null;
+		ResultSet rs = null;
+		int count = -1;
+
+		String sql = "select count(*) as cnt from order_issues oi "
+				+ "join purchase_orders po on oi.po_id = po.po_id "
+				+ "left join notifications n on n.issue_id = oi.issue_id and n.user_id = ? "
+				+ "where " + ACCESS_COND + " "
+				+ (unresolvedOnly ? "and oi.issue_status in ('OPEN', 'IN_PROGRESS') " : "");
+
+		try {
+			conn = DBConnection.getInstance().getConnection();
+			pstmt = conn.prepareStatement(sql);
+			pstmt.setString(1, userId);
+			pstmt.setString(2, userId);
+			rs = pstmt.executeQuery();
+
+			if(rs.next()){
+                count = rs.getInt("cnt");
+            }
+		} catch (SQLException e) {
+			e.printStackTrace();
+		} finally {
+			try {
+				if (rs != null) {
+					rs.close();
+				}
+				if (pstmt != null) {
+					pstmt.close();
+				}
+				if (conn != null) {
+					conn.close();
+				}
+			} catch (SQLException e) {
+				e.printStackTrace();
+			}
+		}
+		return count;
+	}//getIssueCount
+
+	// 업무 문제 페이지 조회
+	public ArrayList<OrderIssueBean> selectIssueList(String userId, boolean unresolvedOnly, int startRow, int endRow) {
+		Connection conn = null;
+		PreparedStatement pstmt = null;
+		ResultSet rs = null;
+		ArrayList<OrderIssueBean> lists = new ArrayList<OrderIssueBean>();
+
+		String sql = "select oi.issue_id, oi.po_id, oi.issue_type, oi.title, oi.issue_status, "
+				+ "oi.reported_by, oi.detected_at, oi.resolved_at, n.is_read "
+				+ "from order_issues oi "
+				+ "join purchase_orders po on oi.po_id = po.po_id "
+				+ "left join notifications n on n.issue_id = oi.issue_id and n.user_id = ? "
+				+ "where " + ACCESS_COND + " "
+				+ (unresolvedOnly ? "and oi.issue_status in ('OPEN', 'IN_PROGRESS') " : "")
+				+ "order by case when n.is_read = 'N' then 0 else 1 end, oi.issue_id desc";
+
+		try {
+			conn = DBConnection.getInstance().getConnection();
+			pstmt = conn.prepareStatement("select * from (select rownum as rank, t.* from ("
+                + sql + ") t) where rank between ? and ? order by rank");
+			pstmt.setString(1, userId);
+			pstmt.setString(2, userId);
+			pstmt.setInt(3, startRow);
+            pstmt.setInt(4, endRow);
+            rs = pstmt.executeQuery();
+
+			while (rs.next()) {
+				OrderIssueBean bean = new OrderIssueBean();
+				bean.setIssue_id(rs.getLong("issue_id"));
+				bean.setPo_id(rs.getLong("po_id"));
+				bean.setIssue_type(rs.getString("issue_type"));
+				bean.setTitle(rs.getString("title"));
+				bean.setIssue_status(rs.getString("issue_status"));
+				bean.setReported_by(rs.getString("reported_by"));
+				bean.setDetected_at(rs.getTimestamp("detected_at"));
+				bean.setResolved_at(rs.getTimestamp("resolved_at"));
+				bean.setIs_read(rs.getString("is_read"));
+				lists.add(bean);
+			}
+		} catch (SQLException e) {
+            e.printStackTrace();
+            return null;
+		} finally {
+			try {
+				if (rs != null) {
+					rs.close();
+				}
+				if (pstmt != null) {
+					pstmt.close();
+				}
+				if (conn != null) {
+					conn.close();
+				}
+			} catch (SQLException e) {
+				e.printStackTrace();
+			}
+		}
+		return lists;
+	}//selectIssueList
+
 	// 업무 문제 상세 (권한 없으면 null)
 	public OrderIssueBean selectIssueDetail(long issueId, String userId) {
 		String sql = "select oi.*, po.order_status, po.order_quantity, po.expected_at, "
