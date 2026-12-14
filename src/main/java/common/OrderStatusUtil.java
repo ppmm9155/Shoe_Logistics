@@ -15,8 +15,8 @@ public class OrderStatusUtil {
             case "PREPARING": return "배송 준비 중";
             case "SHIPPED": return "배송 중";
             case "RECEIVED": return "입고 완료";
-            case "REJECTED": return "발주 반려";
-            case "CANCELLED": return "발주 취소";
+            case "REJECTED": return "반려/거절";
+            case "CANCELLED": return "취소/종료";
 
             default: return status;
         }

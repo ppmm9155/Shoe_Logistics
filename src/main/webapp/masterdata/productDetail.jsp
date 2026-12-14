@@ -88,9 +88,9 @@
                     <th style="width: 180px;">상태</th>
                     <td>
                         <% if ("Y".equals(p.getStatus())) { %>
-                            <span class="badge ok">사용중 (Y)</span>
+                            <span class="badge ok">사용 중</span>
                         <% } else { %>
-                            <span class="badge no">비활성 (N)</span>
+                            <span class="badge no">비활성</span>
                         <% } %>
                     </td>
                 </tr>

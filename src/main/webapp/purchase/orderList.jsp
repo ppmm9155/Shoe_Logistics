@@ -264,15 +264,15 @@ if (msg == null) {
     </a>
 
     <a href="<%=statusLinkPrefix%>REQUESTED" class="<%="REQUESTED".equals(status) ? "btn" : "btn line"%>">
-        요청 (<%=statusCounts.get("REQUESTED")%>)
+        <%=OrderStatusUtil.getStatusName("REQUESTED")%> (<%=statusCounts.get("REQUESTED")%>)
     </a>
 
     <a href="<%=statusLinkPrefix%>APPROVED" class="<%="APPROVED".equals(status) ? "btn" : "btn line"%>">
-        승인 (<%=statusCounts.get("APPROVED")%>)
+        <%=OrderStatusUtil.getStatusName("APPROVED")%> (<%=statusCounts.get("APPROVED")%>)
     </a>
 
     <a href="<%=statusLinkPrefix%>PREPARING" class="<%="PREPARING".equals(status) ? "btn" : "btn line"%>">
-        준비 (<%=statusCounts.get("PREPARING")%>)
+        <%=OrderStatusUtil.getStatusName("PREPARING")%> (<%=statusCounts.get("PREPARING")%>)
     </a>
 
     <% if("DELIVERY_PENDING".equals(status)){ %>
@@ -280,19 +280,19 @@ if (msg == null) {
     <% } %>
 
     <a href="<%=statusLinkPrefix%>SHIPPED" class="<%="SHIPPED".equals(status) ? "btn" : "btn line"%>">
-        발송 (<%=statusCounts.get("SHIPPED")%>)
+        <%=OrderStatusUtil.getStatusName("SHIPPED")%> (<%=statusCounts.get("SHIPPED")%>)
     </a>
 
     <a href="<%=statusLinkPrefix%>RECEIVED" class="<%="RECEIVED".equals(status) ? "btn" : "btn line"%>">
-        입고완료 (<%=statusCounts.get("RECEIVED")%>)
+        <%=OrderStatusUtil.getStatusName("RECEIVED")%> (<%=statusCounts.get("RECEIVED")%>)
     </a>
 
     <a href="<%=statusLinkPrefix%>REJECTED" class="<%="REJECTED".equals(status) ? "btn" : "btn line"%>">
-        반려/거절 (<%=statusCounts.get("REJECTED")%>)
+        <%=OrderStatusUtil.getStatusName("REJECTED")%> (<%=statusCounts.get("REJECTED")%>)
     </a>
 
     <a href="<%=statusLinkPrefix%>CANCELLED" class="<%="CANCELLED".equals(status) ? "btn" : "btn line"%>">
-        취소/종료 (<%=statusCounts.get("CANCELLED")%>)
+        <%=OrderStatusUtil.getStatusName("CANCELLED")%> (<%=statusCounts.get("CANCELLED")%>)
     </a>
 
 </div>
@@ -315,17 +315,17 @@ if (msg == null) {
 
         <option value="REQUESTED"
             <%="REQUESTED".equals(status) ? "selected" : ""%>>
-            발주 요청
+            <%=OrderStatusUtil.getStatusName("REQUESTED")%>
         </option>
 
         <option value="APPROVED"
             <%="APPROVED".equals(status) ? "selected" : ""%>>
-            승인
+            <%=OrderStatusUtil.getStatusName("APPROVED")%>
         </option>
 
         <option value="PREPARING"
             <%="PREPARING".equals(status) ? "selected" : ""%>>
-            상품 준비
+            <%=OrderStatusUtil.getStatusName("PREPARING")%>
         </option>
 
         <option value="DELIVERY_PENDING"
@@ -335,22 +335,22 @@ if (msg == null) {
 
         <option value="SHIPPED"
             <%="SHIPPED".equals(status) ? "selected" : ""%>>
-            발송
+            <%=OrderStatusUtil.getStatusName("SHIPPED")%>
         </option>
 
         <option value="RECEIVED"
             <%="RECEIVED".equals(status) ? "selected" : ""%>>
-            입고 완료
+            <%=OrderStatusUtil.getStatusName("RECEIVED")%>
         </option>
 
         <option value="REJECTED"
             <%="REJECTED".equals(status) ? "selected" : ""%>>
-            반려 / 공급 불가
+            <%=OrderStatusUtil.getStatusName("REJECTED")%>
         </option>
 
         <option value="CANCELLED"
             <%="CANCELLED".equals(status) ? "selected" : ""%>>
-            취소 / 종료
+            <%=OrderStatusUtil.getStatusName("CANCELLED")%>
         </option>
 
     </select>

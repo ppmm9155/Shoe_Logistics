@@ -132,8 +132,8 @@
         <% if (permission != 3) { %>
             <select name="status">
                 <option value="" <%= "".equals(status) ? "selected" : "" %>>전체 상태</option>
-                <option value="Y" <%= "Y".equals(status) ? "selected" : "" %>>사용 중 (Y)</option>
-                <option value="N" <%= "N".equals(status) ? "selected" : "" %>>비활성 (N)</option>
+                <option value="Y" <%= "Y".equals(status) ? "selected" : "" %>>사용 중</option>
+                <option value="N" <%= "N".equals(status) ? "selected" : "" %>>비활성</option>
             </select>
         <% } %>
         <button type="submit" class="btn line">검색</button>
@@ -184,7 +184,7 @@
                 <td><%= (p.getSupply_price() != null) ? String.format("%,d원", p.getSupply_price()) : "미정" %></td>
                 <td>
                     <% if ("Y".equals(p.getStatus())) { %>
-                        <span class="badge ok">사용중</span>
+                        <span class="badge ok">사용 중</span>
                     <% } else { %>
                         <span class="badge no">비활성</span>
                     <% } %>
