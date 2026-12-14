@@ -356,6 +356,324 @@ public class PurchaseOrderDAO {
         return lists;
     }
 
+    // 통합 발주 목록 조회
+    public int getOrderCount(
+            String user_id, String keyword, String status,
+            String startDate, String endDate,
+            Long filterSupplyId,
+            String expectedStartDate, String expectedEndDate,
+            boolean delayedOnly) {
+
+        Connection conn = null;
+        PreparedStatement pstmt = null;
+        ResultSet rs = null;
+
+        int count = -1;
+
+        if (user_id == null || user_id.trim().equals("")) {
+            return 0;
+        }
+
+        try {
+            conn = DBConnection.getInstance().getConnection();
+
+            StringBuilder sql = new StringBuilder();
+
+            sql.append("select count(*) as cnt from purchase_orders po ");
+
+            // 로그인 사용자 권한 및 소속에 따른 조회 범위 제한
+            sql.append("where exists (select 1 from users u ");
+            sql.append("where u.user_id=? and u.status='Y' and (");
+            sql.append("u.permission=1 ");
+            sql.append("or (u.permission=2 and exists ");
+            sql.append("(select 1 from supply_manager sm ");
+            sql.append("where sm.user_id=u.user_id and sm.supply_id=po.supply_id)) ");
+            sql.append("or (u.permission=3 and exists ");
+            sql.append("(select 1 from storage_manager stm ");
+            sql.append("where stm.user_id=u.user_id and stm.storage_id=po.storage_id)))) ");
+
+            // 발주번호, 상품명, SKU, 공급업체, 창고 검색
+            if (keyword != null && !keyword.trim().equals("")) {
+                sql.append("and (to_char(po.po_id) like ? ");
+                sql.append("or exists (select 1 from products p ");
+                sql.append("where p.product_id=po.product_id and ");
+                sql.append("(upper(p.product_name) like upper(?) ");
+                sql.append("or upper(p.sku_code) like upper(?))) ");
+                sql.append("or exists (select 1 from suppliers su ");
+                sql.append("where su.supply_id=po.supply_id ");
+                sql.append("and upper(su.supply_name) like upper(?)) ");
+                sql.append("or exists (select 1 from storage st ");
+                sql.append("where st.storage_id=po.storage_id ");
+                sql.append("and upper(st.storage_name) like upper(?))) ");
+            }
+
+            // 상태 검색 및 배송 처리 대기 조회 (#41 반영)
+            if ("DELIVERY_PENDING".equals(status)) {
+                sql.append("and po.order_status in ('APPROVED', 'PREPARING') ");
+            } else if (status != null && !status.trim().equals("")) {
+                sql.append("and po.order_status=? ");
+            }
+
+            // 요청일 검색
+            if (isDateFormat(startDate)) {
+                sql.append("and po.requested_at >= to_date(?, 'YYYY-MM-DD') ");
+            }
+
+            if (isDateFormat(endDate)) {
+                sql.append("and po.requested_at < to_date(?, 'YYYY-MM-DD') + 1 ");
+            }
+
+            // 관리자의 특정 공급업체 거래 이력 조회
+            if (filterSupplyId != null && filterSupplyId.longValue() > 0) {
+                sql.append("and po.supply_id=? ");
+            }
+
+            // 납품 예정일 검색
+            if (isDateFormat(expectedStartDate)) {
+                sql.append("and po.expected_at >= to_date(?, 'YYYY-MM-DD') ");
+            }
+
+            if (isDateFormat(expectedEndDate)) {
+                sql.append("and po.expected_at < to_date(?, 'YYYY-MM-DD') + 1 ");
+            }
+
+            // 납품 예정일이 지난 발주만 조회
+            if (delayedOnly) {
+                sql.append("and po.expected_at is not null ");
+                sql.append("and trunc(po.expected_at) < trunc(sysdate) ");
+                sql.append("and po.order_status in ('APPROVED', 'PREPARING', 'SHIPPED') ");
+                // 업무 문제 자동 감지와 동일한 지연 기준 (도착 및 재배송 철회 건 제외)
+                sql.append("and not exists (select 1 from shipments s where s.po_id = po.po_id ");
+                sql.append("and s.shipment_status = 'DELIVERED' and s.cancelled_at is null) ");
+                sql.append("and not exists (select 1 from shipments h join activity_logs w on w.target_type = 'SHIPMENT' and w.target_id = to_char(h.shipment_id) where h.po_id = po.po_id and h.shipment_status = 'CANCELLED' and h.shipment_id = (select max(h2.shipment_id) from shipments h2 where h2.po_id = h.po_id) and w.action = 'REDELIVERY_WITHDRAW' and not exists (select 1 from activity_logs a where a.target_type = 'SHIPMENT' and a.target_id = w.target_id and a.action = 'REDELIVERY' and a.log_id > w.log_id)) ");
+            }
+
+            pstmt = conn.prepareStatement(sql.toString());
+
+            int idx = 1;
+            pstmt.setString(idx++, user_id);
+
+            if (keyword != null && !keyword.trim().equals("")) {
+                String kw = "%" + keyword.trim() + "%";
+
+                pstmt.setString(idx++, kw);
+                pstmt.setString(idx++, kw);
+                pstmt.setString(idx++, kw);
+                pstmt.setString(idx++, kw);
+                pstmt.setString(idx++, kw);
+            }
+
+            // DELIVERY_PENDING은 SQL에 직접 조건을 지정하므로
+            // PreparedStatement 파라미터를 추가하지 않음 (#41 반영)
+            if (status != null && !status.trim().equals("")
+                    && !"DELIVERY_PENDING".equals(status)) {
+                pstmt.setString(idx++, status.trim());
+            }
+
+            if (isDateFormat(startDate)) {
+                pstmt.setString(idx++, startDate);
+            }
+
+            if (isDateFormat(endDate)) {
+                pstmt.setString(idx++, endDate);
+            }
+
+            if (filterSupplyId != null && filterSupplyId.longValue() > 0) {
+                pstmt.setLong(idx++, filterSupplyId.longValue());
+            }
+
+            if (isDateFormat(expectedStartDate)) {
+                pstmt.setString(idx++, expectedStartDate);
+            }
+
+            if (isDateFormat(expectedEndDate)) {
+                pstmt.setString(idx++, expectedEndDate);
+            }
+
+            rs = pstmt.executeQuery();
+
+            if (rs.next()) {
+                count = rs.getInt("cnt");
+            }
+
+        } catch (SQLException e) {
+            e.printStackTrace();
+            return -1;
+
+        } finally {
+            close(rs, pstmt, conn);
+        }
+
+        return count;
+    }
+
+    // 통합 발주 목록 조회
+    public ArrayList<PurchaseOrderBean> getOrderList(
+            String user_id, String keyword, String status,
+            String startDate, String endDate,
+            Long filterSupplyId,
+            String expectedStartDate, String expectedEndDate,
+            boolean delayedOnly, boolean scheduleSort, int startRow, int endRow) {
+
+        Connection conn = null;
+        PreparedStatement pstmt = null;
+        ResultSet rs = null;
+
+        ArrayList<PurchaseOrderBean> lists =
+            new ArrayList<PurchaseOrderBean>();
+
+        if (user_id == null || user_id.trim().equals("")) {
+            return lists;
+        }
+
+        try {
+            conn = DBConnection.getInstance().getConnection();
+
+            StringBuilder sql = new StringBuilder();
+
+            sql.append("select po.po_id, po.supply_id, po.storage_id, po.product_id, ");
+            sql.append("po.order_quantity, po.order_unit_price, po.request_user_id, ");
+            sql.append("po.approve_user_id, po.order_status, po.requested_at, ");
+            sql.append("po.approved_at, po.expected_at, po.decision_reason ");
+            sql.append("from purchase_orders po ");
+
+            // 로그인 사용자 권한 및 소속에 따른 조회 범위 제한
+            sql.append("where exists (select 1 from users u ");
+            sql.append("where u.user_id=? and u.status='Y' and (");
+            sql.append("u.permission=1 ");
+            sql.append("or (u.permission=2 and exists ");
+            sql.append("(select 1 from supply_manager sm ");
+            sql.append("where sm.user_id=u.user_id and sm.supply_id=po.supply_id)) ");
+            sql.append("or (u.permission=3 and exists ");
+            sql.append("(select 1 from storage_manager stm ");
+            sql.append("where stm.user_id=u.user_id and stm.storage_id=po.storage_id)))) ");
+
+            // 발주번호, 상품명, SKU, 공급업체, 창고 검색
+            if (keyword != null && !keyword.trim().equals("")) {
+                sql.append("and (to_char(po.po_id) like ? ");
+                sql.append("or exists (select 1 from products p ");
+                sql.append("where p.product_id=po.product_id and ");
+                sql.append("(upper(p.product_name) like upper(?) ");
+                sql.append("or upper(p.sku_code) like upper(?))) ");
+                sql.append("or exists (select 1 from suppliers su ");
+                sql.append("where su.supply_id=po.supply_id ");
+                sql.append("and upper(su.supply_name) like upper(?)) ");
+                sql.append("or exists (select 1 from storage st ");
+                sql.append("where st.storage_id=po.storage_id ");
+                sql.append("and upper(st.storage_name) like upper(?))) ");
+            }
+
+            // 상태 검색 및 배송 처리 대기 조회 (#41 반영)
+            if ("DELIVERY_PENDING".equals(status)) {
+                sql.append("and po.order_status in ('APPROVED', 'PREPARING') ");
+            } else if (status != null && !status.trim().equals("")) {
+                sql.append("and po.order_status=? ");
+            }
+
+            // 요청일 검색
+            if (isDateFormat(startDate)) {
+                sql.append("and po.requested_at >= to_date(?, 'YYYY-MM-DD') ");
+            }
+
+            if (isDateFormat(endDate)) {
+                sql.append("and po.requested_at < to_date(?, 'YYYY-MM-DD') + 1 ");
+            }
+
+            // 관리자의 특정 공급업체 거래 이력 조회
+            if (filterSupplyId != null && filterSupplyId.longValue() > 0) {
+                sql.append("and po.supply_id=? ");
+            }
+
+            // 납품 예정일 검색
+            if (isDateFormat(expectedStartDate)) {
+                sql.append("and po.expected_at >= to_date(?, 'YYYY-MM-DD') ");
+            }
+
+            if (isDateFormat(expectedEndDate)) {
+                sql.append("and po.expected_at < to_date(?, 'YYYY-MM-DD') + 1 ");
+            }
+
+            // 납품 예정일이 지난 발주만 조회
+            if (delayedOnly) {
+                sql.append("and po.expected_at is not null ");
+                sql.append("and trunc(po.expected_at) < trunc(sysdate) ");
+                sql.append("and po.order_status in ('APPROVED', 'PREPARING', 'SHIPPED') ");
+                // 업무 문제 자동 감지와 동일한 지연 기준 (도착 및 재배송 철회 건 제외)
+                sql.append("and not exists (select 1 from shipments s where s.po_id = po.po_id ");
+                sql.append("and s.shipment_status = 'DELIVERED' and s.cancelled_at is null) ");
+                sql.append("and not exists (select 1 from shipments h join activity_logs w on w.target_type = 'SHIPMENT' and w.target_id = to_char(h.shipment_id) where h.po_id = po.po_id and h.shipment_status = 'CANCELLED' and h.shipment_id = (select max(h2.shipment_id) from shipments h2 where h2.po_id = h.po_id) and w.action = 'REDELIVERY_WITHDRAW' and not exists (select 1 from activity_logs a where a.target_type = 'SHIPMENT' and a.target_id = w.target_id and a.action = 'REDELIVERY' and a.log_id > w.log_id)) ");
+            }
+
+            // 정렬 조건
+            if (scheduleSort) {
+                sql.append("order by case when po.expected_at is null then 1 else 0 end, ");
+                sql.append("po.expected_at asc, po.po_id desc");
+            } else {
+                sql.append("order by po.requested_at desc, po.po_id desc");
+            }
+
+            pstmt = conn.prepareStatement("select * from (select rownum as rank, t.* from ("
+                + sql.toString() + ") t) where rank between ? and ? order by rank");
+
+            int idx = 1;
+            pstmt.setString(idx++, user_id);
+
+            if (keyword != null && !keyword.trim().equals("")) {
+                String kw = "%" + keyword.trim() + "%";
+
+                pstmt.setString(idx++, kw);
+                pstmt.setString(idx++, kw);
+                pstmt.setString(idx++, kw);
+                pstmt.setString(idx++, kw);
+                pstmt.setString(idx++, kw);
+            }
+
+            // DELIVERY_PENDING은 SQL에 직접 조건을 지정하므로
+            // PreparedStatement 파라미터를 추가하지 않음 (#41 반영)
+            if (status != null && !status.trim().equals("")
+                    && !"DELIVERY_PENDING".equals(status)) {
+                pstmt.setString(idx++, status.trim());
+            }
+
+            if (isDateFormat(startDate)) {
+                pstmt.setString(idx++, startDate);
+            }
+
+            if (isDateFormat(endDate)) {
+                pstmt.setString(idx++, endDate);
+            }
+
+            if (filterSupplyId != null && filterSupplyId.longValue() > 0) {
+                pstmt.setLong(idx++, filterSupplyId.longValue());
+            }
+
+            if (isDateFormat(expectedStartDate)) {
+                pstmt.setString(idx++, expectedStartDate);
+            }
+
+            if (isDateFormat(expectedEndDate)) {
+                pstmt.setString(idx++, expectedEndDate);
+            }
+
+            pstmt.setInt(idx++, startRow);
+            pstmt.setInt(idx, endRow);
+            rs = pstmt.executeQuery();
+
+            while (rs.next()) {
+                lists.add(makeOrderBean(rs));
+            }
+
+        } catch (SQLException e) {
+            e.printStackTrace();
+            return null;
+
+        } finally {
+            close(rs, pstmt, conn);
+        }
+
+        return lists;
+    }
+
     // 상태별 발주 건수 조회
     // 관리자 전체 / 공급업체 소속 / 창고 관리자 담당 창고
     public Map<String, Integer> getOrderStatusCounts(String user_id) {
