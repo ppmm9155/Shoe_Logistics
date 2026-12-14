@@ -1,3 +1,4 @@
+<%@page import="common.OrderStatusUtil"%>
 <%@page import="common.AuthCheck"%>
 <%@page import="common.Paging"%>
 <%@page import="common.HtmlUtil"%>
@@ -137,7 +138,7 @@
 			<% } %>
 			<a href="issueDetail.jsp?issue_id=<%=ib.getIssue_id()%>"><%=nv(ib.getTitle())%></a>
 		</td>
-		<td><%=IssueStatusUtil.statusName(ib.getIssue_status())%></td>
+		<td><span class="badge <%=IssueStatusUtil.statusClass(ib.getIssue_status())%>"><%=HtmlUtil.escape(IssueStatusUtil.statusName(ib.getIssue_status()))%></span></td>
 		<td><%=nv(ib.getReported_by())%></td>
 		<td><%=dt(ib.getDetected_at())%></td>
 	</tr>
@@ -172,7 +173,7 @@
 	<% for (PurchaseOrderBean pb : delayed) { %>
 	<tr align="center">
 		<td><%=pb.getPo_id()%></td>
-		<td><%=nv(pb.getOrder_status())%></td>
+		<td><span class="badge <%=OrderStatusUtil.getStatusClass(pb.getOrder_status())%>"><%=HtmlUtil.escape(OrderStatusUtil.getStatusName(pb.getOrder_status()))%></span></td>
 		<td><%=day(pb.getExpected_at())%></td>
 		<% if (permission == 2 || permission == 3) { %>
 		<td>

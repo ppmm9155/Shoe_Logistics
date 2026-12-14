@@ -1,3 +1,4 @@
+<%@page import="common.OrderStatusUtil"%>
 <%@page import="common.AuthCheck"%>
 <%@page import="common.HtmlUtil"%>
 <%@page import="common.IssueStatusUtil"%>
@@ -83,7 +84,7 @@
 <h3>업무 문제</h3>
 <table border="1">
 	<tr><th>번호</th><td><%=d.getIssue_id()%></td></tr>
-	<tr><th>상태</th><td><strong><%=IssueStatusUtil.statusName(st)%></strong></td></tr>
+	<tr><th>상태</th><td><span class="badge <%=IssueStatusUtil.statusClass(st)%>"><%=HtmlUtil.escape(IssueStatusUtil.statusName(st))%></span></td></tr>
 	<tr><th>유형</th><td><%=IssueStatusUtil.typeName(type)%></td></tr>
 	<tr><th>신고자</th><td><%=nv(d.getReported_by())%></td></tr>
 	<tr><th>신고일</th><td><%=dt(d.getDetected_at())%></td></tr>
@@ -94,7 +95,7 @@
 <h3>관련 발주</h3>
 <table border="1">
 	<tr><th>발주 번호</th><td><%=d.getPo_id()%></td></tr>
-	<tr><th>발주 상태</th><td><%=nv(d.getOrder_status())%></td></tr>
+	<tr><th>발주 상태</th><td><span class="badge <%=OrderStatusUtil.getStatusClass(d.getOrder_status())%>"><%=HtmlUtil.escape(OrderStatusUtil.getStatusName(d.getOrder_status()))%></span></td></tr>
 	<tr><th>상품 / 수량</th><td><%=nv(d.getProduct_name())%> / <%=d.getOrder_quantity()%></td></tr>
 	<tr><th>공급업체</th><td><%=nv(d.getSupply_name())%></td></tr>
 	<tr><th>창고</th><td><%=nv(d.getStorage_name())%></td></tr>

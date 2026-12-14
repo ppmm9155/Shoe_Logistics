@@ -88,7 +88,7 @@
 		<td><%=nb.getNotification_id() %></td>
 		<td><a href="issueDetail.jsp?issue_id=<%=nb.getIssue_id()%>"><%=nb.getIssue_id()%></a></td>
 		<td><%=HtmlUtil.escape(nb.getMessage()) %></td>
-		<td><%="Y".equals(nb.getIs_read()) ? "읽음":"미확인" %></td>
+		<td><span class="badge <%="Y".equals(nb.getIs_read()) ? "cancelled" : "wait"%>"><%="Y".equals(nb.getIs_read()) ? "읽음" : "미확인"%></span></td>
 		<td><%=nb.getCreated_at() %></td>
 		<td><%=nb.getRead_at()==null ? "-":nb.getRead_at() %></td>
 		<td align="center">
