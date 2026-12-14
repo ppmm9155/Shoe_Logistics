@@ -72,6 +72,37 @@
         endDate = defaultEnd;
     }
 
+    // 최근 7일, 30일, 90일 빠른 조회
+    String period = request.getParameter("period");
+    if("7".equals(period) || "30".equals(period) || "90".equals(period)){
+        startDate = today.minusDays(Integer.parseInt(period) - 1).toString();
+        endDate = defaultEnd;
+    }
+
+    // 날짜 형식 및 조회 범위 검사
+    try{
+        if(!startDate.matches("[0-9]{4}-[0-9]{2}-[0-9]{2}")
+                || !endDate.matches("[0-9]{4}-[0-9]{2}-[0-9]{2}")
+                || LocalDate.parse(startDate).isAfter(LocalDate.parse(endDate))
+                || LocalDate.parse(startDate).getYear() < 1
+                || LocalDate.parse(endDate).getYear() < 1){
+            throw new IllegalArgumentException();
+        }
+    }catch(RuntimeException e){
+        response.sendError(400, "조회 기간을 확인해 주세요.");
+        return;
+    }
+
+    // 선택된 기간에 맞는 빠른 조회 버튼 표시
+    int selectedPeriod = 0;
+    if(defaultEnd.equals(endDate)){
+        for(int days : new int[]{7, 30, 90}){
+            if(today.minusDays(days - 1).toString().equals(startDate)){
+                selectedPeriod = days;
+            }
+        }
+    }
+
     // 4. StockIODAO 통계 메서드 3종 호출
     StockIODAO stockDao = StockIODAO.getInstance();
     Map<String, Long> summary = stockDao.getStatSummary(storageId, startDate, endDate);
@@ -106,6 +137,7 @@
 <style>
     .stat-sub-info { color: #555; font-size: 14px; margin-bottom: 16px; }
     .stat-filter-box { background: #f8f9fa; border: 1px solid #ddd; padding: 14px; border-radius: 6px; margin-bottom: 20px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+    .stat-period-buttons { display: flex; flex-wrap: wrap; gap: 8px; width: 100%; }
     .stat-filter-box label { font-weight: bold; }
     .stat-filter-box input { padding: 6px 10px; }
     .stat-summary-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 24px; }
@@ -138,6 +170,12 @@
 
 <!-- 검색 조건 폼 -->
 <form method="get" action="statistics.jsp" class="stat-filter-box">
+    <div class="stat-period-buttons">
+        <% for(int days : new int[]{7, 30, 90}){ %>
+            <button type="submit" name="period" value="<%=days%>" formnovalidate
+                class="<%=selectedPeriod == days ? "btn" : "btn line"%>">최근 <%=days%>일</button>
+        <% } %>
+    </div>
     <div>
         <label for="startDate">시작일</label>
         <input type="date" id="startDate" name="startDate" value="<%= HtmlUtil.escape(startDate) %>" required>
