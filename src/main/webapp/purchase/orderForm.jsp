@@ -136,7 +136,7 @@ function checkOrderForm() {
     <%=mode.equals("insert") ? "신규 발주 요청" : "발주 수량 수정"%>
 </h2>
 
-<div class="form-box order-form-box">
+<div class="form-box order-form-box" style="width:900px; max-width:900px;">
 
     <div class="form-row">
 
