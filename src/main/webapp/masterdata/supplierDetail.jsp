@@ -75,7 +75,7 @@
         </tr>
         <tr>
             <th>공급업체명</th>
-            <td><span class="supplier-label <%=SupplierUtil.colorClass(sb.getSupply_id())%>"><%=HtmlUtil.escape(SupplierUtil.label(sb.getSupply_name(), sb.getSupply_id()))%></span></td>
+            <td><%=HtmlUtil.escape(SupplierUtil.label(sb.getSupply_name(), sb.getSupply_id()))%></td>
         </tr>
         <tr>
             <th>주소</th>

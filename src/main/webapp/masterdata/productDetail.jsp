@@ -98,7 +98,7 @@
                     <th>SKU 코드</th>
                     <td><strong><%= HtmlUtil.escape(p.getSku_code()) %></strong></td>
                     <th>공급업체</th>
-                    <td><span class="supplier-label <%=SupplierUtil.colorClass(p.getSupply_id())%>"><%=HtmlUtil.escape(SupplierUtil.label(supplyName, p.getSupply_id()))%></span></td>
+                    <td><span class="<%=permission != 2 ? "supplier-label " + SupplierUtil.colorClass(p.getSupply_id()) : ""%>"><%=HtmlUtil.escape(SupplierUtil.label(supplyName, p.getSupply_id()))%></span></td>
                 </tr>
                 <tr>
                     <th>브랜드</th>

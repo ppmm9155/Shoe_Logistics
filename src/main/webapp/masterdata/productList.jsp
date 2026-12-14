@@ -172,7 +172,7 @@
             <tr>
                 <td><%= p.getProduct_id() %></td>
                 <td><strong><%= HtmlUtil.escape(p.getSku_code()) %></strong></td>
-                <td><span class="supplier-label <%=SupplierUtil.colorClass(p.getSupply_id())%>"><%=HtmlUtil.escape(SupplierUtil.label(supplyName, p.getSupply_id()))%></span></td>
+                <td><span class="<%=permission != 2 ? "supplier-label " + SupplierUtil.colorClass(p.getSupply_id()) : ""%>"><%=HtmlUtil.escape(SupplierUtil.label(supplyName, p.getSupply_id()))%></span></td>
                 <td><%= HtmlUtil.escape(p.getBrand()) %></td>
                 <td><%= HtmlUtil.escape(p.getModel_code()) %></td>
                 <td>
