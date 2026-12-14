@@ -188,6 +188,7 @@
 %>
 
 <%@ include file="/common/top.jsp" %>
+<div class="detail-container">
 
 <!-- 공통 유효성 검사 JS -->
 <script src="<%=getContextPath%>/assets/js/validation.js"></script>
@@ -272,7 +273,8 @@
 
 <h2>입고 상세정보</h2>
 
-<table border="1">
+<section class="detail-section">
+<table class="detail-table" border="1">
 
     <tr>
         <th>발주 번호</th>
@@ -330,6 +332,7 @@
     </tr>
 
 </table>
+</section>
 
 
 <%
@@ -340,7 +343,8 @@
         if(mismatchPreview){
 %>
 
-    <h2 style="color:red;">검수 불일치 발견</h2>
+    <section class="detail-section">
+<h3 style="color:#c0392b;">검수 불일치 발견</h3>
 
     <p>
         발주 정보와 실제 입력한 검수 정보가 일치하지 않습니다.
@@ -351,7 +355,7 @@
         실제 검수 불일치인 경우 업무 문제를 등록해 주세요.
     </p>
 
-    <table border="1">
+    <table class="detail-history" border="1">
 
         <tr>
             <th>검수 항목</th>
@@ -441,7 +445,7 @@
 
 
     <!-- 실제 검수 불일치 업무 문제 등록 -->
-    <form action="receiptConfirmPro.jsp"
+    <form class="action-form" action="receiptConfirmPro.jsp"
           method="post"
           onsubmit="return mismatchCheck()">
 
@@ -466,23 +470,24 @@
                name="actual_quantity"
                value="<%=previewQuantity%>">
 
-        <input type="submit" class="btn danger"
-               value="실제 불일치 확정 및 문제 등록">
+        <div class="action-buttons"><input type="submit" class="btn danger"
+               value="실제 불일치 확정 및 문제 등록"></div>
 
     </form>
 
     <p>
         위 버튼은 비교표에 표시된 검수 결과를 업무 문제로 등록합니다.
     </p>
+</section>
 
 <%
         }// 검수 불일치 안내 종료
 %>
 
 
-    <h2>입고 검수</h2>
+    <h3 class="action-section">입고 검수</h3>
 
-    <form action="receiptConfirmPro.jsp"
+    <form class="action-form" action="receiptConfirmPro.jsp"
           method="post"
           onsubmit="return receiptCheck(this)">
 
@@ -495,7 +500,7 @@
                name="po_id"
                value="<%=rb.getPo_id()%>">
 
-        <table border="1">
+        <table class="detail-table" border="1">
 
             <tr>
 
@@ -557,10 +562,10 @@
         </table>
 
 
-        <input type="submit" class="btn"
+        <div class="action-buttons"><input type="submit" class="btn"
                value="<%=mismatchPreview
                    ? "재검수 및 입고 확정"
-                   : "입고 검수 및 확정"%>">
+                   : "입고 검수 및 확정"%>"></div>
 
     </form>
 
@@ -574,4 +579,5 @@
     목록
 </button>
 
+</div>
 <%@ include file="/common/bottom.jsp" %>

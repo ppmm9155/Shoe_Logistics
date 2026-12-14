@@ -139,6 +139,7 @@
 %>
 
 <%@ include file="/common/top.jsp" %>
+<div class="detail-container">
 
 <!-- 공통 유효성 검사 JS -->
 <script src="<%=getContextPath%>/assets/js/validation.js"></script>
@@ -168,7 +169,8 @@
 
 <h2>재고 상세정보</h2>
 
-<table border="1">
+<section class="detail-section">
+<table class="detail-table" border="1">
 
     <tr>
         <th>창고 번호</th>
@@ -215,6 +217,7 @@
     </tr>
 
 </table>
+</section>
 
 <%
 
@@ -223,9 +226,9 @@
 
 %>
 
-    <h2>안전 재고 기준 변경</h2>
+    <h3 class="action-section">안전 재고 기준 변경</h3>
 
-    <form action="safetyStockPro.jsp"
+    <form class="action-form" action="safetyStockPro.jsp"
           method="post"
           onsubmit="return safetyStockCheck(this)">
 
@@ -235,7 +238,7 @@
         <input type="hidden" name="product_id"
                value="<%=ib.getProduct_id()%>">
 
-        <table border="1">
+        <table class="detail-table" border="1">
 
             <tr>
                 <th>안전 재고</th>
@@ -250,7 +253,7 @@
 
         </table>
 
-        <input type="submit" class="btn" value="안전 재고 변경">
+        <div class="action-buttons"><input type="submit" class="btn" value="안전 재고 변경"></div>
 
     </form>
 
@@ -265,4 +268,5 @@
     목록
 </button>
 
+</div>
 <%@ include file="/common/bottom.jsp" %>

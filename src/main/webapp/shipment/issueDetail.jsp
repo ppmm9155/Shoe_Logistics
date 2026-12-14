@@ -82,9 +82,12 @@
 %>
 
 <%@ include file="/common/top.jsp"%>
+<div class="detail-container">
 
+<h2>업무 문제 상세정보</h2>
+<section class="detail-section">
 <h3>업무 문제</h3>
-<table border="1">
+<table class="detail-table" border="1">
 	<tr><th>번호</th><td><%=d.getIssue_id()%></td></tr>
 	<tr><th>상태</th><td><span class="badge <%=IssueStatusUtil.statusClass(st)%>"><%=HtmlUtil.escape(IssueStatusUtil.statusName(st))%></span></td></tr>
 	<tr><th>유형</th><td><%=IssueStatusUtil.typeName(type)%></td></tr>
@@ -93,9 +96,11 @@
 	<tr><th>제목</th><td><%=nv(d.getTitle())%></td></tr>
 	<tr><th>내용</th><td><%=lines(d.getDescription())%></td></tr>
 </table>
+</section>
 
+<section class="detail-section">
 <h3>관련 발주</h3>
-<table border="1">
+<table class="detail-table" border="1">
 	<tr><th>발주 번호</th><td><%=d.getPo_id()%></td></tr>
 	<tr><th>발주 상태</th><td><%=HtmlUtil.escape(OrderStatusUtil.getStatusName(d.getOrder_status()))%></td></tr>
 	<tr><th>상품 / 수량</th><td><%=nv(d.getProduct_name())%> / <%=String.format("%,d", d.getOrder_quantity())%>켤레</td></tr>
@@ -103,7 +108,9 @@
 	<tr><th>창고</th><td><%=nv(StorageUtil.label(d.getStorage_name(), d.getStorage_id()))%></td></tr>
 	<tr><th>납품 예정일</th><td><%=day(d.getExpected_at())%></td></tr>
 </table>
+</section>
 
+<section class="detail-section">
 <h3>관련 화면</h3>
 <p>처리 담당: <strong><%=IssueStatusUtil.ownerName(type)%></strong></p>
 
@@ -120,18 +127,22 @@
 	onclick="location.href='../inventory/receiptList.jsp'">
 <% } %>
 
+</section>
+
 <% if ("RESOLVED".equals(st)) { %>
 
+<section class="detail-section">
 <h3>해결 내용</h3>
-<table border="1">
+<table class="detail-table" border="1">
 	<tr><th>처리자</th><td><%=nv(d.getResolved_by())%></td></tr>
 	<tr><th>처리일</th><td><%=dt(d.getResolved_at())%></td></tr>
 	<tr><th>내용</th><td><%=lines(d.getResolution())%></td></tr>
 </table>
+</section>
 
 <% } else if (permission == 1) { %>
 
-<h3>처리</h3>
+<h3 class="action-section">업무 문제 처리</h3>
 <% if ("DELIVERY_PROBLEM".equals(type)) { %>
 <p>관리자가 재배송 또는 배송 취소를 결정하고 실제 조치 결과를 확인한 후 해결합니다.</p>
 <% } else if ("RECEIPT_MISMATCH".equals(type)) { %>
@@ -139,17 +150,17 @@
 <% } %>
 
 <% if ("OPEN".equals(st)) { %>
-<form method="post" action="issuePro.jsp">
+<form class="action-form" method="post" action="issuePro.jsp">
 	<input type="hidden" name="check" value="2">
 	<input type="hidden" name="issue_id" value="<%=d.getIssue_id()%>">
-	<input type="submit" class="btn" value="확인 (처리 시작)">
+	<div class="action-buttons"><input type="submit" class="btn" value="확인 (처리 시작)"></div>
 </form>
 <% } %>
 
-<form method="post" action="issuePro.jsp" onsubmit="return checkResolve(this)">
+<form class="action-form" method="post" action="issuePro.jsp" onsubmit="return checkResolve(this)">
 	<input type="hidden" name="check" value="3">
 	<input type="hidden" name="issue_id" value="<%=d.getIssue_id()%>">
-	<table border="1">
+	<table class="detail-table" border="1">
 		<% if ("DELIVERY_DELAY".equals(type)) { %>
 		<tr>
 			<th>새 납품 예정일</th>
@@ -164,7 +175,7 @@
 			<td><textarea name="resolution" rows="5" cols="70" placeholder="조치 내용을 입력하세요"></textarea></td>
 		</tr>
 	</table>
-	<input type="submit" class="btn" value="해결 완료">
+	<div class="action-buttons"><input type="submit" class="btn" value="해결 완료"></div>
 </form>
 
 <script src="<%=request.getContextPath()%>/assets/js/validation.js"></script>
@@ -181,6 +192,7 @@
 <br>
 <input type="button" class="btn line" value="목록으로" onclick="location.href='issueList.jsp'">
 
+</div>
 <%@ include file="/common/bottom.jsp"%>
 
 <% } else { %>
