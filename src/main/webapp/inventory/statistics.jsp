@@ -198,8 +198,6 @@
     .stat-table th, .stat-table td { border: 1px solid #ddd; padding: 9px 10px; text-align: center; }
     .stat-table th { background: #f1f3f5; }
     .stat-table td.left { text-align: left; }
-    .badge-low { background: #ffe3e3; color: #c92a2a; padding: 2px 7px; border-radius: 4px; font-weight: bold; font-size: 12px; }
-    .badge-ok { background: #ebfbee; color: #2b8a3e; padding: 2px 7px; border-radius: 4px; font-size: 12px; }
     @media (max-width: 900px) {
         .stat-summary-grid { grid-template-columns: repeat(2, 1fr); }
     }
@@ -451,9 +449,9 @@
                     <td><%= String.format("%,d", safetyQty) %></td>
                     <td>
                         <% if (isLow) { %>
-                            <span class="badge-low">부족</span>
+                            <span class="badge no">부족</span>
                         <% } else { %>
-                            <span class="badge-ok">정상</span>
+                            <span class="badge ok">정상</span>
                         <% } %>
                     </td>
                 </tr>
