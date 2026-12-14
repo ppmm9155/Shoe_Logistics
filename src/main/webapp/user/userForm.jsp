@@ -145,7 +145,7 @@
         </tr>
 
         <tr>
-            <th>이름</th>
+            <th>이름 <span class="required-mark" aria-hidden="true">*</span></th>
             <td>
                 <input type="text" name="name"
                     value="<%=HtmlUtil.escape(udb.getName())%>" maxlength="90">
@@ -153,7 +153,7 @@
         </tr>
 
         <tr>
-            <th>이메일</th>
+            <th>이메일 <span class="required-mark" aria-hidden="true">*</span></th>
             <td>
                 <input type="email" name="email"
                     value="<%=udb.getEmail()==null ? "" : HtmlUtil.escape(udb.getEmail())%>" maxlength="254">
@@ -161,7 +161,7 @@
         </tr>
 
         <tr>
-            <th>전화번호</th>
+            <th>전화번호 <span class="required-mark" aria-hidden="true">*</span></th>
             <td>
                 <input type="text" name="phone"
                     value="<%=udb.getPhone()==null ? "" : HtmlUtil.escape(udb.getPhone())%>" maxlength="20">
@@ -185,35 +185,35 @@
     <table border="1" cellpadding="10" cellspacing="0">
 
         <tr>
-            <th>아이디</th>
+            <th>아이디 <span class="required-mark" aria-hidden="true">*</span></th>
             <td>
                 <input type="text" name="user_id" maxlength="15">
             </td>
         </tr>
 
         <tr>
-            <th>비밀번호</th>
+            <th>비밀번호 <span class="required-mark" aria-hidden="true">*</span></th>
             <td>
                 <input type="password" name="user_pw" maxlength="15">
             </td>
         </tr>
 
         <tr>
-            <th>이름</th>
+            <th>이름 <span class="required-mark" aria-hidden="true">*</span></th>
             <td>
                 <input type="text" name="name" maxlength="90">
             </td>
         </tr>
 
         <tr>
-            <th>이메일</th>
+            <th>이메일 <span class="required-mark" aria-hidden="true">*</span></th>
             <td>
                 <input type="email" name="email" maxlength="254">
             </td>
         </tr>
 
         <tr>
-            <th>전화번호</th>
+            <th>전화번호 <span class="required-mark" aria-hidden="true">*</span></th>
             <td>
                 <input type="text" name="phone" maxlength="20">
             </td>

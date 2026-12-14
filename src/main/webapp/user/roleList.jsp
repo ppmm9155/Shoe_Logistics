@@ -98,9 +98,7 @@
 
 </form>
 
-<br>
-
-조회된 사용자 <%=queryError ? 0 : count%>명
+<p class="list-count">조회 결과 <strong><%=queryError ? 0 : count%></strong>명</p>
 
 <div class="list-table-wrap">
 <table class="list-table">

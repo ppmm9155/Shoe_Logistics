@@ -170,7 +170,7 @@ function checkOrderForm() {
 
         <% if(mode.equals("insert")) { %>
             <div class="form-row">
-                <label>발주 상품 *</label>
+                <label>발주 상품 <span class="required-mark" aria-hidden="true">*</span></label>
                 <select name="product_id" required>
                     <option value="">
                         -- 발주할 상품 선택 --
@@ -213,7 +213,7 @@ function checkOrderForm() {
                 <p>현재 발주 가능한 상품이 없습니다.</p>
             <% } %>
             <div class="form-row">
-                <label>발주 수량 *</label>
+                <label>발주 수량 <span class="required-mark" aria-hidden="true">*</span></label>
                 <input type="number"
                        name="order_quantity"
                        min="1"
@@ -257,7 +257,7 @@ function checkOrderForm() {
             </div>
 
             <div class="form-row">
-                <label>변경할 발주 수량 *</label>
+                <label>변경할 발주 수량 <span class="required-mark" aria-hidden="true">*</span></label>
                 <input type="number"
                        name="order_quantity"
                        min="1"

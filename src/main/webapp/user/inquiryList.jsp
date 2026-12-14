@@ -51,7 +51,7 @@
     %>
 
 <%@ include file="/common/top.jsp" %>
-<h2>문의사항 목록 (조회 건수: <%=inquiryQueryError ? 0 : inquiryCount%>)</h2>
+<h2>문의사항 목록</h2>
 
 <% if(isAdmin){ %>
 
@@ -80,6 +80,7 @@
     }
 %>
 
+<p class="list-count">조회 결과 <strong><%=inquiryQueryError ? 0 : inquiryCount%></strong>건</p>
 <div class="list-table-wrap">
 <table class="list-table">
 

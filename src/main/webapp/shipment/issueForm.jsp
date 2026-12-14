@@ -55,7 +55,7 @@
 	<input type="hidden" name="check" value="1">
 	<table>
 		<tr>
-			<td>발주 번호</td>
+			<td>발주 번호 <span class="required-mark" aria-hidden="true">*</span></td>
 			<td>
 				<select name="po_id">
 					<option value="">-- 발주 선택 --</option>
@@ -72,7 +72,7 @@
 			</td>
 		</tr>
 		<tr>
-			<td>유형</td>
+			<td>유형 <span class="required-mark" aria-hidden="true">*</span></td>
 			<td>
 				<select name="issue_type">
 					<option value="">-- 유형 선택 --</option>
@@ -85,11 +85,11 @@
 			</td>
 		</tr>
 		<tr>
-			<td>제목</td>
+			<td>제목 <span class="required-mark" aria-hidden="true">*</span></td>
 			<td><input type="text" name="title" size="60" maxlength="100" required></td>
 		</tr>
 		<tr>
-			<td>내용</td>
+			<td>내용 <span class="required-mark" aria-hidden="true">*</span></td>
 			<td><textarea name="description" rows="8" cols="70" maxlength="1000" required></textarea></td>
 		</tr>
 		<tr>

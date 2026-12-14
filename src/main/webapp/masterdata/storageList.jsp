@@ -82,9 +82,7 @@
         + 창고 등록
     </a>
 </form>
-<br>
-
-조회된 창고 <%= lists.size() %>개
+<p class="list-count">조회 결과 <strong><%= lists.size() %></strong>개</p>
 
 <div class="list-table-wrap">
 <table class="list-table">

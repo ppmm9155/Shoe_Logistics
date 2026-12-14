@@ -404,11 +404,7 @@ if (msg == null) {
 
 </form>
 
-<br>
-
-<p>
-    조회된 발주 <strong><%=orderQueryError ? 0 : orderCount%></strong>건
-</p>
+<p class="list-count">조회 결과 <strong><%=orderQueryError ? 0 : orderCount%></strong>건</p>
 
 <div class="list-table-wrap">
 <table class="list-table">

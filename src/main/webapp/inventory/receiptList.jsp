@@ -109,7 +109,7 @@
 
 <h2>입고 대상 목록</h2>
 
-전체 <%=receiptCount%>건
+<p class="list-count">조회 결과 <strong><%=receiptCount%></strong>건</p>
 
 <div class="list-table-wrap">
 <table class="list-table">

@@ -274,3 +274,8 @@ nav.side .nav-unread { display: inline-block; margin-left: 4px; padding: 1px 6px
 .list-table tr.unread-row > td { background: #fff8e1; }
 .list-table tr.unread-row:hover > td { background: #fff0c2; }
 .list-table tr.unread-row .notification-message { font-weight: 600; }
+
+/* ===== 목록 조회 정보 및 필수 입력 표시 ===== */
+.list-count { margin: 8px 0 10px; font-size: 13px; color: #667085; }
+.list-count strong { color: #2f5d9f; font-variant-numeric: tabular-nums; }
+.required-mark { color: #c0392b; font-weight: bold; }

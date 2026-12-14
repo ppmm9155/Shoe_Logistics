@@ -208,10 +208,8 @@
 
     <a href="logList.jsp?permission=<%=permission%>" class="btn line">초기화</a>
 </form>
-<br>
-
 <h3><%=permissionName %> 활동 기록</h3>
-조회된 활동 기록 : <%=lists == null ? 0 : count%> 건
+<p class="list-count">조회 결과 <strong><%=lists == null ? 0 : count%></strong>건</p>
 <div class="list-table-wrap">
 <table class="list-table">
     <tr>

@@ -62,8 +62,7 @@
  	<button type="submit" class="btn">검색</button>
  	<a href="userList.jsp" class="btn line">초기화</a>
 	<a href="userForm.jsp" class="btn toolbar-register">+ 사용자 등록</a></form>
-<br>
-조회된 사용자 <%= userQueryError ? 0 : userCount %>명
+<p class="list-count">조회 결과 <strong><%= userQueryError ? 0 : userCount %></strong>명</p>
 
 <div class="list-table-wrap">
 <table class="list-table">

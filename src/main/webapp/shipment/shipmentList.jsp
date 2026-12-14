@@ -102,7 +102,7 @@
         <button type="button" class="btn toolbar-register" onclick="return goInsertForm()">+ 배송 및 재배송</button>
     <% } %>
 </div>
-<p>전체 <%=shipmentQueryError ? 0 : shipmentCount%>건</p>
+<p class="list-count">조회 결과 <strong><%=shipmentQueryError ? 0 : shipmentCount%></strong>건</p>
 
 <form name="shipmentlist">
     <div class="list-table-wrap">

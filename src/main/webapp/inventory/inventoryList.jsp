@@ -128,7 +128,7 @@
     <a href="inventoryList.jsp?type=low" class="<%="low".equals(type) ? "btn" : "btn line"%>">부족 재고</a>
 </div>
 
-<p>전체 <%=inventoryCount%>건</p>
+<p class="list-count">조회 결과 <strong><%=inventoryCount%></strong>건</p>
 
 <!-- 재고 목록 출력 -->
 

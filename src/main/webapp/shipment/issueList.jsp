@@ -112,7 +112,7 @@
         <a href="issueForm.jsp" class="btn toolbar-register">+ 업무 문제 등록</a>
     <% } %>
 </div>
-<p>전체 <%=issueQueryError ? 0 : issueCount%>건</p>
+<p class="list-count">조회 결과 <strong><%=issueQueryError ? 0 : issueCount%></strong>건</p>
 <div class="list-table-wrap">
 <table class="list-table">
 	<tr>
@@ -156,7 +156,7 @@
 
 <% if (!unresolvedOnly) { %>
 <h3>납품 지연 발주</h3>
-<p>전체 <%=delayedQueryError ? 0 : delayedCount%>건</p>
+<p class="list-count">조회 결과 <strong><%=delayedQueryError ? 0 : delayedCount%></strong>건</p>
 <div class="list-table-wrap">
 <table class="list-table">
 	<tr>

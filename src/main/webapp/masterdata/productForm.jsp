@@ -135,7 +135,7 @@ function validateProductForm() {
         <% } %>
 
         <div class="form-row">
-            <label>공급업체 *</label>
+            <label>공급업체 <span class="required-mark" aria-hidden="true">*</span></label>
             <% if (permission == 2) { %>
                 <input type="hidden" name="supply_id" value="<%= supplyId %>">
                 <input type="text" value="<%=HtmlUtil.escape(SupplierUtil.label(currentSupplyName, supplyId))%>" readonly>
@@ -156,37 +156,37 @@ function validateProductForm() {
         </div>
 
         <div class="form-row">
-            <label>상품명 *</label>
+            <label>상품명 <span class="required-mark" aria-hidden="true">*</span></label>
             <input type="text" name="product_name" maxlength="100" 
                    value="<%= isEdit ? HtmlUtil.escape(product.getProduct_name()) : "" %>" placeholder="예: 에어 포스 1 로우">
         </div>
 
         <div class="form-row">
-            <label>브랜드 *</label>
+            <label>브랜드 <span class="required-mark" aria-hidden="true">*</span></label>
             <input type="text" name="brand" maxlength="60"
                    value="<%= isEdit ? HtmlUtil.escape(product.getBrand()) : "" %>" <%= lockIdentity ? "readonly" : "" %> placeholder="예: NIKE">
         </div>
 
         <div class="form-row">
-            <label>모델코드 *</label>
+            <label>모델코드 <span class="required-mark" aria-hidden="true">*</span></label>
             <input type="text" name="model_code" maxlength="50" 
                    value="<%= isEdit ? HtmlUtil.escape(product.getModel_code()) : "" %>" <%= lockIdentity ? "readonly" : "" %> placeholder="예: CW2288-111">
         </div>
 
         <div class="form-row">
-            <label>신발 사이즈 (mm) *</label>
+            <label>신발 사이즈 (mm) <span class="required-mark" aria-hidden="true">*</span></label>
             <input type="number" step="0.1" min="0.1" max="9999.9" name="shoe_size" 
                    value="<%= isEdit ? product.getShoe_size() : "" %>" <%= lockIdentity ? "readonly" : "" %> placeholder="예: 260">
         </div>
 
         <div class="form-row">
-            <label>색상 *</label>
+            <label>색상 <span class="required-mark" aria-hidden="true">*</span></label>
             <input type="text" name="color" maxlength="50" 
                    value="<%= isEdit ? HtmlUtil.escape(product.getColor()) : "" %>" <%= lockIdentity ? "readonly" : "" %> placeholder="예: 화이트">
         </div>
 
         <div class="form-row">
-            <label>SKU 코드 (고유값) *</label>
+            <label>SKU 코드 (고유값) <span class="required-mark" aria-hidden="true">*</span></label>
             <input type="text" name="sku_code" maxlength="60" 
                    value="<%= isEdit ? HtmlUtil.escape(product.getSku_code()) : "" %>" <%= lockIdentity ? "readonly" : "" %> placeholder="예: NK-CW2288-260-WHT">
         </div>

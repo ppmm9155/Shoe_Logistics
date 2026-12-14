@@ -67,7 +67,7 @@
 
 </div>
 
-조회된 알림 <%=notificationQueryError ? 0 : notificationCount%>개
+<p class="list-count">조회 결과 <strong><%=notificationQueryError ? 0 : notificationCount%></strong>건</p>
 
 <div class="list-table-wrap">
 <table class="list-table">

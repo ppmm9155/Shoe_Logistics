@@ -70,12 +70,12 @@ function checkInquiry(form) {
 	</tr>
 	<!-- 아마 여기 부분은 로그인 부분 만들면 수정해야할 것 같습니다 -->
 	<tr>
-		<td>문의 사항 제목</td>
+		<td>문의 사항 제목 <span class="required-mark" aria-hidden="true">*</span></td>
 		<td><input type = "text" name = "title" required></td>
 	</tr>
 	
 	<tr>
-		<td>문의 내용</td>
+		<td>문의 내용 <span class="required-mark" aria-hidden="true">*</span></td>
 		<td><textarea rows="4" cols="50" name="content" placeholder="문의 사항을 입력..." required></textarea></td>
 	</tr>
 	

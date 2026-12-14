@@ -317,7 +317,7 @@
 
 </form>
 
-<p>전체 <%=request.getAttribute("historyCount")%>건</p>
+<p class="list-count">조회 결과 <strong><%=request.getAttribute("historyCount")%></strong>건</p>
 
 <div class="list-table-wrap">
 <table class="list-table">

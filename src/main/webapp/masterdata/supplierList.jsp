@@ -132,9 +132,7 @@
 
 </form>
 
-<br>
-
-조회된 공급업체 <%=queryError ? 0 : count%>개
+<p class="list-count">조회 결과 <strong><%=queryError ? 0 : count%></strong>개</p>
 
 <div class="list-table-wrap">
 <table class="list-table">
