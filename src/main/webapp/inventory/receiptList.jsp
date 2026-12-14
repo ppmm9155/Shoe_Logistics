@@ -117,7 +117,7 @@
         <th>발주 번호</th>
         <th>상품명</th>
         <th>창고명</th>
-        <th>발주 수량</th>
+        <th class="num-cell">발주 수량 (켤레)</th>
         <th>발주 상태</th>
         <th>배송 상태</th>
         <th>운송장 번호</th>
@@ -153,7 +153,7 @@
 
         <td><span class="<%=isAdmin ? "storage-label " + StorageUtil.colorClass(rb.getStorage_id()) : ""%>"><%=HtmlUtil.escape(StorageUtil.label(rb.getStorage_name(), rb.getStorage_id()))%></span></td>
 
-        <td><%=rb.getOrder_quantity()%></td>
+        <td class="num-cell"><%=String.format("%,d", rb.getOrder_quantity())%></td>
 
         <td><%=HtmlUtil.escape(OrderStatusUtil.getStatusName(rb.getOrder_status()))%></td>
 

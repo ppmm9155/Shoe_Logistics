@@ -155,7 +155,7 @@
                 <th>모델코드</th>
                 <th>상품명</th>
                 <th>사이즈 / 색상</th>
-                <th>공급단가</th>
+                <th class="num-cell">공급단가</th>
                 <th>상태</th>
             </tr>
         </thead>
@@ -181,7 +181,7 @@
                     </a>
                 </td>
                 <td><%= p.getShoe_size() %>mm / <%= HtmlUtil.escape(p.getColor()) %></td>
-                <td><%= (p.getSupply_price() != null) ? String.format("%,d원", p.getSupply_price()) : "미정" %></td>
+                <td class="num-cell"><%= (p.getSupply_price() != null) ? String.format("%,d원", p.getSupply_price()) : "미정" %></td>
                 <td>
                     <% if ("Y".equals(p.getStatus())) { %>
                         <span class="badge ok">사용 중</span>

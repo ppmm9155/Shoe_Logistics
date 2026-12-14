@@ -327,7 +327,7 @@
         <th>창고명</th>
         <th>상품명</th>
         <th>입출고 유형</th>
-        <th>수량</th>
+        <th class="num-cell">수량 (켤레)</th>
         <th>발주 번호</th>
         <th>처리 담당자</th>
         <th>목적지</th>
@@ -379,7 +379,7 @@
 
             </td>
 
-            <td><%=sb.getQuantity()%></td>
+            <td class="num-cell"><%=String.format("%,d", sb.getQuantity())%></td>
 
             <td>
                 <%=sb.getPo_id() == null

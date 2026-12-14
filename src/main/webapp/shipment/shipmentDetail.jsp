@@ -112,7 +112,7 @@ ShipmentDetailBean d = lists.get(0);
 	</tr>
 	<tr>
 		<th>발주 수량</th>
-		<td colspan="3"><%=d.getOrder_quantity()%></td>
+		<td colspan="3"><%=String.format("%,d", d.getOrder_quantity())%>켤레</td>
 	</tr>
 </table>
 

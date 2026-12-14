@@ -98,7 +98,7 @@
 <table border="1">
 	<tr><th>발주 번호</th><td><%=d.getPo_id()%></td></tr>
 	<tr><th>발주 상태</th><td><%=HtmlUtil.escape(OrderStatusUtil.getStatusName(d.getOrder_status()))%></td></tr>
-	<tr><th>상품 / 수량</th><td><%=nv(d.getProduct_name())%> / <%=d.getOrder_quantity()%></td></tr>
+	<tr><th>상품 / 수량</th><td><%=nv(d.getProduct_name())%> / <%=String.format("%,d", d.getOrder_quantity())%>켤레</td></tr>
 	<tr><th>공급업체</th><td><%=nv(SupplierUtil.label(d.getSupply_name(), d.getSupply_id()))%></td></tr>
 	<tr><th>창고</th><td><%=nv(StorageUtil.label(d.getStorage_name(), d.getStorage_id()))%></td></tr>
 	<tr><th>납품 예정일</th><td><%=day(d.getExpected_at())%></td></tr>

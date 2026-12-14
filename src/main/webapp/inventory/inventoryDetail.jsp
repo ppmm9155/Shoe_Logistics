@@ -192,12 +192,12 @@
 
     <tr>
         <th>현재 재고</th>
-        <td><%=ib.getQuantity()%></td>
+        <td><%=String.format("%,d", ib.getQuantity())%>켤레</td>
     </tr>
 
     <tr>
         <th>안전 재고</th>
-        <td><%=ib.getSafety_stock()%></td>
+        <td><%=String.format("%,d", ib.getSafety_stock())%>켤레</td>
     </tr>
 
     <tr>

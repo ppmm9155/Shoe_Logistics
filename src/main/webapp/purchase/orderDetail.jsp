@@ -145,7 +145,7 @@ if(msg == null) {
 				</tr>
 				<tr>
 					<th>발주 수량</th>
-					<td><%=order.getOrder_quantity()%></td>
+					<td><%=String.format("%,d", order.getOrder_quantity())%>켤레</td>
 					<th>발주 당시 단가</th>
 					<td><%=order.getOrder_unit_price() != null ? String.format("%,d원", order.getOrder_unit_price()) : "미정"%></td>
 				</tr>

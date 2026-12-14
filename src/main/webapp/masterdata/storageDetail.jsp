@@ -122,8 +122,8 @@
 		<tr>
 			<th>상품번호</th>
 			<th>상품명</th>
-			<th>재고수량</th>
-			<th>안전재고</th>
+			<th class="num-cell">재고수량 (켤레)</th>
+			<th class="num-cell">안전재고 (켤레)</th>
 			<th>최종수정일</th>
 		</tr>
 
@@ -142,10 +142,10 @@
 			<tr>
 			    <td><%=invenbean.getProduct_id()%></td>
 			    <td><%=HtmlUtil.escape(invenbean.getProduct_name())%></td>
-			    <td <%= lowStock ? "style='color:red; font-weight:bold;'" : "" %>>
-			        <%=invenbean.getQuantity()%>
+			    <td class="num-cell" <%= lowStock ? "style='color:red; font-weight:bold;'" : "" %>>
+			        <%=String.format("%,d", invenbean.getQuantity())%>
 			    </td>
-		<td><%=invenbean.getSafety_stock()%></td>
+		<td class="num-cell"><%=String.format("%,d", invenbean.getSafety_stock())%></td>
 		<td>
 			<%=DateUtil.dateTime(invenbean.getUpdated_at())%>
 		</td>

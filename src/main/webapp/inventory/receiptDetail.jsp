@@ -301,7 +301,7 @@
 
     <tr>
         <th>발주 수량</th>
-        <td><%=rb.getOrder_quantity()%></td>
+        <td><%=String.format("%,d", rb.getOrder_quantity())%>켤레</td>
     </tr>
 
     <tr>
@@ -417,9 +417,9 @@
 
             <td>수량</td>
 
-            <td><%=rb.getOrder_quantity()%></td>
+            <td><%=String.format("%,d", rb.getOrder_quantity())%>켤레</td>
 
-            <td><%=previewQuantity%></td>
+            <td><%=String.format("%,d", previewQuantity)%>켤레</td>
 
             <td>
 

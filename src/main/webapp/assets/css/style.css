@@ -209,3 +209,6 @@ input[type="submit"], input[type="button"], input[type="reset"] { cursor: pointe
     font-size: 13px;
     font-weight: 600;
 }
+
+/* ===== 수량 및 금액 표시 ===== */
+th.num-cell, td.num-cell { text-align: right; font-variant-numeric: tabular-nums; }

@@ -418,8 +418,8 @@ if (msg == null) {
             <th>상품</th>
             <th>공급업체</th>
             <th>담당 창고</th>
-            <th>수량</th>
-            <th>발주 단가</th>
+            <th class="num-cell">수량 (켤레)</th>
+            <th class="num-cell">발주 단가</th>
             <th>요청일</th>
             <th>납품 예정일</th>
             <th>상태</th>
@@ -517,11 +517,11 @@ if (msg == null) {
                 <span class="<%=permission != 3 ? "storage-label " + StorageUtil.colorClass(order.getStorage_id()) : ""%>"><%=HtmlUtil.escape(StorageUtil.label(storageName, order.getStorage_id()))%></span>
             </td>
 
-            <td>
-                <%=order.getOrder_quantity()%>
+            <td class="num-cell">
+                <%=String.format("%,d", order.getOrder_quantity())%>
             </td>
 
-            <td>
+            <td class="num-cell">
                 <%=order.getOrder_unit_price() != null
                     ? String.format("%,d원", order.getOrder_unit_price())
                     : "미정"%>
