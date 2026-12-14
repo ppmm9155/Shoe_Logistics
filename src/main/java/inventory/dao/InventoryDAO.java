@@ -322,6 +322,152 @@ public class InventoryDAO {
 	} //getLowStockList
 	
 	
+	// 재고 목록 전체 건수
+	public int getInventoryCount(long storage_id, boolean lowStock){
+		Connection conn = null;
+		PreparedStatement pstmt = null;
+		ResultSet rs = null;
+		
+		String sql = "select count(*) as cnt from inventory i "
+	               + "join products p on i.product_id = p.product_id "
+	               + "join storage st on i.storage_id = st.storage_id "
+	               + "where 1=1 ";
+        if(lowStock){
+            sql += "and i.quantity < i.safety_stock ";
+        }
+		
+		int count = -1;
+		
+		// 잘못된 창고 번호 검사
+		if(storage_id < 0){
+		    return 0;
+		}
+
+		// 담당 창고의 부족 재고 조회
+		if(storage_id > 0){
+		    sql += "and i.storage_id = ? ";
+		}
+
+		
+		
+		try {
+			conn = DBConnection.getInstance().getConnection();
+			pstmt = conn.prepareStatement(sql);
+
+			// 담당 창고 조회인 경우에만 해당됨
+			if(storage_id > 0){
+
+			    pstmt.setLong(1, storage_id);
+
+			}
+
+			rs = pstmt.executeQuery();
+			
+			if(rs.next()){
+                count = rs.getInt("cnt");
+            }
+			
+		}catch(Exception e) {
+			e.printStackTrace();
+		}finally {
+			try {
+				if(rs != null) {
+					rs.close();
+				}
+				if(pstmt != null) {
+					pstmt.close();
+				}
+				if(conn != null) {
+					conn.close();
+				}
+			}catch(SQLException e) {
+				e.printStackTrace();
+			}
+		}
+		
+		return count;
+	} //getInventoryCount
+	
+	
+	// 재고 목록 페이지 조회
+	public ArrayList<InventoryBean> getInventoryList(long storage_id, boolean lowStock, int startRow, int endRow){
+		Connection conn = null;
+		PreparedStatement pstmt = null;
+		ResultSet rs = null;
+		
+		String sql = "select i.storage_id , i.product_id , "
+	               + "i.quantity , i.safety_stock , i.updated_at , "
+	               + "p.product_name , st.storage_name "
+	               + "from inventory i "
+	               + "join products p on i.product_id = p.product_id "
+	               + "join storage st on i.storage_id = st.storage_id "
+	               + "where 1=1 ";
+        if(lowStock){
+            sql += "and i.quantity < i.safety_stock ";
+        }
+		
+		ArrayList<InventoryBean> lists = new ArrayList<InventoryBean>();
+		
+		// 잘못된 창고 번호 검사
+		if(storage_id < 0){
+		    return lists;
+		}
+
+		// 담당 창고의 부족 재고 조회
+		if(storage_id > 0){
+		    sql += "and i.storage_id = ? ";
+		}
+
+		sql += "order by i.storage_id , i.product_id";
+		
+		try {
+			conn = DBConnection.getInstance().getConnection();
+			pstmt = conn.prepareStatement("select * from (select rownum as rank, t.* from ("
+                + sql + ") t) where rank between ? and ? order by rank");
+
+			// 담당 창고 조회인 경우에만 해당됨
+			if(storage_id > 0){
+
+			    pstmt.setLong(1, storage_id);
+
+			}
+
+			int idx = storage_id > 0 ? 2 : 1;
+            pstmt.setInt(idx++, startRow);
+            pstmt.setInt(idx, endRow);
+            rs = pstmt.executeQuery();
+			
+			while(rs.next()) {
+				InventoryBean ib = new InventoryBean();
+				
+				ib = makeInventoryBean(rs);
+				
+				lists.add(ib);
+			}
+			
+		}catch(Exception e) {
+            e.printStackTrace();
+            return null;
+		}finally {
+			try {
+				if(rs != null) {
+					rs.close();
+				}
+				if(pstmt != null) {
+					pstmt.close();
+				}
+				if(conn != null) {
+					conn.close();
+				}
+			}catch(SQLException e) {
+				e.printStackTrace();
+			}
+		}
+		
+		return lists;
+	} //getInventoryList
+	
+	
 	// 안전 재고 기준 변경 
 	public int updateSafetyStock(long storage_id, long product_id, 
 			long safety_stock, String user_id) {

@@ -209,6 +209,101 @@ public class NotificationDAO {
     }
     
     
+    // 알림 전체 건수 조회
+    public int getNotificationCount(String user_id, boolean unreadOnly){
+    	Connection conn = null;
+        PreparedStatement pstmt = null;
+        ResultSet rs = null;
+        int count = -1;
+        
+        String sql = "select count(*) as cnt from notifications where user_id = ? and "
+                    + SCOPE + (unreadOnly ? " and is_read = 'N' " : " ");
+        
+        try {
+            conn = DBConnection.getInstance().getConnection();
+			pstmt=conn.prepareStatement(sql);
+			pstmt.setString(1, user_id);
+			rs=pstmt.executeQuery();
+			if(rs.next()){
+                count = rs.getInt("cnt");
+            }
+		} catch (SQLException e) {
+			e.printStackTrace();
+		}finally{
+            try{
+                if(rs != null) rs.close();
+            }catch(SQLException e){
+                e.printStackTrace();
+            }
+            try{
+                if(pstmt != null) pstmt.close();
+            }catch(SQLException e){
+                e.printStackTrace();
+            }
+            try{
+                if(conn != null) conn.close();
+            }catch(SQLException e){
+                e.printStackTrace();
+            }
+        }
+        return count;
+    }
+    
+    
+    // 알림 페이지 조회
+    public ArrayList<NotificationBean> getNotificationList(String user_id, boolean unreadOnly, int startRow, int endRow){
+    	Connection conn = null;
+        PreparedStatement pstmt = null;
+        ResultSet rs = null;
+        ArrayList<NotificationBean> lists=new ArrayList<NotificationBean>();
+        
+        String sql = "select * from notifications where user_id = ? and "
+                    + SCOPE + (unreadOnly ? " and is_read = 'N' " : " ")
+                    + " order by created_at desc, notification_id desc";
+        
+        try {
+            conn = DBConnection.getInstance().getConnection();
+			pstmt=conn.prepareStatement("select * from (select rownum as rank, t.* from ("
+                + sql + ") t) where rank between ? and ? order by rank");
+			pstmt.setString(1, user_id);
+			pstmt.setInt(2, startRow);
+            pstmt.setInt(3, endRow);
+            rs=pstmt.executeQuery();
+			while(rs.next()) {
+				NotificationBean nb=new NotificationBean();
+				nb.setNotification_id(rs.getLong("notification_id"));
+                nb.setUser_id(rs.getString("user_id"));
+                nb.setIssue_id(rs.getLong("issue_id"));
+                nb.setMessage(rs.getString("message"));
+                nb.setIs_read(rs.getString("is_read"));
+                nb.setCreated_at(rs.getTimestamp("created_at"));
+                nb.setRead_at(rs.getTimestamp("read_at"));
+                lists.add(nb);
+			}
+		} catch (SQLException e) {
+            e.printStackTrace();
+            return null;
+		}finally{
+            try{
+                if(rs != null) rs.close();
+            }catch(SQLException e){
+                e.printStackTrace();
+            }
+            try{
+                if(pstmt != null) pstmt.close();
+            }catch(SQLException e){
+                e.printStackTrace();
+            }
+            try{
+                if(conn != null) conn.close();
+            }catch(SQLException e){
+                e.printStackTrace();
+            }
+        }
+        return lists;
+    }
+    
+    
     // 읽지 않은 알림 개수 조회
     public int countUnread(String user_id) {
         Connection conn = null;

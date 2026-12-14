@@ -1,5 +1,6 @@
 <%@page import="java.text.SimpleDateFormat"%>
 <%@page import="common.AuthCheck"%>
+<%@page import="common.Paging"%>
 <%@page import="common.HtmlUtil" %>
 <%@page import="user.bean.ActivityLogBean"%>
 <%@page import="java.util.ArrayList"%>
@@ -36,6 +37,19 @@
             case "STOCK_IN": return "입고 처리";
             case "STOCK_OUT": return "출고 처리";
 
+            case "PREPARE": return "상품 준비";
+            case "SUPPLIER_REJECT": return "공급 불가";
+            case "CLOSE": return "발주 종료";
+            case "UPDATE_EXPECTED": return "납품 예정일 수정";
+            case "DELIVER": return "배송 완료";
+            case "DELIVERY_PROBLEM": return "배송 문제";
+            case "CANCEL_SHIPMENT": return "배송 취소";
+            case "REDELIVERY": return "재배송";
+            case "REDELIVERY_WITHDRAW": return "재배송 철회";
+            case "ISSUE_CREATE": return "업무 문제 등록";
+            case "ISSUE_START": return "업무 문제 처리 시작";
+            case "ISSUE_REPEAT": return "업무 문제 재발";
+            case "EXPECTED_DATE_UPDATE": return "업무 문제 납품 예정일 변경";
             case "RESOLVE": return "업무 문제 해결";
 
             default: return action;
@@ -84,6 +98,35 @@
     // 검색 조건 받기
     String keyword = request.getParameter("keyword");
     String permission = request.getParameter("permission");
+    String action = request.getParameter("action");
+
+    // 활동 유형 목록 및 유효성 검사
+    String[] defaultActions = { "ALL", "LOGIN", "LOGOUT", "USER_CREATE", "USER_UPDATE", "USER_ROLE_UPDATE", "USER_ACTIVATE", "USER_DEACTIVATE", "SUPPLIER_ACTIVATE", "SUPPLIER_TERMINATE", "SUPPLIER_AUTO_TERMINATE", "SUPPLIER_CONTRACT_UPDATE", "ORDER_REQUEST", "APPROVE", "REJECT", "CANCEL", "SHIP", "RECEIVE", "STOCK_IN", "STOCK_OUT", "RESOLVE", "PREPARE", "SUPPLIER_REJECT", "CLOSE", "UPDATE_EXPECTED", "DELIVER", "DELIVERY_PROBLEM", "CANCEL_SHIPMENT", "REDELIVERY", "REDELIVERY_WITHDRAW", "ISSUE_CREATE", "ISSUE_START", "ISSUE_REPEAT", "EXPECTED_DATE_UPDATE" };
+    ArrayList<String> actions = new ArrayList<String>();
+    for(String actionType : defaultActions){
+        actions.add(actionType);
+    }
+
+    // DB에 실제로 등록된 활동 유형도 검색 목록에 포함
+    ActivityLogDAO dao = ActivityLogDAO.getInstance();
+    ArrayList<String> savedActions = dao.getActionTypes(loginUserId);
+    if(savedActions != null){
+        for(String actionType : savedActions){
+            if(actionType != null && !actionType.isBlank() && !actions.contains(actionType)){
+                actions.add(actionType);
+            }
+        }
+    }
+    boolean validAction = false;
+    for(String actionType : actions){
+        if(actionType.equals(action)){
+            validAction = true;
+            break;
+        }
+    }
+    if(!validAction){
+        action = "ALL";
+    }
 
     if(keyword == null) keyword = "";
 
@@ -107,8 +150,13 @@
     }
     
  	// 권한별 활동 로그 조회 및 사용자 아이디 검색
-    ActivityLogDAO dao = ActivityLogDAO.getInstance();
-    ArrayList<ActivityLogBean> lists = dao.searchActivityLog(permission, keyword);
+    int count = dao.getActivityLogCount(permission, keyword, action);
+    Paging logPaging = new Paging(request.getParameter("pageNum"), count);
+    ArrayList<ActivityLogBean> lists = count < 0 ? null :
+        dao.searchActivityLog(permission, keyword, action, logPaging.getStartRow(), logPaging.getEndRow());
+    if(lists != null){
+        request.setAttribute("paging", logPaging);
+    }
     
  	// 실행 시간 출력 형식
     SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
@@ -141,6 +189,20 @@
     <input type="text" name="keyword" placeholder="사용자 아이디 검색"
         value="<%=HtmlUtil.escape(keyword)%>" style="width:260px;">
 
+    <select name="action">
+<%
+        for(String actionType : actions){
+            String actionName = "ALL".equals(actionType) ? "전체 활동 유형" : getActionName(actionType);
+            if("RECEIVE".equals(actionType) || "STOCK_IN".equals(actionType)){
+                actionName += " (" + actionType + ")";
+            }
+%>
+        <option value="<%=HtmlUtil.escape(actionType)%>" <%=actionType.equals(action) ? "selected" : ""%>><%=HtmlUtil.escape(actionName)%></option>
+<%
+        }
+%>
+    </select>
+
     <button type="submit" class="btn line">검색</button>
 
     <a href="logList.jsp?permission=<%=permission%>" class="btn line">초기화</a>
@@ -148,7 +210,7 @@
 <br>
 
 <h3><%=permissionName %> 활동 기록</h3>
-조회된 활동 기록 : <%=lists == null ? 0 : lists.size()%> 건
+조회된 활동 기록 : <%=lists == null ? 0 : count%> 건
 <table>
     <tr>
         <th>번호</th>
@@ -206,4 +268,5 @@
     %>
 
 </table>
+<jsp:include page="/common/paging.jsp" />
 <%@ include file="/common/bottom.jsp" %>

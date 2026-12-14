@@ -1,5 +1,6 @@
 <%@page import="user.dao.StorageManagerDAO"%>
 <%@page import="common.AuthCheck"%>
+<%@page import="common.Paging"%>
 <%@page import="inventory.bean.InventoryBean"%>
 <%@page import="java.util.ArrayList"%>
 <%@page import="user.bean.StorageManagerBean"%>
@@ -83,46 +84,24 @@
 
 
     // 권한별 재고 목록 조회
+    int inventoryCount = 0;
     if(msg == null){
-
-        // 관리자인 경우
-        if(isAdmin){
-
-            // 전체 창고의 부족 재고 조회
-            if(type.equals("low")){
-
-                ilists = idao.getLowStockList(0);
-
-            }else{
-
-                // 전체 창고의 재고 조회
-                ilists = idao.getInventoryList();
-
-            }
-
+        long storage_id = isAdmin ? 0 : sbean.getStorage_id();
+        boolean lowStock = "low".equals(type);
+        inventoryCount = idao.getInventoryCount(storage_id, lowStock);
+        Paging inventoryPaging = new Paging(request.getParameter("pageNum"), inventoryCount);
+        if(inventoryCount >= 0){
+            ilists = idao.getInventoryList(storage_id, lowStock,
+                inventoryPaging.getStartRow(), inventoryPaging.getEndRow());
         }
-
-        // 창고 관리자인 경우
-        else if(isStorageManager){
-
-            // 담당 창고의 부족 재고 조회
-            if(type.equals("low")){
-
-                ilists = idao.getLowStockList(
-                        sbean.getStorage_id());
-
-            }else{
-
-                // 담당 창고의 전체 재고 조회
-                ilists = idao.getInventoryListByStorage(
-                        sbean.getStorage_id());
-
-            }
-
+        if(inventoryCount < 0 || ilists == null){
+            msg = "재고 목록 조회 중 오류가 발생했습니다";
+            url = getContextPath + "/common/dashboard.jsp";
+        }else{
+            request.setAttribute("paging", inventoryPaging);
         }
-
     }
-        
+
     // 오류 메시지 및 화면 이동
     if(msg != null){
 	%>
@@ -152,7 +131,7 @@
     부족 재고
 </button>
 
-<p>전체 <%=ilists.size()%>건</p>
+<p>전체 <%=inventoryCount%>건</p>
 
 <!-- 재고 목록 출력 -->
 
@@ -227,4 +206,5 @@
 
 </table>
 
+<jsp:include page="/common/paging.jsp" />
 <%@ include file="/common/bottom.jsp" %>

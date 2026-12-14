@@ -1,4 +1,5 @@
 <%@page import="common.AuthCheck"%>
+<%@page import="common.Paging"%>
 <%@page import="java.text.SimpleDateFormat"%>
 <%@page import="java.util.ArrayList"%>
 <%@page import="shipment.bean.ShipmentBean"%>
@@ -55,8 +56,17 @@
 
     if (msg == null) {
         ShipmentDAO shipdao = ShipmentDAO.getInstance();
-        ArrayList<ShipmentBean> lists = shippingOnly
-                ? shipdao.selectShippingList(userId) : shipdao.selectAll(userId);
+        int shipmentCount = shipdao.getShipmentCount(0, userId, shippingOnly);
+        Paging shipmentPaging = new Paging(request.getParameter("pageNum"), shipmentCount);
+        ArrayList<ShipmentBean> lists = shipmentCount < 0 ? null :
+            shipdao.selectShipmentHistory(0, userId, shippingOnly,
+                shipmentPaging.getStartRow(), shipmentPaging.getEndRow());
+        boolean shipmentQueryError = lists == null;
+        if(shipmentQueryError){
+            lists = new ArrayList<ShipmentBean>();
+        }else{
+            request.setAttribute("paging", shipmentPaging);
+        }
         String shipmentTitle = shippingOnly ? "배송 중인 목록" : "배송 목록";
         request.setAttribute("pageTitle", shipmentTitle);
 %>
@@ -101,7 +111,7 @@
     <a href="shipmentList.jsp" class="<%=!shippingOnly ? "btn" : "btn line"%>">전체 배송</a>
     <a href="shipmentList.jsp?status=SHIPPING" class="<%=shippingOnly ? "btn" : "btn line"%>">배송 중</a>
 </div>
-<p>전체 <%=lists.size()%>건</p>
+<p>전체 <%=shipmentQueryError ? 0 : shipmentCount%>건</p>
 
 <form name="shipmentlist">
     <table border="1" align="center" width="90%">
@@ -122,7 +132,7 @@
 
         <% if (lists.isEmpty()) { %>
             <tr>
-                <td colspan="12" align="center">등록된 배송 내역이 없습니다.</td>
+                <td colspan="12" align="center"><%=shipmentQueryError ? "배송 목록 조회 중 오류가 발생했습니다." : "등록된 배송 내역이 없습니다."%></td>
             </tr>
         <% } %>
 
@@ -153,6 +163,7 @@
 
 
 
+<jsp:include page="/common/paging.jsp" />
 <%@ include file="/common/bottom.jsp"%>
 <% } else { %>
 <script type="text/javascript">

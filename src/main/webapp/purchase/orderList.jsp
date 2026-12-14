@@ -4,6 +4,7 @@
 <%@ page import="java.util.Map" %>
 <%@ page import="java.text.SimpleDateFormat" %>
 <%@ page import="common.AuthCheck" %>
+<%@ page import="common.Paging" %>
 <%@ page import="common.HtmlUtil" %>
 <%@ page import="purchase.bean.PurchaseOrderBean" %>
 <%@ page import="purchase.dao.PurchaseOrderDAO" %>
@@ -176,7 +177,11 @@ if (msg == null) {
 
     // 발주 목록 조회
     // 거래 이력, 납품 예정일 검색 및 지연 필터 통합
-    ArrayList<PurchaseOrderBean> orderList =
+    int orderCount = orderDAO.getOrderCount(loginUserId, keyword, status, startDate, endDate,
+        filterSupplyId, expectedStartDate, expectedEndDate, delayedOnly);
+    Paging orderPaging = new Paging(request.getParameter("pageNum"), orderCount);
+
+    ArrayList<PurchaseOrderBean> orderList = orderCount < 0 ? null :
         orderDAO.getOrderList(
             loginUserId,
             keyword,
@@ -187,11 +192,15 @@ if (msg == null) {
             expectedStartDate,
             expectedEndDate,
             delayedOnly,
-            scheduleSort
+            scheduleSort,
+            orderPaging.getStartRow(), orderPaging.getEndRow()
         );
 
-    if (orderList == null) {
+    boolean orderQueryError = orderList == null;
+    if (orderQueryError) {
         orderList = new ArrayList<PurchaseOrderBean>();
+    } else {
+        request.setAttribute("paging", orderPaging);
     }
 
     // 초기화 주소 구성
@@ -395,7 +404,7 @@ if (msg == null) {
 <br>
 
 <p>
-    조회된 발주 <strong><%=orderList.size()%></strong>건
+    조회된 발주 <strong><%=orderQueryError ? 0 : orderCount%></strong>건
 </p>
 
 <table border="1" width="100%">
@@ -538,6 +547,10 @@ if (msg == null) {
     %>
     </tbody>
 </table>
+<% if (orderQueryError) { %>
+    <p>발주 목록 조회 중 오류가 발생했습니다.</p>
+<% } %>
+<jsp:include page="/common/paging.jsp" />
 <%@ include file="/common/bottom.jsp" %>
 <%
 } else {
