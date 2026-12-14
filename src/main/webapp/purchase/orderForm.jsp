@@ -136,7 +136,7 @@ function checkOrderForm() {
     <%=mode.equals("insert") ? "신규 발주 요청" : "발주 수량 수정"%>
 </h2>
 
-<div class="form-box">
+<div class="form-box order-form-box">
 
     <div class="form-row">
 
@@ -206,10 +206,10 @@ function checkOrderForm() {
                         </option>
                     <% } %>
                 </select>
-                <% if(productList.isEmpty()) { %>
-                    <p>현재 발주 가능한 상품이 없습니다.</p>
-                <% } %>
             </div>
+            <% if(productList.isEmpty()) { %>
+                <p>현재 발주 가능한 상품이 없습니다.</p>
+            <% } %>
             <div class="form-row">
                 <label>발주 수량 *</label>
                 <input type="number"

@@ -251,35 +251,39 @@ if (msg == null) {
 
     <strong>상태별 현황:</strong>
 
-    <a href="<%=baseListUrl%>" class="btn line">
+    <a href="<%=baseListUrl%>" class="<%="".equals(status) ? "btn" : "btn line"%>">
         전체 (<%=statusCounts.get("ALL")%>)
     </a>
 
-    <a href="<%=statusLinkPrefix%>REQUESTED" class="btn line">
+    <a href="<%=statusLinkPrefix%>REQUESTED" class="<%="REQUESTED".equals(status) ? "btn" : "btn line"%>">
         요청 (<%=statusCounts.get("REQUESTED")%>)
     </a>
 
-    <a href="<%=statusLinkPrefix%>APPROVED" class="btn line">
+    <a href="<%=statusLinkPrefix%>APPROVED" class="<%="APPROVED".equals(status) ? "btn" : "btn line"%>">
         승인 (<%=statusCounts.get("APPROVED")%>)
     </a>
 
-    <a href="<%=statusLinkPrefix%>PREPARING" class="btn line">
+    <a href="<%=statusLinkPrefix%>PREPARING" class="<%="PREPARING".equals(status) ? "btn" : "btn line"%>">
         준비 (<%=statusCounts.get("PREPARING")%>)
     </a>
 
-    <a href="<%=statusLinkPrefix%>SHIPPED" class="btn line">
+    <% if("DELIVERY_PENDING".equals(status)){ %>
+        <a href="<%=statusLinkPrefix%>DELIVERY_PENDING" class="btn">배송 처리 대기</a>
+    <% } %>
+
+    <a href="<%=statusLinkPrefix%>SHIPPED" class="<%="SHIPPED".equals(status) ? "btn" : "btn line"%>">
         발송 (<%=statusCounts.get("SHIPPED")%>)
     </a>
 
-    <a href="<%=statusLinkPrefix%>RECEIVED" class="btn line">
+    <a href="<%=statusLinkPrefix%>RECEIVED" class="<%="RECEIVED".equals(status) ? "btn" : "btn line"%>">
         입고완료 (<%=statusCounts.get("RECEIVED")%>)
     </a>
 
-    <a href="<%=statusLinkPrefix%>REJECTED" class="btn line">
+    <a href="<%=statusLinkPrefix%>REJECTED" class="<%="REJECTED".equals(status) ? "btn" : "btn line"%>">
         반려/거절 (<%=statusCounts.get("REJECTED")%>)
     </a>
 
-    <a href="<%=statusLinkPrefix%>CANCELLED" class="btn line">
+    <a href="<%=statusLinkPrefix%>CANCELLED" class="<%="CANCELLED".equals(status) ? "btn" : "btn line"%>">
         취소/종료 (<%=statusCounts.get("CANCELLED")%>)
     </a>
 

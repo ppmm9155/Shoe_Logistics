@@ -60,11 +60,11 @@
 
     <div class="toolbar">
 
-        <a href="inquiryList.jsp" class="btn line">
+        <a href="inquiryList.jsp" class="<%=!"PENDING".equals(filterStatus) ? "btn" : "btn line"%>">
             전체 문의
         </a>
 
-        <a href="inquiryList.jsp?status=PENDING" class="btn line">
+        <a href="inquiryList.jsp?status=PENDING" class="<%="PENDING".equals(filterStatus) ? "btn" : "btn line"%>">
             미답변 문의
         </a>
 

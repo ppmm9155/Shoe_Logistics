@@ -77,12 +77,12 @@
 
 <%@ include file="/common/top.jsp"%>
 
-<h3><%=issueTitle%></h3>
+<h2><%=issueTitle%></h2>
 <div class="toolbar">
-    <a href="issueList.jsp" class="btn line">전체 업무 문제</a>
-    <a href="issueList.jsp?status=UNRESOLVED" class="btn line">미해결 업무 문제</a>
+    <a href="issueList.jsp" class="<%=!unresolvedOnly ? "btn" : "btn line"%>">전체 업무 문제</a>
+    <a href="issueList.jsp?status=UNRESOLVED" class="<%=unresolvedOnly ? "btn" : "btn line"%>">미해결 업무 문제</a>
+    <a href="notificationList.jsp" class="btn line">내 알림 목록</a>
 </div>
-<input type="button" value="내 알림 목록" onclick="location.href='notificationList.jsp'">
 <p>전체 <%=lists.size()%>건</p>
 <table border="1" align="center" width="90%">
 	<tr>

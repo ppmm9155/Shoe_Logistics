@@ -48,6 +48,10 @@
  .form-row { display: flex; align-items: center; margin-bottom: 12px; }
  .form-row label { width: 110px; font-size: 13px; color: #555; }
  .form-row input, .form-row select, .form-row textarea { flex: 1; padding: 8px; border: 1px solid #ccc; border-radius: 4px; font-family: inherit; }
+ /* ===== 발주 요청 및 수량 수정 폼 ===== */
+ .order-form-box { width: 100%; max-width: 900px; }
+ .order-form-box .form-row label { flex: 0 0 150px; white-space: nowrap; }
+ .order-form-box .form-row input, .order-form-box .form-row select { flex: 1; min-width: 0; width: 100%; }
  /* ===== 접근 거부 ===== */
  #denied { display: none; align-items: center; justify-content: center; }
  #denied.active { display: flex; }
@@ -95,6 +99,8 @@ input[type="submit"], input[type="button"], input[type="reset"] { cursor: pointe
     .form-box { max-width: 100%; padding: 20px; }
     .form-row { flex-direction: column; align-items: stretch; gap: 6px; }
     .form-row label { width: auto; }
+    .order-form-box .form-row label { flex: none; }
+    .order-form-box .form-row input, .order-form-box .form-row select { flex: none; }
     .toolbar { flex-wrap: wrap; }
     .login-box { width: min(360px, calc(100% - 32px)); }
 }
