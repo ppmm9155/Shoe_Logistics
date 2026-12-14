@@ -1,3 +1,4 @@
+<%@page import="common.RoleUtil"%>
 <%@page import="java.text.SimpleDateFormat"%>
 <%@page import="common.AuthCheck"%>
 <%@page import="common.HtmlUtil"%>
@@ -51,21 +52,7 @@
 
     if (msg == null) {
 	// 작성자 권한 명칭 변환
-	String role = "";
-
-	switch(ibean.getPermission()) {
-	    case 1:
-	        role = "관리자";
-	        break;
-	    case 2:
-	        role = "공급업체";
-	        break;
-	    case 3:
-	        role = "창고 관리자";
-	        break;
-	    default:
-	        role = "알 수 없음";
-	}
+	String role = RoleUtil.roleName(ibean.getPermission());
 	
 	//답변 테이블을 만들기 위한 사전 준비
 	String AnswerTime = ibean.getAnswered_at() == null ? ""
@@ -124,7 +111,7 @@
 
     <tr>
         <th>작성자 권한</th>
-        <td><%=role%></td>
+        <td><span class="role-label <%=RoleUtil.roleClass(ibean.getPermission())%>"><%=role%></span></td>
     </tr>
 
     <tr>
@@ -134,7 +121,7 @@
 
     <tr>
         <th>상태</th>
-        <td><%=status%></td>
+        <td><span class="badge <%="PENDING".equals(ibean.getStatus()) ? "wait" : ("ANSWERED".equals(ibean.getStatus()) ? "ok" : "")%>"><%=status%></span></td>
     </tr>
 
     <tr>

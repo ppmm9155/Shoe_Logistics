@@ -1,3 +1,4 @@
+<%@page import="common.RoleUtil"%>
 <%@page import="common.AuthCheck"%>
 <%@page import="common.Paging"%>
 <%@page import="common.HtmlUtil"%>
@@ -104,24 +105,7 @@
     for(InquiryBean ibean : ilists) {
 
         // 작성자의 권한을 명칭으로 변환
-        String role = "";
-
-        switch(ibean.getPermission()) {
-            case 1:
-                role = "관리자";
-                break;
-
-            case 2:
-                role = "공급업체";
-                break;
-
-            case 3:
-                role = "창고 관리자";
-                break;
-
-            default:
-                role = "알 수 없음";
-        }
+        String role = RoleUtil.roleName(ibean.getPermission());
 
         // 문의사항 상태를 한글로 변환
         String status = "";
@@ -147,8 +131,8 @@
             </td>
 
             <td><%=HtmlUtil.escape(ibean.getName())%></td>
-            <td><%=role%></td>
-            <td><%=status%></td>
+            <td><span class="role-label <%=RoleUtil.roleClass(ibean.getPermission())%>"><%=role%></span></td>
+            <td><span class="badge <%="PENDING".equals(ibean.getStatus()) ? "wait" : ("ANSWERED".equals(ibean.getStatus()) ? "ok" : "")%>"><%=status%></span></td>
             <td><%=ibean.getCreated_at()%></td>
         </tr>
 
