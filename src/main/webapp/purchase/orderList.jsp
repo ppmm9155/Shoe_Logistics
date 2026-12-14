@@ -240,7 +240,7 @@ if (msg == null) {
 <% if (permission == 1 && filterSupplier != null) { %>
 
     <h2>
-        <span class="supplier-label <%=SupplierUtil.colorClass(filterSupplier.getSupply_id())%>"><%=HtmlUtil.escape(SupplierUtil.label(filterSupplier.getSupply_name(), filterSupplier.getSupply_id()))%></span>
+        <%=HtmlUtil.escape(SupplierUtil.label(filterSupplier.getSupply_name(), filterSupplier.getSupply_id()))%>
         거래 이력
     </h2>
 
@@ -511,11 +511,11 @@ if (msg == null) {
             </td>
 
             <td>
-                <span class="supplier-label <%=SupplierUtil.colorClass(order.getSupply_id())%>"><%=HtmlUtil.escape(SupplierUtil.label(supplierName, order.getSupply_id()))%></span>
+                <span class="<%=permission == 3 ? "supplier-label " + SupplierUtil.colorClass(order.getSupply_id()) : ""%>"><%=HtmlUtil.escape(SupplierUtil.label(supplierName, order.getSupply_id()))%></span>
             </td>
 
             <td>
-                <span class="storage-label <%=StorageUtil.colorClass(order.getStorage_id())%>"><%=HtmlUtil.escape(StorageUtil.label(storageName, order.getStorage_id()))%></span>
+                <span class="<%=permission != 3 ? "storage-label " + StorageUtil.colorClass(order.getStorage_id()) : ""%>"><%=HtmlUtil.escape(StorageUtil.label(storageName, order.getStorage_id()))%></span>
             </td>
 
             <td>

@@ -102,7 +102,7 @@ ShipmentDetailBean d = lists.get(0);
 		<th>발주번호</th>
 		<td><%=d.getPo_id()%></td>
 		<th>발주 상태</th>
-		<td><span class="badge <%=OrderStatusUtil.getStatusClass(d.getOrder_status())%>"><%=HtmlUtil.escape(OrderStatusUtil.getStatusName(d.getOrder_status()))%></span></td>
+		<td><%=HtmlUtil.escape(OrderStatusUtil.getStatusName(d.getOrder_status()))%></td>
 	</tr>
 	<tr>
 		<th>요청자</th>
@@ -136,9 +136,9 @@ ShipmentDetailBean d = lists.get(0);
 <table border="1">
 	<tr>
 		<th>공급업체</th>
-		<td><span class="supplier-label <%=SupplierUtil.colorClass(d.getSupply_id())%>"><%=HtmlUtil.escape(SupplierUtil.label(d.getSupply_name(), d.getSupply_id()))%></span></td>
+		<td><span class="<%=permission == 3 ? "supplier-label " + SupplierUtil.colorClass(d.getSupply_id()) : ""%>"><%=HtmlUtil.escape(SupplierUtil.label(d.getSupply_name(), d.getSupply_id()))%></span></td>
 		<th>담당 창고</th>
-		<td><span class="storage-label <%=StorageUtil.colorClass(d.getStorage_id())%>"><%=nv(StorageUtil.label(d.getStorage_name(), d.getStorage_id()))%></span></td>
+		<td><span class="<%=permission != 3 ? "storage-label " + StorageUtil.colorClass(d.getStorage_id()) : ""%>"><%=nv(StorageUtil.label(d.getStorage_name(), d.getStorage_id()))%></span></td>
 	</tr>
 </table>
 <%

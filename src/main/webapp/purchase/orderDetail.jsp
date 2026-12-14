@@ -139,9 +139,9 @@ if(msg == null) {
 				</tr>
 				<tr>
 					<th>공급업체</th>
-					<td><span class="supplier-label <%=SupplierUtil.colorClass(order.getSupply_id())%>"><%=HtmlUtil.escape(SupplierUtil.label(supplier != null ? supplier.getSupply_name() : "공급업체", order.getSupply_id()))%></span></td>
+					<td><span class="<%=permission == 3 ? "supplier-label " + SupplierUtil.colorClass(order.getSupply_id()) : ""%>"><%=HtmlUtil.escape(SupplierUtil.label(supplier != null ? supplier.getSupply_name() : "공급업체", order.getSupply_id()))%></span></td>
 					<th>담당 창고</th>
-					<td><span class="storage-label <%=StorageUtil.colorClass(order.getStorage_id())%>"><%=HtmlUtil.escape(StorageUtil.label(storage != null ? storage.getStorage_name() : "창고", order.getStorage_id()))%></span></td>
+					<td><span class="<%=permission != 3 ? "storage-label " + StorageUtil.colorClass(order.getStorage_id()) : ""%>"><%=HtmlUtil.escape(StorageUtil.label(storage != null ? storage.getStorage_name() : "창고", order.getStorage_id()))%></span></td>
 				</tr>
 				<tr>
 					<th>발주 수량</th>
