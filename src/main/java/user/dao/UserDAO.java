@@ -376,26 +376,22 @@ public class UserDAO {
             e.printStackTrace();
 
         }finally{
-            try{
-                if(rs != null) rs.close();
-            }catch(SQLException e){
-                e.printStackTrace();
-            }
-
-            try{
-                if(pstmt != null) pstmt.close();
-            }catch(SQLException e){
-                e.printStackTrace();
-            }
-
-            try{
-                if(conn != null) conn.close();
-            }catch(SQLException e){
+            try {
+                if(rs != null) {
+                    rs.close();
+                }
+                if(pstmt != null) {
+                    pstmt.close();
+                }
+                if(conn != null) {
+                    conn.close();
+                }
+            }catch(SQLException e) {
                 e.printStackTrace();
             }
         }
         return count;
-    }
+    }//getUserCount
 
     // 사용자 목록 페이지 조회
     public ArrayList<UserBean> searchUser(
@@ -468,26 +464,22 @@ public class UserDAO {
             return null;
 
         }finally{
-            try{
-                if(rs != null) rs.close();
-            }catch(SQLException e){
-                e.printStackTrace();
-            }
-
-            try{
-                if(pstmt != null) pstmt.close();
-            }catch(SQLException e){
-                e.printStackTrace();
-            }
-
-            try{
-                if(conn != null) conn.close();
-            }catch(SQLException e){
+            try {
+                if(rs != null) {
+                    rs.close();
+                }
+                if(pstmt != null) {
+                    pstmt.close();
+                }
+                if(conn != null) {
+                    conn.close();
+                }
+            }catch(SQLException e) {
                 e.printStackTrace();
             }
         }
         return lists;
-    }
+    }//searchUser
 
     // 관리자 계정 확인
     public boolean isAdmin(String user_id) {

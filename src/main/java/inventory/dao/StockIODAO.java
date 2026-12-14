@@ -1440,23 +1440,21 @@ public class StockIODAO {
 			e.printStackTrace();
 			return null;
 		}finally{
-			try{
-				if(rs != null) rs.close();
-			}catch(SQLException e){
-				e.printStackTrace();
-			}
-			try{
-				if(pstmt != null) pstmt.close();
-			}catch(SQLException e){
-				e.printStackTrace();
-			}
-			try{
-				if(conn != null) conn.close();
-			}catch(SQLException e){
+			try {
+				if(rs != null) {
+					rs.close();
+				}
+				if(pstmt != null) {
+					pstmt.close();
+				}
+				if(conn != null) {
+					conn.close();
+				}
+			}catch(SQLException e) {
 				e.printStackTrace();
 			}
 		}
 		return list;
-	} // getStorageIoStats
+	}//getStorageIoStats
 
 }

@@ -1,3 +1,4 @@
+<%@ page import="common.RoleUtil" %>
 <%@ page import="common.SupplierUtil" %>
 <%@ page import="common.StorageUtil" %>
 <%@page import="common.AuthCheck"%>
@@ -147,7 +148,7 @@
         </tr>
         <tr>
             <th>현재 권한</th>
-            <td><%=permissionName%></td>
+            <td><span class="role-label <%=RoleUtil.roleClass(ub.getPermission())%>"><%=RoleUtil.roleName(ub.getPermission())%></span></td>
         </tr>
         <tr>
             <th>현재 소속</th>
