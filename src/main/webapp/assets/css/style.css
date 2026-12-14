@@ -216,3 +216,34 @@ th.num-cell, td.num-cell { text-align: right; font-variant-numeric: tabular-nums
 /* ===== 주의가 필요한 업무 처리 버튼 ===== */
 .btn.danger { background: #fff; border-color: #c0392b; color: #c0392b; }
 .btn.danger:hover { background: #fdecec; }
+
+/* ===== 상세 화면 공통 레이아웃 ===== */
+.detail-container { width: 100%; max-width: 1200px; }
+.detail-container h2 { margin: 0 0 18px; }
+.detail-container h3 { font-size: 16px; margin: 0 0 12px; }
+.detail-section { background: #fff; border: 1px solid #d9dee5; border-radius: 6px; padding: 20px; margin-bottom: 16px; min-width: 0; overflow-x: auto; }
+.detail-section > h3 { border-left: 3px solid #2f5d9f; padding-left: 8px; }
+.detail-table { width: 100%; table-layout: fixed; }
+.detail-table th { width: 20%; vertical-align: top; }
+.detail-table td { vertical-align: top; overflow-wrap: anywhere; }
+.detail-table th, .detail-table td { padding: 10px 12px; }
+.detail-history { overflow-wrap: anywhere; }
+.action-section { margin: 20px 0 16px; }
+.action-form { background: #fff; border: 1px solid #d9dee5; border-radius: 6px; padding: 20px; margin: 0 0 16px; min-width: 0; }
+.action-form > label { display: block; margin-bottom: 8px; font-size: 13px; font-weight: 600; }
+.action-form textarea, .action-form input:not([type="hidden"]):not([type="submit"]):not([type="button"]):not([type="reset"]), .action-form select { border: 1px solid #ccc; border-radius: 4px; padding: 8px 10px; max-width: 100%; }
+.action-form textarea { display: block; width: 100%; min-height: 80px; resize: vertical; }
+.action-form input[type="date"] { width: 240px; }
+.action-form table { margin-bottom: 12px; }
+.action-buttons { display: flex; justify-content: flex-end; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.detail-footer { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 16px; }
+.detail-footer form { margin: 0; }
+.detail-container .form-box { max-width: 100%; }
+.detail-notice { padding: 12px 16px; margin: 0 0 16px; border: 1px solid #d9dee5; border-radius: 4px; background: #fff; overflow-wrap: anywhere; }
+@media (max-width: 760px) {
+    .detail-section, .action-form { padding: 14px; }
+    .detail-table { table-layout: auto; }
+    .detail-table th { width: auto; }
+    .detail-table th, .detail-table td { padding: 8px; }
+    .action-form input[type="date"] { width: 100%; }
+}
