@@ -111,6 +111,22 @@
     ArrayList dailyStats = stockDao.getDailyIoStats(storageId, startDate, endDate);
     ArrayList<HashMap<String, Object>> storageStats = isAdmin ? stockDao.getStorageIoStats(storageId, startDate, endDate) : null;
 
+    // 출고 실적이 있는 SKU를 출고 수량 내림차순으로 정렬
+    ArrayList<HashMap> topProducts = new ArrayList<HashMap>();
+    for(Object item : productStats){
+        HashMap row = (HashMap)item;
+        if(((Long)row.get("out_qty")) > 0){
+            topProducts.add(row);
+        }
+    }
+    Collections.sort(topProducts, (a, b) -> {
+        int result = Long.compare((Long)b.get("out_qty"), (Long)a.get("out_qty"));
+        if(result == 0){
+            return Long.compare((Long)a.get("product_id"), (Long)b.get("product_id"));
+        }
+        return result;
+    });
+
     // Chart.js용 배열 문자열 생성 (차트는 날짜 오름차순으로 표시)
     StringBuilder chartLabels = new StringBuilder("[");
     StringBuilder chartInData = new StringBuilder("[");
@@ -275,6 +291,46 @@
     <% } %>
 </div>
 <% } %>
+
+<!-- 상품별 출고량 TOP 5 -->
+<div class="stat-section">
+    <h3>상품별 출고량 TOP 5</h3>
+    <div class="stat-chart-wrap">
+        <% if(topProducts.isEmpty()){ %>
+            <p style="text-align:center; color:#777; padding-top:110px;">선택한 기간 내 출고 내역이 없습니다.</p>
+        <% }else{ %>
+            <canvas id="topProductChart"></canvas>
+        <% } %>
+    </div>
+    <% if(!topProducts.isEmpty()){ %>
+        <div id="topProductData" hidden>
+            <% for(int i = 0; i < Math.min(5, topProducts.size()); i++){
+                HashMap row = topProducts.get(i);
+                String productLabel = row.get("product_name") + " (" + row.get("sku_code") + ")";
+            %>
+                <span data-label="<%=HtmlUtil.escape(productLabel)%>" data-out="<%=row.get("out_qty")%>"></span>
+            <% } %>
+        </div>
+        <script>
+            var productRows = Array.from(document.querySelectorAll("#topProductData span"));
+            new Chart(document.getElementById("topProductChart"), {
+                type: "bar",
+                data: {
+                    labels: productRows.map(function(row){ return row.dataset.label; }),
+                    datasets: [
+                        { label: "출고 수량", data: productRows.map(function(row){ return Number(row.dataset.out); }), backgroundColor: "rgba(232, 89, 12, 0.7)" }
+                    ]
+                },
+                options: {
+                    indexAxis: "y",
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: { x: { beginAtZero: true } }
+                }
+            });
+        </script>
+    <% } %>
+</div>
 
 <!-- 3. 일자별 입출고 상세 표 -->
 <div class="stat-section">
