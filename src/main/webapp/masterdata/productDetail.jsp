@@ -147,6 +147,12 @@
                         <button type="submit" class="btn danger">비활성화</button>
                     </form>
                 <% } %>
+            <% }else if(permission == 1 && "N".equals(p.getStatus())){ %>
+                <form method="post" action="productActivatePro.jsp" style="display: inline;"
+                      onsubmit="return confirm('이 상품을 다시 활성화하시겠습니까?');">
+                    <input type="hidden" name="product_id" value="<%=p.getProduct_id()%>">
+                    <button type="submit" class="btn">재활성화</button>
+                </form>
             <% } %>
         </div>
     </div>

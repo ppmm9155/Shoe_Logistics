@@ -250,6 +250,85 @@ public class StorageDAO {
         return cnt;
     }
 
+
+	// 창고 운영 재개
+	public int activateStorage(long storage_id, String user_id){
+
+		Connection conn = null;
+		PreparedStatement pstmt = null;
+		ResultSet rs = null;
+
+		int cnt = -1;
+
+		if(storage_id <= 0 || user_id == null || user_id.trim().equals("")){
+			return -1;
+		}
+
+		try {
+			conn = DBConnection.getInstance().getConnection();
+
+			// 관리자 권한 확인
+			String sql = "select permission from users "
+					+ "where user_id=? and status='Y' and permission=1";
+
+			pstmt = conn.prepareStatement(sql);
+			pstmt.setString(1, user_id);
+			rs = pstmt.executeQuery();
+
+			if(!rs.next()){
+				return -2;
+			}
+
+			rs.close();
+			rs = null;
+			pstmt.close();
+			pstmt = null;
+
+			// 운영 중지된 창고만 운영 재개
+			sql = "update storage set status='Y' "
+					+ "where storage_id=? and status='N' "
+					+ "and exists (select 1 from users "
+					+ "where user_id=? and status='Y' and permission=1)";
+
+			pstmt = conn.prepareStatement(sql);
+			pstmt.setLong(1, storage_id);
+			pstmt.setString(2, user_id);
+
+			cnt = pstmt.executeUpdate();
+
+			if(!conn.getAutoCommit()){
+				conn.commit();
+			}
+
+		}catch(Exception e) {
+			e.printStackTrace();
+			cnt = -1;
+			try {
+				if(conn != null && !conn.getAutoCommit()){
+					conn.rollback();
+				}
+			}catch(SQLException ex) {
+				ex.printStackTrace();
+			}
+		}finally {
+			try {
+				if(rs != null) {
+					rs.close();
+				}
+				if(pstmt != null) {
+					pstmt.close();
+				}
+				if(conn != null) {
+					conn.close();
+				}
+			}catch(SQLException e) {
+				e.printStackTrace();
+			}
+		}
+		return cnt;
+
+	}//activateStorage
+
     // 창고 번호, 창고명 및 운영 상태 검색
     public ArrayList<StorageBean> searchStorage(
             String keyword, String status) {
