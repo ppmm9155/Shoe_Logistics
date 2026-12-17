@@ -169,16 +169,19 @@ public class UserDAO {
         } catch (SQLException e) {
             e.printStackTrace();
 
-        } finally {
+        }finally{
             try {
-                if (rs != null)
-                    rs.close();
-                if (pstmt != null)
-                    pstmt.close();
-                if (conn != null)
-                    conn.close();
-            } catch (SQLException e) {
-                e.printStackTrace();
+            	if(rs != null) {
+            		rs.close();
+            	}
+            	if(pstmt != null) {
+            		pstmt.close();
+            	}
+            	if(conn != null) {
+            		conn.close();
+            	}
+            }catch(SQLException e) {
+            	e.printStackTrace();
             }
         }
 
@@ -207,16 +210,19 @@ public class UserDAO {
         } catch (SQLException e) {
             e.printStackTrace();
 
-        } finally {
+        }finally{
             try {
-                if (rs != null)
-                    rs.close();
-                if (pstmt != null)
-                    pstmt.close();
-                if (conn != null)
-                    conn.close();
-            } catch (SQLException e) {
-                e.printStackTrace();
+            	if(rs != null) {
+            		rs.close();
+            	}
+            	if(pstmt != null) {
+            		pstmt.close();
+            	}
+            	if(conn != null) {
+            		conn.close();
+            	}
+            }catch(SQLException e) {
+            	e.printStackTrace();
             }
         }
 
@@ -291,22 +297,18 @@ public class UserDAO {
             e.printStackTrace();
 
         }finally{
-            try{
-                if(rs != null) rs.close();
-            }catch(SQLException e){
-                e.printStackTrace();
-            }
-
-            try{
-                if(pstmt != null) pstmt.close();
-            }catch(SQLException e){
-                e.printStackTrace();
-            }
-
-            try{
-                if(conn != null) conn.close();
-            }catch(SQLException e){
-                e.printStackTrace();
+            try {
+            	if(rs != null) {
+            		rs.close();
+            	}
+            	if(pstmt != null) {
+            		pstmt.close();
+            	}
+            	if(conn != null) {
+            		conn.close();
+            	}
+            }catch(SQLException e) {
+            	e.printStackTrace();
             }
         }
         return lists;
@@ -506,16 +508,19 @@ public class UserDAO {
         } catch (SQLException e) {
             e.printStackTrace();
 
-        } finally {
+        }finally{
             try {
-                if (rs != null)
-                    rs.close();
-                if (pstmt != null)
-                    pstmt.close();
-                if (conn != null)
-                    conn.close();
-            } catch (SQLException e) {
-                e.printStackTrace();
+            	if(rs != null) {
+            		rs.close();
+            	}
+            	if(pstmt != null) {
+            		pstmt.close();
+            	}
+            	if(conn != null) {
+            		conn.close();
+            	}
+            }catch(SQLException e) {
+            	e.printStackTrace();
             }
         }
 
@@ -1259,16 +1264,21 @@ public class UserDAO {
             }
         } catch (SQLException e) {
             e.printStackTrace();
-        } finally {
+            
+            
+        }finally{
             try {
-                if (rs != null)
-                    rs.close();
-                if (pstmt != null)
-                    pstmt.close();
-                if (conn != null)
-                    conn.close();
-            } catch (SQLException e) {
-                e.printStackTrace();
+            	if(rs != null) {
+            		rs.close();
+            	}
+            	if(pstmt != null) {
+            		pstmt.close();
+            	}
+            	if(conn != null) {
+            		conn.close();
+            	}
+            }catch(SQLException e) {
+            	e.printStackTrace();
             }
         }
 

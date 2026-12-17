@@ -54,7 +54,7 @@ public class ActivityLogDAO {
             pstmt.setString(5, description);
 
             return pstmt.executeUpdate();
-        } finally {
+        }finally {
             if (pstmt != null) {
                 pstmt.close();
             }
@@ -85,20 +85,18 @@ public class ActivityLogDAO {
             e.printStackTrace();
             return null;
         }finally{
-            try{
-                if(rs != null) rs.close();
-            }catch(SQLException e){
-                e.printStackTrace();
-            }
-            try{
-                if(pstmt != null) pstmt.close();
-            }catch(SQLException e){
-                e.printStackTrace();
-            }
-            try{
-                if(conn != null) conn.close();
-            }catch(SQLException e){
-                e.printStackTrace();
+            try {
+            	if(rs != null) {
+            		rs.close();
+            	}
+            	if(pstmt != null) {
+            		pstmt.close();
+            	}
+            	if(conn != null) {
+            		conn.close();
+            	}
+            }catch(SQLException e) {
+            	e.printStackTrace();
             }
         }
 
@@ -139,22 +137,21 @@ public class ActivityLogDAO {
 			e.printStackTrace();
 			return null; // 조회 실패
 		}finally{
-            try{
-                if(rs != null) rs.close();
-            }catch(SQLException e){
-                e.printStackTrace();
-            }
-            try{
-                if(pstmt != null) pstmt.close();
-            }catch(SQLException e){
-                e.printStackTrace();
-            }
-            try{
-                if(conn != null) conn.close();
-            }catch(SQLException e){
-                e.printStackTrace();
+            try {
+            	if(rs != null) {
+            		rs.close();
+            	}
+            	if(pstmt != null) {
+            		pstmt.close();
+            	}
+            	if(conn != null) {
+            		conn.close();
+            	}
+            }catch(SQLException e) {
+            	e.printStackTrace();
             }
         }
+    	
     	return lists; // 정상 조회
     }
     
@@ -187,22 +184,21 @@ public class ActivityLogDAO {
 			e.printStackTrace();
 			return -1; // 조회 실패
 		}finally{
-            try{
-                if(rs != null) rs.close();
-            }catch(SQLException e){
-                e.printStackTrace();
-            }
-            try{
-                if(pstmt != null) pstmt.close();
-            }catch(SQLException e){
-                e.printStackTrace();
-            }
-            try{
-                if(conn != null) conn.close();
-            }catch(SQLException e){
-                e.printStackTrace();
+            try {
+            	if(rs != null) {
+            		rs.close();
+            	}
+            	if(pstmt != null) {
+            		pstmt.close();
+            	}
+            	if(conn != null) {
+            		conn.close();
+            	}
+            }catch(SQLException e) {
+            	e.printStackTrace();
             }
         }
+    	
     	return count; // 정상 조회
     }
     
@@ -238,20 +234,18 @@ public class ActivityLogDAO {
 			e.printStackTrace();
 			return null; // 조회 실패
 		}finally{
-            try{
-                if(rs != null) rs.close();
-            }catch(SQLException e){
-                e.printStackTrace();
-            }
-            try{
-                if(pstmt != null) pstmt.close();
-            }catch(SQLException e){
-                e.printStackTrace();
-            }
-            try{
-                if(conn != null) conn.close();
-            }catch(SQLException e){
-                e.printStackTrace();
+            try {
+            	if(rs != null) {
+            		rs.close();
+            	}
+            	if(pstmt != null) {
+            		pstmt.close();
+            	}
+            	if(conn != null) {
+            		conn.close();
+            	}
+            }catch(SQLException e) {
+            	e.printStackTrace();
             }
         }
     	return lists; // 정상 조회
@@ -269,6 +263,7 @@ public class ActivityLogDAO {
         ArrayList<ActivityLogBean> lists = new ArrayList<>();
         String sql = "select a.*, u.permission from activity_logs a join users u on a.user_id = u.user_id order by a.created_at desc, a.log_id desc fetch first 5 rows only";
 
+        
         try {
             conn = DBConnection.getInstance().getConnection();
             pstmt = conn.prepareStatement(sql);
@@ -279,24 +274,25 @@ public class ActivityLogDAO {
         } catch(SQLException e){
             e.printStackTrace();
             return null;
-        } finally {
+            
+        }finally{
             try {
-                if(rs != null) rs.close();
-            } catch(SQLException e){
-                e.printStackTrace();
-            }
-            try {
-                if(pstmt != null) pstmt.close();
-            } catch(SQLException e){
-                e.printStackTrace();
-            }
-            try {
-                if(conn != null) conn.close();
-            } catch(SQLException e){
-                e.printStackTrace();
+            	if(rs != null) {
+            		rs.close();
+            	}
+            	if(pstmt != null) {
+            		pstmt.close();
+            	}
+            	if(conn != null) {
+            		conn.close();
+            	}
+            }catch(SQLException e) {
+            	e.printStackTrace();
             }
         }
+        
         return lists;
+        
     }
 
     

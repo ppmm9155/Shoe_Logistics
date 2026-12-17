@@ -119,7 +119,8 @@ public class ProductDAO {
 				ex.printStackTrace();
 			}
 			cnt = -1;
-		} finally {
+		}finally {
+			
 			try {
 				if(rs != null) rs.close();
 			} catch(SQLException e) {
@@ -139,6 +140,7 @@ public class ProductDAO {
 				e.printStackTrace();
 			}
 		}
+		
 		return cnt;
 	}
 
@@ -305,7 +307,8 @@ public class ProductDAO {
 				ex.printStackTrace();
 			}
 			cnt = -1;
-		} finally {
+			
+		}finally {
 			try {
 				if(rs != null) rs.close();
 			} catch(SQLException e) {
@@ -325,7 +328,9 @@ public class ProductDAO {
 				e.printStackTrace();
 			}
 		}
+		
 		return cnt;
+		
 	}
 	// 상품 정보 입력값 확인
 	private boolean isValidProduct(ProductBean pb) {
@@ -365,6 +370,7 @@ public class ProductDAO {
 
 		return true;
 	}
+	
 	// 활성 사용자 권한 조회
 	private int getActivePermission(Connection conn, String user_id) throws SQLException {
 		PreparedStatement pstmt = null;
@@ -384,11 +390,13 @@ public class ProductDAO {
 			if(rs.next()) {
 				permission = rs.getInt("permission");
 			}
-		} finally {
+		}finally {
 			if(rs != null) rs.close();
 			if(pstmt != null) pstmt.close();
 		}
+		
 		return permission;
+		
 	}
 	// 공급업체 담당자의 소속 공급업체 조회
 	private long getManagerSupplyId(Connection conn, String user_id) throws SQLException {
@@ -416,6 +424,7 @@ public class ProductDAO {
 		}
 
 		return supplyId;
+		
 	}
 	// 공급업체 활성 상태 확인
 	private boolean isActiveSupplier(Connection conn, long supply_id) throws SQLException {
@@ -437,11 +446,13 @@ public class ProductDAO {
 			if(rs.next()) {
 				result = true;
 			}
-		} finally {
+		}finally {
 			if(rs != null) rs.close();
 			if(pstmt != null) pstmt.close();
 		}
+		
 		return result;
+		
 	}
 	// SKU 중복 검사
 	private boolean isSkuDuplicate(Connection conn, String sku_code,
@@ -465,11 +476,13 @@ public class ProductDAO {
 			if(rs.next() && rs.getInt(1) > 0) {
 				result = true;
 			}
-		} finally {
+		}finally {
 			if(rs != null) rs.close();
 			if(pstmt != null) pstmt.close();
 		}
+		
 		return result;
+		
 	}
 	// 브랜드, 모델, 사이즈, 색상 중복 검사
 	private boolean isProductDuplicate(Connection conn, ProductBean pb,
@@ -500,12 +513,13 @@ public class ProductDAO {
 				result = true;
 			}
 
-		} finally {
+		}finally {
 			if(rs != null) rs.close();
 			if(pstmt != null) pstmt.close();
 		}
 
 		return result;
+		
 	}
 
 
@@ -549,11 +563,13 @@ public class ProductDAO {
 				}
 			}
 
-		} finally {
+		}finally {
 			if(rs != null) rs.close();
 			if(pstmt != null) pstmt.close();
 		}
+		
 		return result;
+		
 	}
 
 	// 상품 비활성화
@@ -715,7 +731,8 @@ public class ProductDAO {
 				ex.printStackTrace();
 			}
 			cnt = -1;
-		} finally {
+			
+		}finally {
 			try {
 				if(rs != null) rs.close();
 			} catch(SQLException e) {
@@ -782,6 +799,7 @@ public class ProductDAO {
 					+ "where u.user_id=? and u.status='Y' and u.permission=1)";
 
 			pstmt = conn.prepareStatement(sql);
+			
 			pstmt.setLong(1, product_id);
 			pstmt.setString(2, user_id);
 
@@ -801,6 +819,7 @@ public class ProductDAO {
 			}catch(SQLException ex) {
 				ex.printStackTrace();
 			}
+			
 		}finally {
 			try {
 				if(rs != null) {
@@ -816,6 +835,7 @@ public class ProductDAO {
 				e.printStackTrace();
 			}
 		}
+		
 		return cnt;
 
 	}//activateProduct
@@ -918,9 +938,10 @@ public class ProductDAO {
             }
         } catch (SQLException e) {
             e.printStackTrace();
-        } finally {
+        }finally {
             close(rs, pstmt, conn);
         }
+        
         return list;
     }
 
@@ -996,9 +1017,10 @@ public class ProductDAO {
             }
         } catch (SQLException e) {
             e.printStackTrace();
-        } finally {
+        }finally {
             close(rs, pstmt, conn);
         }
+        
         return count;
     }
 
@@ -1081,9 +1103,10 @@ public class ProductDAO {
         } catch (SQLException e) {
             e.printStackTrace();
             return null;
-        } finally {
+        }finally {
             close(rs, pstmt, conn);
         }
+        
         return list;
     }
 
@@ -1102,6 +1125,8 @@ public class ProductDAO {
 				+ "p.model_code, p.shoe_size, p.color, p.sku_code, p.supply_price, p.description, p.status "
 				+ "from products p join suppliers s on p.supply_id = s.supply_id "
 				+ "where p.product_id = ? ";
+		
+		//? 
 		if (onlyOrderable) {
 			sql += ORDERABLE_PRODUCT;
 		}
@@ -1115,31 +1140,25 @@ public class ProductDAO {
 			if (rs.next()) {
 				pb = mapRow(rs);
 			}
+			
 		} catch (SQLException e) {
 			e.printStackTrace();
-		} finally {
-			try {
-				if (rs != null) {
-					rs.close();
-				}
-			} catch (SQLException e) {
-				e.printStackTrace();
-			}
-			try {
-				if (pstmt != null) {
-					pstmt.close();
-				}
-			} catch (SQLException e) {
-				e.printStackTrace();
-			}
-			try {
-				if (conn != null) {
-					conn.close();
-				}
-			} catch (SQLException e) {
-				e.printStackTrace();
-			}
-		}
+		}finally{
+            try {
+            	if(rs != null) {
+            		rs.close();
+            	}
+            	if(pstmt != null) {
+            		pstmt.close();
+            	}
+            	if(conn != null) {
+            		conn.close();
+            	}
+            }catch(SQLException e) {
+            	e.printStackTrace();
+            }
+        }
+		
 		return pb;
 	} //getProduct
 

@@ -52,7 +52,7 @@ public class NotificationDAO {
                 lists.add(rs.getString("user_id"));
             }
 
-        } finally {
+        }finally {
             if(rs != null) {
                 rs.close();
             }
@@ -90,7 +90,7 @@ public class NotificationDAO {
 
             cnt = pstmt.executeUpdate();
 
-        } finally {
+        }finally {
             if(pstmt != null) {
                 pstmt.close();
             }
@@ -130,9 +130,12 @@ public class NotificationDAO {
                 if(pstmt == null) {
                     pstmt = conn.prepareStatement(sql);
                 }
+                
+                
                 pstmt.setString(1, message);
                 pstmt.setString(2, user_id);
                 pstmt.setLong(3, issue_id);
+                
                 int result = pstmt.executeUpdate();
                 if(result == 0) {
                     result = insertNotification(conn, user_id, issue_id, message);
@@ -142,12 +145,13 @@ public class NotificationDAO {
                 }
                 cnt += result;
             }
-        } finally {
+        }finally {
             if(pstmt != null) {
                 pstmt.close();
             }
         }
         return cnt;
+        
     }//notifyIssue
 
     // 현재 소속·권한 범위의 본인 알림만 조회
@@ -175,6 +179,7 @@ public class NotificationDAO {
 			pstmt=conn.prepareStatement(sql);
 			pstmt.setString(1, user_id);
 			rs=pstmt.executeQuery();
+			
 			while(rs.next()) {
 				NotificationBean nb=new NotificationBean();
 				nb.setNotification_id(rs.getLong("notification_id"));
@@ -186,25 +191,26 @@ public class NotificationDAO {
                 nb.setRead_at(rs.getTimestamp("read_at"));
                 lists.add(nb);
 			}
-		} catch (SQLException e) {
+			
+		}catch (SQLException e) {
 			e.printStackTrace();
+			
 		}finally{
-            try{
-                if(rs != null) rs.close();
-            }catch(SQLException e){
-                e.printStackTrace();
-            }
-            try{
-                if(pstmt != null) pstmt.close();
-            }catch(SQLException e){
-                e.printStackTrace();
-            }
-            try{
-                if(conn != null) conn.close();
-            }catch(SQLException e){
-                e.printStackTrace();
+            try {
+            	if(rs != null) {
+            		rs.close();
+            	}
+            	if(pstmt != null) {
+            		pstmt.close();
+            	}
+            	if(conn != null) {
+            		conn.close();
+            	}
+            }catch(SQLException e) {
+            	e.printStackTrace();
             }
         }
+        
         return lists;
     }
     
@@ -220,32 +226,35 @@ public class NotificationDAO {
                     + SCOPE + (unreadOnly ? " and is_read = 'N' " : " ");
         
         try {
+        	
             conn = DBConnection.getInstance().getConnection();
+            
 			pstmt=conn.prepareStatement(sql);
 			pstmt.setString(1, user_id);
 			rs=pstmt.executeQuery();
+			
 			if(rs.next()){
                 count = rs.getInt("cnt");
             }
+			
 		} catch (SQLException e) {
 			e.printStackTrace();
 		}finally{
-            try{
-                if(rs != null) rs.close();
-            }catch(SQLException e){
-                e.printStackTrace();
-            }
-            try{
-                if(pstmt != null) pstmt.close();
-            }catch(SQLException e){
-                e.printStackTrace();
-            }
-            try{
-                if(conn != null) conn.close();
-            }catch(SQLException e){
-                e.printStackTrace();
+            try {
+            	if(rs != null) {
+            		rs.close();
+            	}
+            	if(pstmt != null) {
+            		pstmt.close();
+            	}
+            	if(conn != null) {
+            		conn.close();
+            	}
+            }catch(SQLException e) {
+            	e.printStackTrace();
             }
         }
+        
         return count;
     }
     
@@ -269,6 +278,7 @@ public class NotificationDAO {
 			pstmt.setInt(2, startRow);
             pstmt.setInt(3, endRow);
             rs=pstmt.executeQuery();
+            
 			while(rs.next()) {
 				NotificationBean nb=new NotificationBean();
 				nb.setNotification_id(rs.getLong("notification_id"));
@@ -280,26 +290,26 @@ public class NotificationDAO {
                 nb.setRead_at(rs.getTimestamp("read_at"));
                 lists.add(nb);
 			}
-		} catch (SQLException e) {
+			
+		}catch (SQLException e) {
             e.printStackTrace();
             return null;
 		}finally{
-            try{
-                if(rs != null) rs.close();
-            }catch(SQLException e){
-                e.printStackTrace();
-            }
-            try{
-                if(pstmt != null) pstmt.close();
-            }catch(SQLException e){
-                e.printStackTrace();
-            }
-            try{
-                if(conn != null) conn.close();
-            }catch(SQLException e){
-                e.printStackTrace();
+            try {
+            	if(rs != null) {
+            		rs.close();
+            	}
+            	if(pstmt != null) {
+            		pstmt.close();
+            	}
+            	if(conn != null) {
+            		conn.close();
+            	}
+            }catch(SQLException e) {
+            	e.printStackTrace();
             }
         }
+        
         return lists;
     }
     
@@ -317,17 +327,31 @@ public class NotificationDAO {
             pstmt = conn.prepareStatement(sql);
             pstmt.setString(1, user_id);
             rs = pstmt.executeQuery();
+            
             if(rs.next()) {
                 cnt = rs.getInt(1);
             }
-        } catch(SQLException e) {
+            
+        }catch(SQLException e) {
             e.printStackTrace();
-        } finally {
-            close(rs);
-            close(pstmt);
-            close(conn);
+        }finally{
+            try {
+            	if(rs != null) {
+            		rs.close();
+            	}
+            	if(pstmt != null) {
+            		pstmt.close();
+            	}
+            	if(conn != null) {
+            		conn.close();
+            	}
+            }catch(SQLException e) {
+            	e.printStackTrace();
+            }
         }
+        
         return cnt;
+        
     }//countUnread
 
     // 업무 문제 상세 화면에서 본인 알림 읽음 처리
@@ -337,19 +361,31 @@ public class NotificationDAO {
         int cnt = 0;
         String sql = "update notifications set is_read = 'Y', read_at = sysdate "
                    + "where issue_id = ? and user_id = ? and is_read = 'N' and " + SCOPE;
+        
         try {
             conn = DBConnection.getInstance().getConnection();
             pstmt = conn.prepareStatement(sql);
             pstmt.setLong(1, issue_id);
             pstmt.setString(2, user_id);
             cnt = pstmt.executeUpdate();
-        } catch(SQLException e) {
+            
+        }catch(SQLException e) {
             e.printStackTrace();
-        } finally {
-            close(pstmt);
-            close(conn);
+            
+        }finally{
+            try {
+            	if(pstmt != null) {
+            		pstmt.close();
+            	}
+            	if(conn != null) {
+            		conn.close();
+            	}
+            }catch(SQLException e) {
+            	e.printStackTrace();
+            }
         }
         return cnt;
+        
     }//markRead
 
     // 알림 읽음 처리
@@ -371,20 +407,22 @@ public class NotificationDAO {
 			pstmt.setLong(1, notification_id);
 			pstmt.setString(2, user_id);
 			cnt=pstmt.executeUpdate();
+			
 		} catch (SQLException e) {
 			e.printStackTrace();
-		}finally {
-			try{
-                if(pstmt != null) pstmt.close();
-            }catch(SQLException e){
-                e.printStackTrace();
+			
+		}finally{
+            try {
+            	if(pstmt != null) {
+            		pstmt.close();
+            	}
+            	if(conn != null) {
+            		conn.close();
+            	}
+            }catch(SQLException e) {
+            	e.printStackTrace();
             }
-            try{
-                if(conn != null) conn.close();
-            }catch(SQLException e){
-                e.printStackTrace();
-            }
-		}
+        }
         return cnt;
     }
     
@@ -392,10 +430,12 @@ public class NotificationDAO {
     // 중복 알림 검사
 
     
-    // DB 자원 종료
+    // DB 자원 종료 이거 불필요할듯
     private void close(AutoCloseable obj){
     	 try{
+    		 
              if(obj != null) obj.close();
+             
          }catch(Exception e){
              e.printStackTrace();
          }
