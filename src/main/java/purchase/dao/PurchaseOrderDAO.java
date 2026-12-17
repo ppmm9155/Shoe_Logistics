@@ -138,7 +138,7 @@ public class PurchaseOrderDAO {
                 cnt = 0;
             }
 
-        } catch (SQLException e) {
+        }catch (SQLException e) {
             e.printStackTrace();
 
             try {
@@ -149,7 +149,7 @@ public class PurchaseOrderDAO {
 
             cnt = -1;
 
-        } finally {
+        }finally {
             close(rs, pstmt, conn, oldAutoCommit);
         }
 
@@ -349,7 +349,7 @@ public class PurchaseOrderDAO {
             e.printStackTrace();
             lists.clear();
 
-        } finally {
+        }finally {
             close(rs, pstmt, conn);
         }
 
@@ -496,11 +496,12 @@ public class PurchaseOrderDAO {
                 count = rs.getInt("cnt");
             }
 
-        } catch (SQLException e) {
+        }catch (SQLException e) {
             e.printStackTrace();
             return -1;
 
-        } finally {
+        }finally {
+        	//이렇게도 할수있네
             close(rs, pstmt, conn);
         }
 
@@ -663,11 +664,11 @@ public class PurchaseOrderDAO {
                 lists.add(makeOrderBean(rs));
             }
 
-        } catch (SQLException e) {
+        }catch (SQLException e) {
             e.printStackTrace();
             return null;
 
-        } finally {
+        }finally {
             close(rs, pstmt, conn);
         }
 
@@ -756,7 +757,7 @@ public class PurchaseOrderDAO {
         } catch (SQLException e) {
             e.printStackTrace();
 
-        } finally {
+        }finally {
             close(rs, pstmt, conn);
         }
 
@@ -808,7 +809,7 @@ public class PurchaseOrderDAO {
         } catch (SQLException e) {
             e.printStackTrace();
 
-        } finally {
+        }finally {
             close(rs, pstmt, conn);
         }
 
@@ -839,7 +840,7 @@ public class PurchaseOrderDAO {
             e.printStackTrace();
             return true; // 오류 시 안전하게 차단
 
-        } finally {
+        }finally {
             close(rs, pstmt, conn);
         }
     }
@@ -867,7 +868,7 @@ public class PurchaseOrderDAO {
             e.printStackTrace();
             return false;
 
-        } finally {
+        }finally {
             close(rs, pstmt, conn);
         }
     }
@@ -888,12 +889,14 @@ public class PurchaseOrderDAO {
         } catch(SQLException e) {
             e.printStackTrace();
             return true;
-        } finally {
+        }finally {
             close(rs, pstmt, conn);
         }
         return flag;
+        
     }//hasShippedHistory
 
+    
     // [화면·조건 통일 보조] 미해결 업무 문제(OPEN, IN_PROGRESS) 존재 여부
     public boolean hasOpenIssue(long po_id) {
 
@@ -913,11 +916,11 @@ public class PurchaseOrderDAO {
 
             return rs.next();
 
-        } catch (SQLException e) {
+        }catch (SQLException e) {
             e.printStackTrace();
             return true; // 오류 시 안전하게 차단
 
-        } finally {
+        }finally {
             close(rs, pstmt, conn);
         }
     }
@@ -1027,7 +1030,7 @@ public class PurchaseOrderDAO {
 
             cnt = -1;
 
-        } finally {
+        }finally {
             close(rs, pstmt, conn, oldAutoCommit);
         }
 
@@ -1056,7 +1059,7 @@ public class PurchaseOrderDAO {
 
             return pstmt.executeUpdate();
 
-        } finally {
+        }finally {
             if (pstmt != null) pstmt.close();
         }
     }
@@ -1082,7 +1085,7 @@ public class PurchaseOrderDAO {
 
             return pstmt.executeUpdate();
 
-        } finally {
+        }finally {
             if (pstmt != null) pstmt.close();
         }
     }
@@ -1136,7 +1139,7 @@ public class PurchaseOrderDAO {
                 cnt = 0;
             }
 
-        } catch (SQLException e) {
+        }catch (SQLException e) {
             e.printStackTrace();
 
             try {
@@ -1147,11 +1150,12 @@ public class PurchaseOrderDAO {
 
             cnt = -1;
 
-        } finally {
+        }finally {
             close(null, pstmt, conn, oldAutoCommit);
         }
 
         return cnt;
+        
     }
 
     // 8. 공급 불가 거절
@@ -1187,7 +1191,7 @@ public class PurchaseOrderDAO {
 
             return pstmt.executeUpdate();
 
-        } finally {
+        }finally {
             if (pstmt != null) pstmt.close();
         }
     }
@@ -1224,7 +1228,7 @@ public class PurchaseOrderDAO {
 
             return pstmt.executeUpdate();
 
-        } finally {
+        }finally {
             if (pstmt != null) pstmt.close();
         }
     }
@@ -1278,7 +1282,7 @@ public class PurchaseOrderDAO {
 
             return pstmt.executeUpdate();
 
-        } finally {
+        }finally {
             if (pstmt != null) pstmt.close();
         }
     }
@@ -1300,11 +1304,12 @@ public class PurchaseOrderDAO {
             pstmt.setLong(1, po_id);
             rs = pstmt.executeQuery();
             flag = rs.next();
-        } catch(SQLException e) {
+        }catch(SQLException e) {
             e.printStackTrace();
-        } finally {
+        }finally {
             close(rs, pstmt, conn);
         }
+        
         return flag;
     }//hasPendingRedelivery
 
@@ -1330,7 +1335,7 @@ public class PurchaseOrderDAO {
                 expectedAt = rs.getTimestamp("expected_at");
             }
 
-        } finally {
+        }finally {
 
             try {
                 if (rs != null) rs.close();
@@ -1361,7 +1366,7 @@ public class PurchaseOrderDAO {
 
             return pstmt.executeUpdate();
 
-        } finally {
+        }finally {
             if (pstmt != null) pstmt.close();
         }
     }
@@ -1387,7 +1392,7 @@ public class PurchaseOrderDAO {
 
             return pstmt.executeUpdate();
 
-        } finally {
+        }finally {
             if (pstmt != null) pstmt.close();
         }
     }
@@ -1414,7 +1419,7 @@ public class PurchaseOrderDAO {
 
             return pstmt.executeUpdate();
 
-        } finally {
+        }finally {
             if (pstmt != null) pstmt.close();
         }
     }
@@ -1440,7 +1445,7 @@ public class PurchaseOrderDAO {
 
             return pstmt.executeUpdate();
 
-        } finally {
+        }finally {
             if (pstmt != null) pstmt.close();
         }
     }
@@ -1467,7 +1472,7 @@ public class PurchaseOrderDAO {
 
             return pstmt.executeUpdate();
 
-        } finally {
+        }finally {
             if (pstmt != null) pstmt.close();
         }
     }
@@ -1484,14 +1489,14 @@ public class PurchaseOrderDAO {
 
             return true;
 
-        } else if (expectedPermission == 2) {
+        }else if (expectedPermission == 2) {
 
             if (expectedOrgId == null || expectedOrgId <= 0) return false;
 
             return getManagerSupplyId(conn, user_id)
                     == expectedOrgId.longValue();
 
-        } else if (expectedPermission == 3) {
+        }else if (expectedPermission == 3) {
 
             if (expectedOrgId == null || expectedOrgId <= 0) return false;
 
@@ -1500,6 +1505,7 @@ public class PurchaseOrderDAO {
         }
 
         return false;
+        
     }
 
     private PurchaseOrderBean makeOrderBean(ResultSet rs) throws SQLException {
@@ -1548,7 +1554,7 @@ public class PurchaseOrderDAO {
                 permission = rs.getInt("permission");
             }
 
-        } finally {
+        }finally {
             if (rs != null) rs.close();
             if (pstmt != null) pstmt.close();
         }
@@ -1576,7 +1582,7 @@ public class PurchaseOrderDAO {
                 supply_id = rs.getLong("supply_id");
             }
 
-        } finally {
+        }finally {
             if (rs != null) rs.close();
             if (pstmt != null) pstmt.close();
         }
@@ -1604,7 +1610,7 @@ public class PurchaseOrderDAO {
                 storage_id = rs.getLong("storage_id");
             }
 
-        } finally {
+        }finally {
             if (rs != null) rs.close();
             if (pstmt != null) pstmt.close();
         }
@@ -1633,14 +1639,15 @@ public class PurchaseOrderDAO {
                 result = true;
             }
 
-        } finally {
+        }finally {
             if (rs != null) rs.close();
             if (pstmt != null) pstmt.close();
         }
 
         return result;
     }
-
+    
+    //이거 불필요할수도 아예안쓰이거나 검토해야함
     private boolean isActiveSupplier(Connection conn, long supply_id)
             throws SQLException {
 
@@ -1662,7 +1669,7 @@ public class PurchaseOrderDAO {
                 result = true;
             }
 
-        } finally {
+        }finally {
             if (rs != null) rs.close();
             if (pstmt != null) pstmt.close();
         }
@@ -1697,7 +1704,7 @@ public class PurchaseOrderDAO {
                 result = true;
             }
 
-        } finally {
+        }finally {
             if (rs != null) rs.close();
             if (pstmt != null) pstmt.close();
         }
@@ -1717,7 +1724,7 @@ public class PurchaseOrderDAO {
             if (pstmt != null) pstmt.close();
             if (conn != null) conn.close();
 
-        } catch (SQLException e) {
+        }catch (SQLException e) {
             e.printStackTrace();
         }
     }
@@ -1734,14 +1741,14 @@ public class PurchaseOrderDAO {
                 try {
                     conn.setAutoCommit(oldAutoCommit);
 
-                } catch (SQLException e) {
+                }catch (SQLException e) {
                     e.printStackTrace();
                 }
 
                 conn.close();
             }
 
-        } catch (SQLException e) {
+        }catch (SQLException e) {
             e.printStackTrace();
         }
     }
@@ -1798,9 +1805,10 @@ public class PurchaseOrderDAO {
                 lists.add(bean);
             }
 
-        } catch (SQLException e) {
+        }catch (SQLException e) {
             e.printStackTrace();
-        } finally {
+            
+        }finally {
             close(rs, pstmt, conn);
         }
 

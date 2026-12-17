@@ -91,7 +91,9 @@
         long storage_id = isAdmin ? 0 : sbean.getStorage_id();
         boolean lowStock = "low".equals(type);
         inventoryCount = idao.getInventoryCount(storage_id, lowStock);
+        
         Paging inventoryPaging = new Paging(request.getParameter("pageNum"), inventoryCount);
+        
         if(inventoryCount >= 0){
             ilists = idao.getInventoryList(storage_id, lowStock,
                 inventoryPaging.getStartRow(), inventoryPaging.getEndRow());

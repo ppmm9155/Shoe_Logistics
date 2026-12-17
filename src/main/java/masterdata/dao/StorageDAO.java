@@ -40,12 +40,16 @@ public class StorageDAO {
 
         } catch (SQLException e) {
             e.printStackTrace();
-        } finally {
+        }finally{
             try {
-                if (pstmt != null) pstmt.close();
-                if (conn != null) conn.close();
-            } catch (SQLException e) {
-                e.printStackTrace();
+            	if(pstmt != null) {
+            		pstmt.close();
+            	}
+            	if(conn != null) {
+            		conn.close();
+            	}
+            }catch(SQLException e) {
+            	e.printStackTrace();
             }
         }
         return cnt;
@@ -81,13 +85,20 @@ public class StorageDAO {
             }
         } catch (SQLException e) {
             e.printStackTrace();
-        } finally {
+            
+        }finally{
             try {
-                if (rs != null) rs.close();
-                if (pstmt != null) pstmt.close();
-                if (conn != null) conn.close();
-            } catch (SQLException e) {
-                e.printStackTrace();
+            	if(rs != null) {
+            		rs.close();
+            	}
+            	if(pstmt != null) {
+            		pstmt.close();
+            	}
+            	if(conn != null) {
+            		conn.close();
+            	}
+            }catch(SQLException e) {
+            	e.printStackTrace();
             }
         }
         return lists;
@@ -146,25 +157,25 @@ public class StorageDAO {
 
                 lists.add(sbean);
             }
+            
         } catch (SQLException e) {
             e.printStackTrace();
-        } finally {
+        }finally{
             try {
-                if (rs != null) rs.close();
-            } catch (SQLException e) {
-                e.printStackTrace();
-            }
-            try {
-                if (pstmt != null) pstmt.close();
-            } catch (SQLException e) {
-                e.printStackTrace();
-            }
-            try {
-                if (conn != null) conn.close();
-            } catch (SQLException e) {
-                e.printStackTrace();
+            	if(rs != null) {
+            		rs.close();
+            	}
+            	if(pstmt != null) {
+            		pstmt.close();
+            	}
+            	if(conn != null) {
+            		conn.close();
+            	}
+            }catch(SQLException e) {
+            	e.printStackTrace();
             }
         }
+        
         return lists;
     }
 
@@ -194,18 +205,19 @@ public class StorageDAO {
 
         } catch (SQLException e) {
             e.printStackTrace();
-        } finally {
+        }finally{
             try {
-                if (pstmt != null) pstmt.close();
-            } catch (SQLException e) {
-                e.printStackTrace();
-            }
-            try {
-                if (conn != null) conn.close();
-            } catch (SQLException e) {
-                e.printStackTrace();
+            	if(pstmt != null) {
+            		pstmt.close();
+            	}
+            	if(conn != null) {
+            		conn.close();
+            	}
+            }catch(SQLException e) {
+            	e.printStackTrace();
             }
         }
+        
         return cnt;
     }
 
@@ -233,18 +245,19 @@ public class StorageDAO {
 
             cnt = pstmt.executeUpdate();
 
-        } catch (SQLException e) {
+        }catch (SQLException e) {
             e.printStackTrace();
-        } finally {
+            
+        }finally{
             try {
-                if (pstmt != null) pstmt.close();
-            } catch (SQLException e) {
-                e.printStackTrace();
-            }
-            try {
-                if (conn != null) conn.close();
-            } catch (SQLException e) {
-                e.printStackTrace();
+            	if(pstmt != null) {
+            		pstmt.close();
+            	}
+            	if(conn != null) {
+            		conn.close();
+            	}
+            }catch(SQLException e) {
+            	e.printStackTrace();
             }
         }
         return cnt;
@@ -321,6 +334,7 @@ public class StorageDAO {
 				if(conn != null) {
 					conn.close();
 				}
+				
 			}catch(SQLException e) {
 				e.printStackTrace();
 			}
@@ -387,7 +401,7 @@ public class StorageDAO {
             }
         } catch (SQLException e) {
             e.printStackTrace();
-        } finally {
+        }finally {
             try {
                 if (rs != null) rs.close();
                 if (pstmt != null) pstmt.close();
@@ -438,6 +452,7 @@ public class StorageDAO {
                 e.printStackTrace();
             }
         }
+        
         return storage;
     }
 
@@ -451,6 +466,7 @@ public class StorageDAO {
         ArrayList<StorageBean> list = new ArrayList<StorageBean>();
 
         try {
+        	
             conn = DBConnection.getInstance().getConnection();
 
             String sql = "select storage_id, storage_name "
@@ -459,6 +475,7 @@ public class StorageDAO {
                        + "order by storage_name";
 
             pstmt = conn.prepareStatement(sql);
+            
             rs = pstmt.executeQuery();
 
             while (rs.next()) {
@@ -469,24 +486,26 @@ public class StorageDAO {
                 sb.setStorage_name(rs.getString("storage_name"));
 
                 list.add(sb);
+                
             }
+            
+            
         } catch (SQLException e) {
             e.printStackTrace();
-        } finally {
+        }finally{
+        	
             try {
-                if (rs != null) rs.close();
-            } catch (SQLException e) {
-                e.printStackTrace();
-            }
-            try {
-                if (pstmt != null) pstmt.close();
-            } catch (SQLException e) {
-                e.printStackTrace();
-            }
-            try {
-                if (conn != null) conn.close();
-            } catch (SQLException e) {
-                e.printStackTrace();
+            	if(rs != null) {
+            		rs.close();
+            	}
+            	if(pstmt != null) {
+            		pstmt.close();
+            	}
+            	if(conn != null) {
+            		conn.close();
+            	}
+            }catch(SQLException e) {
+            	e.printStackTrace();
             }
         }
         return list;

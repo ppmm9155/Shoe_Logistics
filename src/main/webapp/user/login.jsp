@@ -1,6 +1,6 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8"
     pageEncoding="UTF-8" %>
-<%-- 로그인 전 화면은 로그인 검사가 있는 top.jsp를 포함하지 않습니다. --%>
+
 <!DOCTYPE html>
 <html lang="ko">
 <head>

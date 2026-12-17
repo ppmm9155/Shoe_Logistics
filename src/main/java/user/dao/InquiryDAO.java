@@ -48,16 +48,18 @@ public class InquiryDAO {
 			cnt = pstmt.executeUpdate();
 		} catch (SQLException e) {
 			e.printStackTrace();
-		} finally {
-			try {
-				if(pstmt!=null)
-					pstmt.close();
-				if(conn !=null)
-					conn.close();
-			} catch (SQLException e) {
-				e.printStackTrace();
-			}
-		}
+		}finally{
+            try {
+            	if(pstmt != null) {
+            		pstmt.close();
+            	}
+            	if(conn != null) {
+            		conn.close();
+            	}
+            }catch(SQLException e) {
+            	e.printStackTrace();
+            }
+        }
 
 		return cnt;
 	}

@@ -50,26 +50,22 @@ public class SupplyManagerDAO {
                 smb.setSupply_id(rs.getLong("supply_id"));
             }
 
-        } catch(SQLException e) {
+        }catch(SQLException e) {
             e.printStackTrace();
 
-        } finally {
+        }finally{
             try {
-                if(rs != null) rs.close();
-            } catch(SQLException e) {
-                e.printStackTrace();
-            }
-
-            try {
-                if(pstmt != null) pstmt.close();
-            } catch(SQLException e) {
-                e.printStackTrace();
-            }
-
-            try {
-                if(conn != null) conn.close();
-            } catch(SQLException e) {
-                e.printStackTrace();
+            	if(rs != null) {
+            		rs.close();
+            	}
+            	if(pstmt != null) {
+            		pstmt.close();
+            	}
+            	if(conn != null) {
+            		conn.close();
+            	}
+            }catch(SQLException e) {
+            	e.printStackTrace();
             }
         }
 
@@ -103,11 +99,15 @@ public class SupplyManagerDAO {
             cnt=-1;
 
         }finally{
-            try{
-                if(pstmt!=null) pstmt.close();
-                if(conn!=null) conn.close();
-            }catch(SQLException e){
-                e.printStackTrace();
+            try {
+            	if(pstmt != null) {
+            		pstmt.close();
+            	}
+            	if(conn != null) {
+            		conn.close();
+            	}
+            }catch(SQLException e) {
+            	e.printStackTrace();
             }
         }
 

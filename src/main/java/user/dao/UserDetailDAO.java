@@ -55,23 +55,19 @@ public class UserDetailDAO {
         } catch(SQLException e) {
             e.printStackTrace();
 
-        } finally {
+        }finally{
             try {
-                if(rs != null) rs.close();
-            } catch(SQLException e) {
-                e.printStackTrace();
-            }
-
-            try {
-                if(pstmt != null) pstmt.close();
-            } catch(SQLException e) {
-                e.printStackTrace();
-            }
-
-            try {
-                if(conn != null) conn.close();
-            } catch(SQLException e) {
-                e.printStackTrace();
+            	if(rs != null) {
+            		rs.close();
+            	}
+            	if(pstmt != null) {
+            		pstmt.close();
+            	}
+            	if(conn != null) {
+            		conn.close();
+            	}
+            }catch(SQLException e) {
+            	e.printStackTrace();
             }
         }
 
@@ -107,17 +103,16 @@ public class UserDetailDAO {
 
             cnt = -1;
 
-        } finally {
+        }finally{
             try {
-                if(pstmt != null) pstmt.close();
-            } catch(SQLException e) {
-                e.printStackTrace();
-            }
-
-            try {
-                if(conn != null) conn.close();
-            } catch(SQLException e) {
-                e.printStackTrace();
+            	if(pstmt != null) {
+            		pstmt.close();
+            	}
+            	if(conn != null) {
+            		conn.close();
+            	}
+            }catch(SQLException e) {
+            	e.printStackTrace();
             }
         }
 
